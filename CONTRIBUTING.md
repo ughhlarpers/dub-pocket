@@ -20,7 +20,7 @@ Musicians can open a [GitHub issue](https://github.com/ughhlarpers/dub-pocket/is
 | --- | --- |
 | `main.c`, `rack.c`, `rack.h` | Console input, UI pages and framebuffer drawing |
 | `audio.c`, `audio.h`, `kits.py`, `studio_bank.py` | Sequencing, voice allocation, DSP and original sound generation |
-| `studio.inc`, `studio_control.inc`, `theatre.inc` | Sound-shaping and performance controls, reactive pixel stages |
+| `studio.inc`, `studio_control.inc`, `theatre.inc`, `*_art.inc`, `*_pixels.py` | Original stage sprite generators, sound-shaping and performance controls, reactive pixel stages |
 | `storage.c`, `recorder.c`, `micclip.c` | Project files, stereo recording, sample input and recovery |
 | `songbook.c`, `pack.c`, `album.c` | Song slots, portable projects and album exports |
 | `host_test.c`, `host_checks.py` | Regression cases and independent WAV checks |

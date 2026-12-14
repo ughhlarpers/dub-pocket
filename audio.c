@@ -642,6 +642,7 @@ void setRepeatMode(Engine *e,int reverse){
 int setEchoOut(Engine *e,const Project *p,int held){
     if(!held){e->echoOutActive=0;return 1;}
     if(e->echoOutActive)return 1;
+    if(!p||!p->bpm)return 0;
     int length=(SR*60+p->bpm/2)/p->bpm;
     if(!e->repeatReady||length>e->repeatValid)return 0;
     e->echoOutActive=1;
@@ -727,6 +728,7 @@ static void readEchoHead(const Engine *e,int numerator,int denominator,float hea
     }
 }
 static float rampEcho(float current,float target){
+    if(current==target)return current;
     return current<target?fminf(target,current+1.f/ECHO_RAMP):fmaxf(target,current-1.f/ECHO_RAMP);
 }
 /* Preserve the original delay as the neutral route. Each alternative uses the
@@ -744,25 +746,39 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
     float oldInput=(p->lastEcho?word*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send))+hit*(.85f+.25f*send);
     float global=(!e->selectiveDelay&&!p->lastEcho?p->delay*.006f:0)+.88f*e->echoThrow;
     float programmed=(p->lastEcho?word*(.92f+.3f*send):0)+hit*(.85f+.25f*send);
-    float oldDark[2],tapeTap[2];
+    float oldDark[2]={0},tapeTap[2]={0};
     for(int ch=0;ch<2;ch++){
-        oldDark[ch]=e->dark[ch]+(head[ch]-e->dark[ch])*(.22f-.08f*space);
-        e->echoColor[ch]+=.13f*(head[ch]-e->echoColor[ch]);
-        e->echoDC[ch]+=.0045f*(e->echoColor[ch]-e->echoDC[ch]);
-        tapeTap[ch]=e->echoColor[ch]-e->echoDC[ch];
+        if(classic)oldDark[ch]=e->dark[ch]+(head[ch]-e->dark[ch])*(.22f-.08f*space);
+        if(tape){
+            e->echoColor[ch]+=.13f*(head[ch]-e->echoColor[ch]);
+            e->echoDC[ch]+=.0045f*(e->echoColor[ch]-e->echoDC[ch]);
+            tapeTap[ch]=e->echoColor[ch]-e->echoDC[ch];
+        }
     }
     for(int ch=0;ch<2;ch++){
         int other=1-ch;
         float in=(global*mix[ch]+programmed)*live+capture[ch];
-        float old=sat((ch?.12f:1.f)*oldInput*live+capture[ch]+oldFeedback*oldDark[other]);
-        float direct=in+feedback*head[other];
-        direct/=1.f+.13f*fabsf(direct);
-        float magnetic=in*1.14f+feedback*(.76f*tapeTap[other]+.24f*tapeTap[ch]);
-        magnetic/=1.f+.64f*fabsf(magnetic);
-        float spaced=sat(in+feedback*(.73f*head[other]+.27f*head[ch]));
-        e->delay[ch][e->dp]=classic*old+clean*direct+tape*magnetic+wide*spaced;
-        float side=ch?.15f*half[0]+.52f*three[0]:.53f*half[1]+.12f*three[1];
-        e->dark[ch]=classic*oldDark[ch]+clean*head[ch]+tape*tapeTap[ch]+wide*(.68f*head[ch]+side);
+        float write=0,wet=0;
+        if(classic){
+            write=classic*sat((ch?.12f:1.f)*oldInput*live+capture[ch]+oldFeedback*oldDark[other]);
+            wet=classic*oldDark[ch];
+        }
+        if(clean){
+            float value=in+feedback*head[other];
+            write+=clean*(value/(1.f+.13f*fabsf(value)));
+            wet+=clean*head[ch];
+        }
+        if(tape){
+            float value=in*1.14f+feedback*(.76f*tapeTap[other]+.24f*tapeTap[ch]);
+            write+=tape*(value/(1.f+.64f*fabsf(value)));
+            wet+=tape*tapeTap[ch];
+        }
+        if(wide){
+            float side=ch?.15f*half[0]+.52f*three[0]:.53f*half[1]+.12f*three[1];
+            write+=wide*sat(in+feedback*(.73f*head[other]+.27f*head[ch]));
+            wet+=wide*(.68f*head[ch]+side);
+        }
+        e->delay[ch][e->dp]=write;e->dark[ch]=wet;
     }
 }
 void render(Engine *e,Project *p,int16_t *out,int frames){
@@ -848,6 +864,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
                 memset(e->resLow,0,sizeof(e->resLow));
             }
         }else e->resWet=0;
+        int colored=p->djEchoMode||e->echoStyle[0]||e->echoStyle[1]||e->echoStyle[2];
         for(int i=0;i<n;i++){
         float *mix=tonal[i],*drums=kit[i];
         if(ducking){
@@ -885,6 +902,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(e->echoOutActive||e->echoOutWet){
             if(e->echoOutActive){if(e->echoOutWet<REPEAT_EDGE)e->echoOutWet++;}
             else if(e->echoOutWet>0)e->echoOutWet--;
+            if(!e->echoOutWet)e->echoOutLeft=0;
             float wet=e->echoOutWet*(1.f/REPEAT_EDGE);live=1.f-wet;
             if(e->echoOutLeft){
                 float edge=e->echoOutLeft<REPEAT_EDGE?e->echoOutLeft*(1.f/REPEAT_EDGE):1.f;
@@ -892,7 +910,6 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
                 e->echoOutAt=(e->echoOutAt+1)&(REPEAT_HISTORY-1);e->echoOutLeft--;
             }
         }
-        int colored=p->djEchoMode||e->echoStyle[0]||e->echoStyle[1]||e->echoStyle[2];
         if(colored||e->echoRetime||live!=1.f){
             float head[2];readEchoHead(e,1,1,head);
             e->echoThrow=rampEcho(e->echoThrow,!!e->throwD);

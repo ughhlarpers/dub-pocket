@@ -1,4 +1,4 @@
-# Dub Pocket 0.8.1 · New Nintendo 3DS / XL
+# Dub Pocket 0.8.2 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -16,7 +16,7 @@ Tap **Write** on the grid, play a sweep, then tap **Write** again to loop both g
 
 ## Perform a DJ transition
 
-Open **FX → DJ deck**. Select **Clean**, **Tape** or **Space** and a time in beats. Clean keeps the repeats distinct, Tape darkens them and Space uses multiple stereo taps. The **Feedback** strip sets how long repeats last in Clean, Tape and Space. Feedback stays bounded internally at 80%. **Classic** recalls the original morph-dependent delay, or the selected-word feedback when word echo is active.
+Open **FX → DJ deck**. Select **Clean**, **Tape** or **Space** and a time in beats. Clean keeps the repeats distinct, Tape darkens them and Space uses multiple stereo taps. The **Feedback** strip sets how long repeats last in Clean, Tape and Space, with an internal 80% ceiling. **Classic** recalls the morph-dependent delay, or the selected-word feedback when word echo is active.
 
 Hold **L** or **Hold echo** to send the mix into the return. Release it to let the repeats decay. For an echo-out, let a beat play on the deck, then hold **R** or **Echo out**. It catches the preceding quarter note and takes the dry mix out while the echo rings. Release to bring the song back at its current position.
 
@@ -34,7 +34,7 @@ Open **Kit → Sound edit → New songs**. The right column holds four original 
 
 On the XY page, hold the D-pad to repeat a slice of the recent stereo mix. Down takes a quarter note, left an eighth, right a sixteenth, and up an eighth-note triplet. The transport continues underneath. Release to return to the song. Press SELECT to print the performance, including the repeats, into a live stereo take.
 
-**Kit → Look** changes the top-screen stage. Try **Night Orchid** for petals or **Silver Arcade** for bouncing marbles. The five lane indicators and meters show which sounds drive the animation.
+**Kit → Look** changes the top-screen stage. **Rain Chimes** turns the rhythm into a suspended mobile. **Night Orchid** rocks a potted orchid and sheds petals from its flowering spray. In **Tide Pool**, listen for the surf, hermit crab, kelp, anemone and minnows. **Tape Works** winds a field recorder's two reels while the mix moves the tension arm, splice mark, two needles and cue lamp. Tap **Kick**, **Perc**, **Bass**, **Chord** or **Voice** along the top of the Look page to play that lane and see its part move. This also works with the sequencer stopped. The lane indicators show which sound sets each part in motion. Older songs retain their palette slot and automatically open its new artwork.
 
 ## Your first minute
 

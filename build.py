@@ -50,6 +50,6 @@ subprocess.run([sys.executable,'kits.py'],check=True)
 elf=out/'dub-pocket.elf'
 subprocess.run([cc]+flags+['-Wall','-Wextra','-D__3DS__','-I'+str(sdk/'libctru/include'),'-I'+str(src/'include'),'-specs=3dsx.specs','audio.c','storage.c','rack.c','speech.c','micclip.c','clipview.c','recorder.c','songbook.c','album.c','pack.c','main.c',lib,'-L'+str(sdk/'libctru/lib'),'-lctru','-lm','-o',elf],check=True)
 version=re.search(r'DUB_POCKET_VERSION "([^"]+)"',Path('version.h').read_text()).group(1)
-subprocess.run([str(sdk/'tools/bin/smdhtool'),'--create','Dub Pocket',f'{version} / Offline dub techno groovebox','Dub Pocket','icon.png',out/'icon.smdh'],check=True)
+subprocess.run([str(sdk/'tools/bin/smdhtool'),'--create','Dub Pocket',f'{version} / Offline performance groovebox','Dub Pocket','icon.png',out/'icon.smdh'],check=True)
 subprocess.run([str(sdk/'tools/bin/3dsxtool'),elf,out/'dub-pocket.3dsx','--smdh='+str(out/'icon.smdh')],check=True)
 

@@ -17,12 +17,14 @@ COLOURS = {
 }
 INDEX={k:i+1 for i,k in enumerate(COLOURS)}
 class Art:
-    def __init__(self): self.pixels={}
+    def __init__(self, inks=None):
+        self.pixels={}
+        self.inks=INDEX if inks is None else inks
     def line(self,col,*pts):
         for (x,y),(ex,ey) in zip(pts,pts[1:]):
             dx,dy=abs(ex-x),-abs(ey-y);sx=1 if x<ex else -1;sy=1 if y<ey else -1;err=dx+dy
             while True:
-                self.pixels[x,y]=INDEX[col]
+                self.pixels[x,y]=self.inks[col]
                 if (x,y)==(ex,ey):break
                 e=err*2
                 if e>=dy:err+=dy;x+=sx
@@ -32,10 +34,10 @@ class Art:
         for y in range(min(p[1] for p in pts),max(p[1] for p in pts)+1):
             ys=y+.5;cross=sorted(x+(ys-y1)*(x2-x)/(y2-y1) for (x,y1),(x2,y2) in edges if min(y1,y2)<=ys<max(y1,y2))
             for left,right in zip(cross[::2],cross[1::2]):
-                for x in range(ceil(left),ceil(right)):self.pixels[x,y]=INDEX[col]
+                for x in range(ceil(left),ceil(right)):self.pixels[x,y]=self.inks[col]
         self.line(col,*pts,pts[0])
     def spot(self,col,*pts):
-        for p in pts:self.pixels[p]=INDEX[col]
+        for p in pts:self.pixels[p]=self.inks[col]
 
 def sepal(a,omit):
     # Dorsal sepal, then the two lower sepals behind the cheeks.

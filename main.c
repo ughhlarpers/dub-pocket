@@ -848,8 +848,10 @@ static void touch(int x,int y){
             playLane(&synth,&project,l);
         }else if(y>=184&&y<209)page=x<80?DRUMS:x<160?BASSLINE:LOOK;
     }else if(page==LOOK){
-        if(y>=23&&y<48&&x<64)page=KIT;
-        else if(y>=51&&y<200){checkpoint();project.palette=x/160+2*((y-51)/78);}
+        if(y>=23&&y<48){
+            if(x<64)page=KIT;
+            else padHit(&synth,&project,limit((x-64)*5/256,0,4),0);
+        }else if(y>=51&&y<200){checkpoint();project.palette=x/160+2*((y-51)/78);}
 
     }else if(page==BASSLINE){
         if(y>=23&&y<51&&x<70)page=KIT;
@@ -1216,7 +1218,10 @@ int main(void){
             if(lower.page!=XY_PAGE)lower.xyMorph=lower.xyRoom=0;
             if(lower.page!=GRID)lower.filterNow=lower.resNow=0;
             lower.soundingDegree=0;
-            memset(lower.flash,0,sizeof(lower.flash));memset(lower.pitch,0,sizeof(lower.pitch));lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
+            if(lower.page==LOOK){
+                for(int i=0;i<5;i++)lower.flash[i]=lower.flash[i]>5;
+            }else memset(lower.flash,0,sizeof(lower.flash));
+            memset(lower.pitch,0,sizeof(lower.pitch));lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
             memset(lower.status,0,sizeof(lower.status));if(lower.page!=REC)lower.seconds=0;
             if(memcmp(&lastLower,&lower,sizeof(lower))){lastLower=lower;repaint=2;}
             drawTop(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),&panel);

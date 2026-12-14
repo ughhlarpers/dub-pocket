@@ -4,13 +4,15 @@ An offline groovebox for **New Nintendo 3DS and New Nintendo 3DS XL**. Tap a ste
 
 [Download the latest playable build](https://github.com/ughhlarpers/dub-pocket/releases/latest) · [Player guide](PLAY.md) · [Build from source](BUILD.md) · [Contribute](CONTRIBUTING.md)
 
-![Night Orchid performance stage and live controls on the New Nintendo 3DS.](docs/night-orchid.png)
+![Four playable pixel-art stages: Rain Chimes, Night Orchid, Tide Pool and Tape Works.](docs/four-stages.png)
 
-[**Watch the 16-second Night Orchid DJ set**](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Night-Orchid-DJ-set.mp4) · [See all four stages](docs/four-stages.png)
+[**Watch Rain at the Quay, a four-stage live performance**](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.2/Rain-at-the-Quay-live-0.8.2.mp4)
 
 [See the stages in motion](docs/stage-movement.gif) · [Listen to Orchid Room](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Orchid-Room.wav) · [Compare the studio sound palettes](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Studio-palette-comparison.wav) · [Watch Pocket Garage live](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Pocket-Garage-live.mp4)
 
 ## Make it yours
+
+- **Kit → Look** is a playable two-screen gallery. Pick Rain Chimes, Night Orchid, Tide Pool or Tape Works, then tap the five instrument pads to play individual parts and set their mechanisms in motion. You can try them while the transport is stopped. [Watch the pixel stages move](docs/stage-movement.gif)
 
 - **FX → DJ deck** puts Clean, Tape and Space echo on the shoulders. Set a beat division, send a hit, hold Echo Out to let the return take over, or use Slip Reverse over a moving groove. Release the control to land back on the song.
 

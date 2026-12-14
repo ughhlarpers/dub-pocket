@@ -83,6 +83,20 @@ void drawTop(uint8_t *fb,const Panel *v){
             if(v->playing&&v->step>=0&&(v->step&15)==i)rect(s,x,y+8,9,1,TXT);
         }
     }
+    if(v->page==LOOK){
+        static const char *const soundParts[4][5]={
+            {"Cedar block","Brass cups","Bamboo pipe","Seed bells","Paper sail"},
+            {"Clay pot","Petal edges","Flower spike","Blossom / fall","Blossom / fall"},
+            {"Surf","Hermit crab","Kelp","Anemone","Minnows"},
+            {"Tension arm","Splice mark","Low needle","High needle","Cue lamp"}
+        };
+        for(int l=0;l<5;l++){
+            int y=158+l*12,lit=v->flash[l]&&!(mask&(1<<l));
+            rect(s,240,y+2,lit?9:4,3,lit?(l<2?AMB:MINT):MID);
+            type(s,254,y,soundParts[v->p.palette%4][l],lit?TXT:DIM,1);
+        }
+        rect(s,5,219,390,1,MID);type(s,8,226,v->status,TXT,1);return;
+    }
     type(s,240,158,"RETURN",DIM,1);
     for(int i=0;i<64;i++){
         int h=(int)fminf(12,v->echo[i]*80);
@@ -320,8 +334,12 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
         button(s,0,184,80,25,"Drum steps",0);button(s,80,184,80,25,"Bass line",0);button(s,160,184,80,25,"User WAVs",0);button(s,240,184,80,25,"Look",0);
     }else if(v->page==LOOK){
-        button(s,0,23,64,25,"< Kit",0);type(s,76,32,"CHOOSE A STAGE",DIM,1);
-        const char *names[]={"Silver arcade","Night orchid","Tidal glass","Tape works"};
+        button(s,0,23,64,25,"< Kit",0);
+        for(int i=0;i<5;i++){
+            int x=64+(i*256+4)/5,end=64+((i+1)*256+4)/5;
+            button(s,x,23,end-x,25,i<4?lanes[i]:"Voice",v->flash[i]>5);
+        }
+        const char *names[]={"Rain chimes","Night orchid","Tide pool","Tape works"};
         for(int i=0;i<4;i++){
             int x=i%2*160,y=51+i/2*78;paint=scenery[i];
             rect(s,x+2,y+1,156,70,i==v->p.palette?MINT:MID);
@@ -329,16 +347,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
             if(i==1){sprig(s,x+13,y+39,x+83,y+15,2,4);sprig(s,x+83,y+15,x+143,y+22,2,4);
                 artSprite(s,x+58,y+26,blossoms[0][0],orchidInk);artSprite(s,x+93,y+24,blossoms[4][0],orchidInk);
                 artSprite(s,x+128,y+20,budArt,orchidInk);}
-            else if(i==2){ellipsePx(s,x+57,y+30,13,13,paint[6]);ellipsePx(s,x+57,y+29,11,11,paint[2]);
-                glint(s,x+52,y+21,paint[8]);ellipsePx(s,x+85,y+19,6,6,paint[4]);ellipsePx(s,x+85,y+19,5,5,paint[1]);}
-            else if(i==3){for(int k=0;k<2;k++){
-                int cx=x+48+58*k;ellipsePx(s,cx,y+24,14,14,paint[6]);ellipsePx(s,cx,y+24,12,12,paint[3]);
-                ellipsePx(s,cx,y+24,6,6,paint[6]);ellipsePx(s,cx,y+24,2,2,paint[2]);}
-                linePx(s,x+37,y+34,x+44,y+43,paint[5]);rect(s,x+44,y+43,67,1,paint[6]);
-                linePx(s,x+111,y+43,x+118,y+34,paint[5]);}
-            else{for(int k=0;k<3;k++){int bx=x+40+k*37,by=y+21+(k==1?0:8);
-                linePx(s,bx-12,y+45,bx+11,y+37,wood[k][3]);linePx(s,bx-12,y+46,bx+11,y+38,wood[k][4]);
-                marble(s,bx,by,6+k*2,0);}}
+            else if(i==0)rainThumbnail(s,x,y);
+            else if(i==2)tidepoolThumbnail(s,x,y);
+            else tapeThumbnail(s,x,y);
             type(s,x+10,y+55,names[i],paint[8],1);
             if(i==v->p.palette)rect(s,x+141,y+55,6,6,MINT);
         }
