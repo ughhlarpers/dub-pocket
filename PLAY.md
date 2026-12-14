@@ -1,4 +1,4 @@
-# Dub Pocket 0.7.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.8.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -8,7 +8,19 @@
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the three supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-Open `PC/Studio-guide.html` on a computer for an offline tour of all 25 pages and four audio demos.
+## Make something beyond the starter groove
+
+Open **Kit → Sound edit → New songs**. The right column holds four original playable songs. **Glass House** pairs a four-on-the-floor kick with syncopated bass. **Pocket Garage** starts with a swung two-step beat. **Faded Lobby** uses wide stereo keys and a sparse backbeat. **Slow Bloom** leaves space for long chords. Tap **As written** in the header to switch to **Fresh mix** before choosing a song. This makes a new version with a different key, instrument envelopes, ghost notes and bass answers while keeping its kick and arrangement. Choosing a song opens a new editable library slot. All sixteen new instrument sounds are embedded.
+
+**Kit → Sound edit** lets you mix banks one lane at a time. Select a lane, choose a bank and drag **Soft attack**, **Damping** or **Shorten**. Tap **Audition** to hear the envelope. These controls shape the next triggered note, including imported samples. **Reset shape** restores the original envelope. Y undoes a drag.
+
+**Pattern → Chord path** gives each of four bars its own chord. Tap a numbered bar, then audition any chord in the current minor key. Try **Float**, **Climb** or **Return** as a starting point. Bass follows the progression and the chord voicings stay close together. The cycle advances even on a one-bar drum loop. Explicit Home, Lift or Tension choices in Stage or Arrange take priority. Use Follow there to hear the path. **Export cycle** captures the complete progression.
+
+**FX → Live XY pad** puts tone on the horizontal axis and room on the vertical axis. Start playback, tap **Write XY**, draw a gesture and tap **Finish writing**. It loops with your pattern. **Replay XY** bypasses or restores the gesture. Touching the pad while replaying takes manual control. Write again to overdub onto the saved curve. XY motion is shared across the song's A–D patterns, like filter motion.
+
+On the XY page, hold the D-pad to repeat a slice of the recent stereo mix. Down takes a quarter note, left an eighth, right a sixteenth, and up an eighth-note triplet. The transport continues underneath. Release to return to the song. Press SELECT to print the performance, including the repeats, into a live stereo take.
+
+**Kit → Look** changes the top-screen stage. Try **Night Orchid** for petals or **Silver Arcade** for bouncing marbles. The five lane indicators and meters show which sounds drive the animation.
 
 ## Your first minute
 
@@ -149,3 +161,9 @@ Edits autosave after a short idle period. Use **Save project** for an explicit s
 
 With headphones on and a groove playing, press SELECT, record a short phrase in **Record → Mic sampler**, tap **Save + use** with Voice selected, press B and hold L, then press SELECT again. Listen for the phrase and its tail in the new Take WAV. This checks real microphone sound, pad response and SD recording in one short pass.
 
+
+## Recorder and editor roadmap
+
+Live stereo takes capture pad hits, manual beat repeats and the effect returns. XY movement can also be recorded to the pattern and replayed step by step. The microphone sampler trims a recording before saving it. The studio editor changes the attack, tone and duration of a lane's sound.
+
+The next priorities are switching between separate songs on a bar boundary during a live set and keeping an imported stereo sample intact while editing its trim and playback direction. These are proposed additions. If you perform with Dub Pocket, describe the transition or sample edit you need in the project's [issue tracker](https://github.com/ughhlarpers/dub-pocket/issues).

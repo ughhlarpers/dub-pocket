@@ -71,6 +71,8 @@ static char finalName[48],status[52];
 static char **files;
 static int fileCount,fileIndex;
 static Panel panel;
+static int freshMode,chordSlot;
+static int studioLane,studioDrag=-1,xyDrag;
 static int slice=1,stamp=0;
 static MicClip micClip;
 static int micEdge,micDrag,micLane=4;
@@ -223,7 +225,7 @@ static void restore(Project target){
         discard(&synth.own[l]);synth.own[l]=replacements[l];
     }
     if(newPhrase){discard(&synth.own[4]);synth.own[4]=vocal;}
-    stopTrack(&synth,&project);synth.soloMask=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
+    stopTrack(&synth,&project);synth.soloMask=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
     if(bad)tell("Sample missing / check User WAVs");
 }
 static int songBusy(void){
@@ -272,7 +274,10 @@ static void newFrom(int style){
     if(songBusy())return;
     int slot=nextEmptySong();if(slot<0||!save())return;
     static Project target;
-    if(style>=0)quickStart(&target,style);
+    if(style>=0){
+        quickStart(&target,style);
+        if(freshMode)freshPressing(&target,(uint32_t)osGetTime()^(++randomState));
+    }
     else if(style==-2){
         starter(&target);memset(target.grid,0,sizeof(target.grid));target.bars=1;
         snprintf(target.songName,sizeof(target.songName),"Song %d",slot+1);
@@ -581,7 +586,10 @@ static void padAction(int x,int y){
         else padAccent=!padAccent;
     }
 }
+#include "studio_control.inc"
+
 static void touch(int x,int y){
+    if(page==STUDIO_PAGE&&y>=183&&y<210&&x>=210){page=QUICK_START;return;}
     if(page==STAGE_PAGE){
         if(y>=212&&x>=200){record();return;}
         LightLock_Lock(&lock);Stage *st=&synth.stage;
@@ -662,8 +670,8 @@ static void touch(int x,int y){
         return;
     }
     if(page==QUICK_START&&y<212){
-        if(y>=23&&y<51){if(x<100)page=LIBRARY;else if(x>=208)newFrom(-2);}
-        else if(y>=53&&y<205)newFrom((y-53)/38);
+        if(y>=23&&y<51){if(x<100)page=LIBRARY;else if(x<208)freshMode=!freshMode;else newFrom(-2);}
+        else if(y>=53&&y<205)newFrom((y-53)/38+4*(x/160));
         return;
     }
     if(page==SONGS&&y>=23&&y<43&&x>=164&&x<246){shelf=songSlot/8;page=LIBRARY;return;}
@@ -706,7 +714,9 @@ static void touch(int x,int y){
         if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
-            if(hasBarButtons(page))editBar=(editBar+project.bars+dir)%project.bars;
+            if(page==PATTERN&&dir<0)page=HARMONY_PAGE;
+            else if(page==KIT&&dir<0)page=STUDIO_PAGE;
+            else if(hasBarButtons(page))editBar=(editBar+project.bars+dir)%project.bars;
             else if(page==LIBRARY)shelf=(shelf+4+dir)%4;
             else if(page==ALBUM_PICK)pickShelf=(pickShelf+4+dir)%4;
             else if(page==PACKS&&packCount)packSelected=limit(packSelected+dir,0,packCount-1);
@@ -715,6 +725,9 @@ static void touch(int x,int y){
                 if(count){albumSelected=limit(albumSelected+dir,0,count-1);albumPage=albumSelected/8;}
             }else if(page!=PACKS){padWrite=0;page=dir<0?GRID:page==PADS?SONGS:PADS;}
         }
+    }else if(page==HARMONY_PAGE){harmonyAction(x,y);
+    }else if(page==STUDIO_PAGE||page==XY_PAGE){studioAction(x,y);
+    }else if(page==FX&&y>=130&&y<160&&x>=160){page=XY_PAGE;
     }else if(page==STEP_PAGE){
         int at=16*editBar+ruleStep,bit=1<<ruleStep;
         StepShape *sh=&project.shape[project.activePattern][ruleLane][at];
@@ -816,12 +829,12 @@ static void touch(int x,int y){
     else if(page==KIT){
         if(y>=23&&y<69){
             checkpoint();project.kit=limit(x/106,0,2)+3*((y-23)/23);
-            memset(project.source,project.kit,4);
+            memset(project.source,project.kit,4);memset(project.timbre,0,4);
             project.useFactory=0;
         }else if(y>=70&&y<182){
             int l=(y-70)/28;
             if(x>=45&&(x<83||x>=269)){
-                int count=l==2?11:6;checkpoint();project.source[l]=(project.source[l]+(x<83?count-1:1))%count;project.useFactory|=1<<l;
+                int count=l==2?11:6;checkpoint();project.timbre[l]=0;project.source[l]=(project.source[l]+(x<83?count-1:1))%count;project.useFactory|=1<<l;
             }
             playLane(&synth,&project,l);
         }else if(y>=184&&y<209)page=x<80?DRUMS:x<160?BASSLINE:LOOK;
@@ -834,7 +847,7 @@ static void touch(int x,int y){
         else if(y>=23&&y<51&&x>=70){
             checkpoint();
             if(x>=212)project.squelch=(project.squelch+1)%4;
-            else {project.source[2]=(project.source[2]+1)%11;project.useFactory|=4;}
+            else {project.timbre[2]=0;project.source[2]=(project.source[2]+1)%11;project.useFactory|=4;}
             playLane(&synth,&project,2);
         }
         else if(y>=54&&y<82)bassDegree=x/40+1;
@@ -1002,6 +1015,9 @@ int main(void){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
             }else touch(t.px,t.py);
         }
+        if(!(held&KEY_TOUCH)||page!=STUDIO_PAGE)studioDrag=-1;
+        if(!(held&KEY_TOUCH)||page!=XY_PAGE)xyDrag=0;
+        if(studioDrag>=0||xyDrag){touchPosition pos;hidTouchRead(&pos);LightLock_Lock(&lock);studioMove(pos.px,pos.py);LightLock_Unlock(&lock);}
         if(soloLane>=0){
             if(page!=MIXER||!(held&KEY_TOUCH)){
                 LightLock_Lock(&lock);int wasSolo=synth.soloMask!=0;synth.soloMask=0;LightLock_Unlock(&lock);
@@ -1063,8 +1079,20 @@ int main(void){
         if(down&KEY_A)transport();
         if(down&KEY_X){if(page==STAGE_PAGE){if(synth.stage.mode!=STAGE_READY)armStage(&synth);}
             else if(page==PADS)padAccent=!padAccent;else vary();}
+        int repeatReady=page==XY_PAGE&&synth.playing;
+        setRepeatReady(&synth,repeatReady);
+        int division=0;
+        if(repeatReady){
+            if(held&KEY_DDOWN)division=1;
+            else if(held&KEY_DLEFT)division=2;
+            else if(held&KEY_DRIGHT)division=3;
+            else if(held&KEY_DUP)division=4;
+        }
+        setBeatRepeat(&synth,division);
+        panel.repeatDivision=division;
         const u32 pads[]={KEY_DDOWN,KEY_DLEFT,KEY_DRIGHT,KEY_DUP,KEY_B};
         for(int l=0;l<5;l++)if(down&pads[l]){
+            if(page==XY_PAGE&&l<4)continue;
             if(page==STAGE_PAGE&&l<4){if(synth.stage.mode!=STAGE_READY&&(project.patternMask&(1<<l)))synth.stage.next.pattern=l;}
             else if(page==PADS){tapPad((PadNote){.lane=l,.degree=l==2?1:0});}
             else if(page==SAMPLES&&l<4){slice=l+1;padHit(&synth,&project,lane,slice);}
@@ -1084,6 +1112,11 @@ int main(void){
         if(page==PADS&&!synth.playing)padWrite=0;
         if(page==WORD_ECHO){panel.clipView=clipView;panel.clipEdge=clipEdge;}
         panel.padMode=padMode;panel.padWrite=padWrite;panel.padAccent=padAccent;panel.padEighth=padEighth;
+        if(page!=XY_PAGE||!synth.playing)synth.padMotionWrite=0;
+        panel.freshMode=freshMode;panel.chordSlot=chordSlot;panel.chordBar=synth.chordBar;
+        panel.xyWrite=synth.padMotionWrite;panel.studioLane=studioLane;
+        int readXY=project.padMotionOn&&!synth.padMotionWrite&&synth.playing&&synth.step>=0;
+        panel.xyMorph=readXY?project.padMorph[synth.step]:project.morph;panel.xyRoom=readXY?project.padRoom[synth.step]:project.room;
         panel.padLane=padLane;panel.padIndex=padIndex;panel.padLight=padLight;if(padLight)padLight--;
         panel.soloMask=synth.soloMask;panel.stage=synth.stage;panel.queued=synth.queuedPattern;panel.song=songSlot;panel.ruleLane=ruleLane;panel.ruleStep=ruleStep;panel.pass=synth.pass;panel.gridMode=gridMode;panel.degree=bassDegree;
         panel.shelf=page==ALBUM_PICK?pickShelf:page==LIBRARY?shelf:songSlot/8;memcpy(panel.songs,&songNames[8*panel.shelf],sizeof(panel.songs));panel.words=synth.own[4].words;
@@ -1139,6 +1172,8 @@ int main(void){
             static Panel lastLower;
             static int repaint=2;
             static Panel lower;lower=panel;
+            if(lower.page!=HARMONY_PAGE)lower.chordBar=0;
+            if(lower.page!=XY_PAGE)lower.xyMorph=lower.xyRoom=0;
             memset(lower.flash,0,sizeof(lower.flash));memset(lower.pitch,0,sizeof(lower.pitch));lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
             memset(lower.status,0,sizeof(lower.status));if(lower.page!=REC)lower.seconds=0;
             if(memcmp(&lastLower,&lower,sizeof(lower))){lastLower=lower;repaint=2;}
@@ -1146,7 +1181,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(dirty&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(dirty&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     closeMicrophone(&micClip);

@@ -2,6 +2,8 @@
 from math import sin, exp, pi, tanh
 from random import Random
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from studio_bank import write_studio_bank
 
 rate = 32728
 tau = 2*pi
@@ -98,36 +100,48 @@ def bass_patch(index):
         env=min(1,t/.003)*exp(-t*(5,3,6,3.1,3.1)[index])*min(1,(duration-t)/.02)
         yield round(28000*tanh(1.35*v)*env)
 
-if __name__ == '__main__':
-    out=Path(__file__).with_name('bank.inc')
-    with out.open('w') as f:
-        for k in range(6):
-            for l in range(4):
-                data=list((voice if k<3 else club_voice)(k,l))
-                f.write(f'static const int16_t pcm{k}{l}[]={{\n')
-                for i in range(0,len(data),24): f.write(','.join(map(str,data[i:i+24]))+',\n')
-                f.write('};\n')
-        for k in range(5):
-            data=list(bass_patch(k))
-            f.write(f'static const int16_t bass{k}[]={{\n')
+def write_bank(f):
+    for k in range(6):
+        for l in range(4):
+            data=list((voice if k<3 else club_voice)(k,l))
+            f.write(f'static const int16_t pcm{k}{l}[]={{\n')
             for i in range(0,len(data),24): f.write(','.join(map(str,data[i:i+24]))+',\n')
             f.write('};\n')
-        f.write('static const Sample extraBass[5]={'+','.join(f'{{bass{k},sizeof(bass{k})/2,SR,1,0,0,0}}' for k in range(5))+'};\n')
-        for k in range(3):
-            samples=[];phase=0
-            duration=[1.35,1.55,1.7][k]
-            for i in range(int(rate*duration)):
-                t=i/rate
-                hz=[290+760*t/duration,890*exp(-1.4*t)+120,390+265*(.5+.5*sin(2*tau*t))][k]
-                phase+=tau*hz/rate
-                env=min(1,t/.025)*min(1,(duration-t)/.21)
-                samples.append(int(21000*env*(.79*sin(phase)+.14*sin(2*phase)+.07*sin(3*phase))))
-            f.write(f'static const int16_t siren{k}[]={{\n')
-            for i in range(0,len(samples),24):f.write(','.join(map(str,samples[i:i+24]))+',\n')
-            f.write('};\n')
-        f.write('static const Sample sirens[3]={'+','.join(f'{{siren{k},sizeof(siren{k})/2,SR,1,0,0,0}}' for k in range(3))+'};\n')
-        f.write('const Sample factory[6][4]={\n')
-        for k in range(6):
-            f.write('{'+','.join(f'{{pcm{k}{l},sizeof(pcm{k}{l})/2,SR,1,0,0,0}}' for l in range(4))+'},\n')
+    for k in range(5):
+        data=list(bass_patch(k))
+        f.write(f'static const int16_t bass{k}[]={{\n')
+        for i in range(0,len(data),24): f.write(','.join(map(str,data[i:i+24]))+',\n')
         f.write('};\n')
+    f.write('static const Sample extraBass[5]={'+','.join(f'{{bass{k},sizeof(bass{k})/2,SR,1,0,0,0}}' for k in range(5))+'};\n')
+    for k in range(3):
+        samples=[];phase=0
+        duration=[1.35,1.55,1.7][k]
+        for i in range(int(rate*duration)):
+            t=i/rate
+            hz=[290+760*t/duration,890*exp(-1.4*t)+120,390+265*(.5+.5*sin(2*tau*t))][k]
+            phase+=tau*hz/rate
+            env=min(1,t/.025)*min(1,(duration-t)/.21)
+            samples.append(int(21000*env*(.79*sin(phase)+.14*sin(2*phase)+.07*sin(3*phase))))
+        f.write(f'static const int16_t siren{k}[]={{\n')
+        for i in range(0,len(samples),24):f.write(','.join(map(str,samples[i:i+24]))+',\n')
+        f.write('};\n')
+    f.write('static const Sample sirens[3]={'+','.join(f'{{siren{k},sizeof(siren{k})/2,SR,1,0,0,0}}' for k in range(3))+'};\n')
+    f.write('const Sample factory[6][4]={\n')
+    for k in range(6):
+        f.write('{'+','.join(f'{{pcm{k}{l},sizeof(pcm{k}{l})/2,SR,1,0,0,0}}' for l in range(4))+'},\n')
+    f.write('};\n')
+    write_studio_bank(f)
 
+if __name__ == '__main__':
+    out = Path(__file__).with_name('bank.inc')
+    # Native, host, and emulator builds can generate concurrently in one checkout.
+    # Publish only after the last sample and table have been written.
+    temp = NamedTemporaryFile(mode='w', encoding='ascii', newline='\n',
+                              dir=out.parent, prefix='bank-', suffix='.tmp', delete=False)
+    path = Path(temp.name)
+    try:
+        with temp:
+            write_bank(temp)
+        path.replace(out)
+    finally:
+        path.unlink(missing_ok=True)

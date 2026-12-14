@@ -1,0 +1,68 @@
+/* Shared coordinates with studioBottom. Called with the audio lock held. */
+static uint8_t *studioParameter(int row){
+    if(row==0)return &project.softness[studioLane];
+    if(row==1)return &project.damping[studioLane];
+    return &project.shortening[studioLane];
+}
+static void studioMove(int x,int y){
+    if(studioDrag>=0){
+        *studioParameter(studioDrag)=limit((x-95)*100/213,0,100);
+    }else if(xyDrag){
+        project.morph=limit((x-8)*100/303,0,100);
+        project.room=limit((168-y)*100/108,0,100);
+        if(synth.padMotionWrite&&synth.step>=0&&synth.step<STEPS){
+            project.padMorph[synth.step]=project.morph;
+            project.padRoom[synth.step]=project.room;
+        }
+    }
+    changed();
+}
+static void studioAction(int x,int y){
+    if(page==XY_PAGE){
+        if(y>=23&&y<51&&x<80){synth.padMotionWrite=0;page=FX;return;}
+        if(y>=54&&y<176){
+            if(!synth.padMotionWrite)checkpoint();
+            if(!synth.padMotionWrite)project.padMotionOn=0;
+            xyDrag=1;studioMove(x,y);
+        }else if(y>=180&&y<210){
+            if(x<160){
+                if(synth.padMotionWrite){synth.padMotionWrite=0;return;}
+                if(!synth.playing){tell("Press Play before writing XY");return;}
+                checkpoint();
+                if(!project.padMotionStored){memset(project.padMorph,project.morph,STEPS);memset(project.padRoom,project.room,STEPS);}
+                project.padMotionStored=1;project.padMotionOn=1;synth.padMotionWrite=1;
+            }else if(project.padMotionStored){checkpoint();synth.padMotionWrite=0;project.padMotionOn=!project.padMotionOn;}
+            else tell("Write an XY pass first");
+        }
+        return;
+    }
+    if(y>=23&&y<50){
+        studioLane=limit(x/80,0,3);playLane(&synth,&project,studioLane);
+    }else if(y>=53&&y<81){
+        checkpoint();project.timbre[studioLane]=limit(x/64,0,4);
+        if(project.timbre[studioLane])project.useFactory|=1<<studioLane;
+        playLane(&synth,&project,studioLane);
+    }else if(y>=94&&y<181&&x>=90){
+        checkpoint();studioDrag=(y-94)/29;studioMove(x,y);
+    }else if(y>=183&&y<210){
+        if(x<104)playLane(&synth,&project,studioLane);
+        else if(x<210){checkpoint();project.softness[studioLane]=project.damping[studioLane]=project.shortening[studioLane]=0;}
+    }
+}
+static void harmonyAction(int x,int y){
+    static const uint8_t paths[3][4]={{0,5,2,6},{0,3,5,4},{0,6,3,0}};
+    if(y>=23&&y<50){
+        if(x<80)page=PATTERN;
+        else if(x>=180){checkpoint();project.chordCycleOn=!project.chordCycleOn;}
+    }else if(y>=56&&y<99){
+        chordSlot=limit(x/80,0,3);
+        auditionDegree(&synth,&project,project.chordPath[chordSlot]);
+    }else if(y>=114&&y<159){
+        int degree=limit(x*7/320,0,6);
+        checkpoint();project.chordPath[chordSlot]=degree;
+        project.chordCycleOn=1;auditionDegree(&synth,&project,degree);
+    }else if(y>=178&&y<209){
+        checkpoint();memcpy(project.chordPath,paths[limit(x*3/320,0,2)],4);
+        project.chordCycleOn=1;auditionDegree(&synth,&project,project.chordPath[chordSlot]);
+    }
+}

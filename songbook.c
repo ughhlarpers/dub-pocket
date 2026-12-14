@@ -1,8 +1,8 @@
 #include "songbook.h"
 #include <string.h>
 
-const char *const quickNames[]={"Low Current","Fuse Line","Afterimage","Cold Iron"};
-const char *const quickDescriptions[]={"122 BPM / submerged ninths","136 BPM / acid slides","112 BPM / swung hats + pad","132 BPM / struck metal"};
+const char *const quickNames[]={"Low Current","Fuse Line","Afterimage","Cold Iron","Glass House","Pocket Garage","Faded Lobby","Slow Bloom"};
+const char *const quickDescriptions[]={"122 BPM / submerged ninths","136 BPM / acid slides","112 BPM / swung hats + pad","132 / Struck metal","124 / House","132 / Two-step garage","92 / Vapor keys","74 / Slushwave"};
 
 void arrangeFamily(Project *p){
     // A two-part introduction, arrival, breakdown, answer, turnaround and return.
@@ -12,8 +12,11 @@ void arrangeFamily(Project *p){
     };
     memcpy(p->sections,form,sizeof(form));p->sectionCount=sizeof(form)/sizeof(form[0]);
 }
+#include "genres.inc"
+
 void quickStart(Project *p,int style){
     if(style<0||style>=QUICK_STARTS)style=0;
+    if(style>=4){genreStart(p,style-4);return;}
     starter(p);p->bars=2;
     strcpy(p->songName,quickNames[style]);
     p->bpm=(int[]){122,136,112,132}[style];p->swing=(int[]){55,52,63,54}[style];
@@ -41,4 +44,34 @@ void quickStart(Project *p,int style){
     if(style==2){p->source[2]=7;p->source[3]=5;}
     if(style==3){p->source[1]=1;p->source[3]=4;p->rule[0][1][15]=2;}
     makeFamily(p);arrangeFamily(p);
+}
+/* Mutate a newly created song, retaining its authored kick, form and bank. */
+static uint32_t nextColor(uint32_t *seed){
+    *seed=*seed*1664525u+1013904223u;return *seed>>8;
+}
+void freshPressing(Project *p,uint32_t seed){
+    int original=p->activePattern;
+    static const uint8_t turns[]={0,2,3,4,5,6};
+    int shift=(int)(nextColor(&seed)%5);
+    p->key=(p->key+(int[]){0,2,5,7,10}[shift])%12;
+    for(int l=0;l<4;l++){
+        p->damping[l]=nextColor(&seed)%(l<2?31:46);
+        p->shortening[l]=nextColor(&seed)%(l==3?38:24);
+    }
+    for(int s=0;s<4;s++)if(p->patternMask&(1<<s)){
+        switchPattern(p,s);
+        for(int b=0;b<p->bars;b++){
+            int ghost=1+2*(nextColor(&seed)%8),end=10+nextColor(&seed)%6;
+            p->grid[b][1]|=1u<<ghost;p->shape[s][1][16*b+ghost].velocity=38+nextColor(&seed)%24;
+            p->grid[b][2]|=1u<<end;p->bass[16*b+end]=turns[nextColor(&seed)%6]+1;
+            int last=15;
+            while(last>0&&!(p->grid[b][3]&(1u<<last)))last--;
+            if(p->grid[b][3]&&last<15&&!(p->grid[b][3]&(1u<<(last+1)))&&(nextColor(&seed)&1)){
+                p->grid[b][3]^=(3u<<last);
+                p->rule[s][3][16*b+last+1]=p->rule[s][3][16*b+last];p->rule[s][3][16*b+last]=0;
+            }
+        }
+    }
+    switchPattern(p,original);
+    if(p->chordCycleOn)p->chordPath[3]=turns[nextColor(&seed)%6];
 }

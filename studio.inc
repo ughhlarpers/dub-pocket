@@ -1,0 +1,57 @@
+/* The editable surface and its response scale share the same coordinates. */
+static void studioBottom(Screen s,const Panel *v){
+    const Project *p=&v->p;char label[48];
+    if(v->page==XY_PAGE){
+        button(s,0,23,80,28,"< FX",0);type(s,87,27,v->repeatDivision?"BEAT REPEAT":"LIVE XY / HOLD D-PAD",TXT,1);
+        const char *divisions[]={"DOWN 1/4  LEFT 1/8  RIGHT 1/16  UP 1/8T","QUARTER","EIGHTH","SIXTEENTH","EIGHTH TRIPLET"};
+        type(s,84,41,divisions[v->repeatDivision],v->repeatDivision?AMB:DIM,1);
+        rect(s,3,54,314,122,WELL);
+        for(int i=0;i<=8;i++)rect(s,8+38*i,58,1,112,MID);
+        for(int i=0;i<=4;i++)rect(s,7,60+27*i,306,1,MID);
+        type(s,12,64,"WIDE ROOM",DIM,1);type(s,12,160,"CLEAN",DIM,1);type(s,270,160,"DRIVE",DIM,1);
+        int x=8+(v->xyMorph*303)/100,y=168-(v->xyRoom*108)/100;
+        rect(s,x-6,y-1,13,3,AMB);rect(s,x-1,y-6,3,13,AMB);rect(s,x-1,y-1,3,3,TXT);
+        button(s,0,180,160,30,v->xyWrite?"Finish writing":"Write XY",v->xyWrite);
+        button(s,160,180,160,30,"Replay XY",p->padMotionOn);return;
+    }
+    int lane=v->studioLane;
+    for(int i=0;i<4;i++)button(s,i*80,23,80,27,lanes[i],lane==i);
+    const char *banks[]={"Kit","House","Garage","Vapor","Slush"};
+    for(int i=0;i<5;i++)button(s,i*64,53,64,28,banks[i],p->timbre[lane]==i);
+    const char *patch=p->file[lane][0]&&!(p->useFactory&(1<<lane))?p->file[lane]:p->timbre[lane]?timbreName(p->timbre[lane],lane):"Original kit voice";
+    snprintf(label,sizeof label,"%.43s",patch);type(s,6,84,label,MINT,1);
+    const char *params[]={"Soft attack","Damping","Shorten"};
+    int values[]={p->softness[lane],p->damping[lane],p->shortening[lane]};
+    for(int i=0;i<3;i++){
+        int y=94+i*29;rect(s,2,y,316,26,WELL);type(s,7,y+9,params[i],TXT,1);
+        rect(s,95,y+15,214,3,MID);rect(s,95,y+15,1+values[i]*213/100,3,MINT);
+        rect(s,94+values[i]*213/100,y+10,3,12,AMB);
+        snprintf(label,sizeof label,"%d",values[i]);type(s,285,y+2,label,DIM,1);
+    }
+    button(s,0,183,104,27,"Audition",0);button(s,104,183,106,27,"Reset shape",0);button(s,210,183,110,27,"New songs >",0);
+}
+static void degreeLabel(char text[9],int key,int degree){
+    static const int offsets[]={0,2,3,5,7,8,10};
+    static const char *quality[]={"m","dim","","m","m","",""};
+    snprintf(text,9,"%s%s",notes[(key+offsets[degree])%12],quality[degree]);
+}
+static void harmonyBottom(Screen s,const Panel *v){
+    const Project *p=&v->p;
+    button(s,0,23,80,27,"< Pattern",0);type(s,86,32,"CHORD PATH",DIM,1);
+    button(s,180,23,140,27,p->chordCycleOn?"Cycle on":"Cycle off",p->chordCycleOn);
+    for(int i=0;i<4;i++){
+        char chord[9],label[20];degreeLabel(chord,p->key,p->chordPath[i]);
+        snprintf(label,sizeof label,"%d / %s",i+1,chord);
+        button(s,i*80,56,80,42,label,i==v->chordSlot);
+        if(v->playing&&p->chordCycleOn&&v->chordBar==i)rect(s,i*80+5,94,70,2,AMB);
+    }
+    type(s,6,103,"PICK A CHORD FOR THIS BAR",DIM,1);
+    for(int i=0;i<7;i++){
+        char chord[9];degreeLabel(chord,p->key,i);
+        int x=(i*320+6)/7,end=((i+1)*320+6)/7;
+        button(s,x,114,end-x,45,chord,p->chordPath[v->chordSlot]==i);
+    }
+    type(s,6,166,"TRY A FOUR-BAR PATH",DIM,1);
+    const char *presets[]={"Float","Climb","Return"};
+    for(int i=0;i<3;i++){int x=(i*320+2)/3;button(s,x,178,((i+1)*320+2)/3-x,31,presets[i],0);}
+}

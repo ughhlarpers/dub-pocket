@@ -38,19 +38,27 @@ typedef struct {
     _Alignas(4) StepShape shape[4][4][STEPS];
     uint16_t clipEchoStart,clipEchoEnd;
     _Alignas(4) uint8_t ducking;
+    _Alignas(4) uint8_t timbre[4],softness[4],damping[4],shortening[4];
+    uint8_t padMotionOn,padMorph[STEPS],padRoom[STEPS],padMotionStored;
+    uint8_t chordCycleOn,chordPath[4];
 } Project;
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
 typedef struct {int count;WordSpan span[];} WordMap;
 typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;const WordMap *words;} Sample;
 extern const Sample factory[6][4];
-typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho;float lastLeft,lastRight;} Voice;
+typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho;float lastLeft,lastRight;
+    float attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
 enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
 typedef struct {
     Section current,next,form[16];int mode,origin,count,bars;
 } Stage;
 typedef struct {uint8_t lane,degree,drum,slice,accent;} PadNote;
+enum {REPEAT_HISTORY=32768,REPEAT_EDGE=64,REPEAT_MAX=SR*60/70+1};
 typedef struct {
+    int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];
+    int repeatReady,repeatDivision,repeatPlaying,repeatAt,repeatValid;
+    int repeatLength,repeatPre,repeatPhase,repeatWet;
     uint8_t skipPad[5],skipPattern[5],rollParts[4],rollLeft[4];
     unsigned rolling,soloMask;float duckTrigger,duckLevel,duckDepth;
     Stage stage;
@@ -60,9 +68,16 @@ typedef struct {
     int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
     double remaining,breathQuarter;
     int breathWrite,breathSub;
-    unsigned noise;
+    unsigned noise;int padMotionWrite,chordBar,cycleDegree;
     Sample own[5];unsigned pending;uint8_t queuedSlice[5];
 } Engine;
+const char *timbreName(int bank,int lane);
+/* Freeze the last automated position in the render copy before the export tail. */
+static inline void holdTailPad(const Engine *e,Project *p){
+    if(p->padMotionOn&&!e->padMotionWrite&&e->step>=0&&e->step<STEPS){
+        p->morph=p->padMorph[e->step];p->room=p->padRoom[e->step];
+    }
+}
 void arrangeDefaults(Project *p);
 void enterStage(Engine *e,Project *p);
 void leaveStage(Engine *e,Project *p);
@@ -90,6 +105,9 @@ int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth);
 void padHit(Engine *e,const Project *p,int lane,int slice);
 void fireSiren(Engine *e,int mode);
 void playLane(Engine *e,const Project *p,int lane);
+void auditionDegree(Engine *e,const Project *p,int degree);
+void setRepeatReady(Engine *e,int active);
+void setBeatRepeat(Engine *e,int division);
 void preview(Engine *e,Sample s);
 int effectiveBreath(const Engine *e,const Project *p);
 void render(Engine *e,Project *p,int16_t *out,int frames);

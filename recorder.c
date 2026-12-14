@@ -21,6 +21,8 @@ static void spool(void *arg){
     }
     if(!r->tailReady){
         r->project.breath=effectiveBreath(&r->tail,&r->project);
+        holdTailPad(&r->tail,&r->project);
+        setRepeatReady(&r->tail,0);
         r->tail.playing=0;r->tail.writeMotion=0;
         render(&r->tail,&r->project,r->tailPCM,TAIL);
         for(int i=0;i<256;i++)for(int c=0;c<2;c++)

@@ -213,7 +213,9 @@ static void checkAlbums(void){
     assert(renderAlbum(".",".",list,songs,NULL,NULL,NULL,name,error)&&strstr(name,"00002"));
     puts("PASS album ordering, corrupt draft recovery, cancel and missing sample rollback, repeat exports preserve earlier masters");
 }
+#include "studio_checks.h"
 int main(int argc,char **argv){
+    checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();
     checkFamilyForm();
     checkPacks();checkDuckAndSolo();checkPadWriting();checkRepeats();checkClipEcho();checkLegacy11();
