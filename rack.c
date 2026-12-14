@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "rack.h"
+#include "guide.h"
 #include "version.h"
 #include <string.h>
 #include <stdio.h>
@@ -71,6 +72,23 @@ void drawTop(uint8_t *fb,const Panel *v){
     rect(s,329,4,64,14,v->recording?RED:WELL);type(s,337,8,v->recording?"REC":v->playing?"PLAY":"STOP",v->recording?BG:MINT,1);
     snprintf(text,sizeof text,"PASS %d",v->pass?v->pass:1);type(s,337,22,text,DIM,1);
     drawTheatre(s,v);
+    if(v->lesson){
+        int i=v->lesson;
+        const Lesson *step=&lessons[i];
+        rect(s,0,153,400,87,BG);
+        rect(s,0,153,400,2,MID);
+        int progress=i>=BONUS_GUIDE?400*(i-BONUS_GUIDE+1)/(DONE_GUIDE-BONUS_GUIDE+1):400*(i-1)/(WAIT_GUIDE-1);
+        rect(s,0,153,progress,2,MINT);
+        if(i==INTRO_GUIDE)strcpy(text,"GUIDE");
+        else if(i>=BONUS_GUIDE)snprintf(text,sizeof text,"+ %d/7",i-BONUS_GUIDE+1);
+        else snprintf(text,sizeof text,"%02d/%02d",i-1,WAIT_GUIDE-1);
+        type(s,9,162,text,MINT,1);type(s,51,162,step->title,AMB,1);
+        type(s,320,162,"B / END GUIDE",DIM,1);
+        type(s,9,178,i==STOP_GUIDE&&v->takeState==4?"Tap RETRY SAVE TAKE":step->action,TXT,2);
+        type(s,9,201,step->why,TXT,1);
+        rect(s,8,216,384,1,MID);
+        type(s,9,225,v->status,DIM,1);return;
+    }
     rect(s,0,153,400,1,MID);
     for(int l=0;l<5;l++){
         int y=158+l*12,muted=mask&(1<<l),color=l<2?AMB:MINT;
@@ -434,7 +452,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
         button(s,0,175,320,35,"Reset counters",0);
     }else if(v->page==REC){
-        button(s,4,23,128,22,"Audio check >",0);button(s,202,23,116,22,"Recover takes",0);
+        button(s,4,23,128,22,"Audio check >",0);button(s,132,23,70,22,"Guide",0);button(s,202,23,116,22,"Recover takes",0);
         if(v->takeState==4)strcpy(b,"Retry save take");else if(v->takeState==3)strcpy(b,"Finishing WAV");
         else if(v->recording)snprintf(b,sizeof b,"Save take   %02d:%02d",v->seconds/60,v->seconds%60);else strcpy(b,"Record take");
         button(s,4,48,312,43,b,v->recording);int passes=patternPasses(&v->p);
@@ -555,4 +573,12 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==PADS)right="Song";
     button(s,80,212,80,28,v->page==ALBUM_PAGE||v->page==ALBUM_PICK?"Undo album":"Undo",0);
     button(s,160,212,80,28,left,0);button(s,240,212,80,28,right,0);
+    if(v->lesson){
+        const Lesson *step=&lessons[v->lesson];
+        int x=step->x,y=step->y,w=step->w,h=step->h;
+        if(w){
+            rect(s,x,y,w,2,TXT);rect(s,x,y+h-2,w,2,TXT);
+            rect(s,x,y,2,h,TXT);rect(s,x+w-2,y,2,h,TXT);
+        }
+    }
 }

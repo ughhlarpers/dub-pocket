@@ -1,5 +1,7 @@
 #include <3ds.h>
 #include "rack.h"
+#include "guide.h"
+static int lesson;
 #include "recorder.h"
 #include "pack.h"
 #include <dirent.h>
@@ -709,6 +711,10 @@ static void touch(int x,int y){
         return;
     }
     if(page==REC && y<212){
+        if(y>=23&&y<45&&x>=132&&x<202){
+            if(!songBusy()){lesson=INTRO_GUIDE;tell("Practice creates a new song / B cancels");}
+            return;
+        }
         if(y>=23&&y<45&&x<132){page=HEALTH;return;}
         if(y>=23&&y<45&&x>=202){recoverTake();return;}
         if(y>=48&&y<91)record();
@@ -997,6 +1003,7 @@ static void fatal(const char *msg){
     consoleInit(GFX_TOP,NULL);printf("Dub Pocket\n\n%s\n\nSTART to exit",msg);
     while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
 }
+#include "guide.inc"
 int main(void){
     gfxInitDefault();osSetSpeedupEnable(true);
     mkdir("sdmc:/3ds",0777);mkdir(BASE,0777);mkdir(PROJECTS,0777);mkdir(EXPORTS,0777);mkdir(SAMPLES_DIR,0777);mkdir(IMPORTS,0777);
@@ -1022,6 +1029,7 @@ int main(void){
     }
     songSeconds[songSlot]=songLength(&prior);snprintf(songNames[songSlot],20,"%s",prior.songName);
     restore(prior);
+    if(!foundProject){lesson=PAUSE_GUIDE;tell("First loop / follow the white outline below");}
     if(R_FAILED(ndspInit())){fatal("Audio DSP unavailable. Check\nsdmc:/3ds/dspfirm.cdc");gfxExit();return 1;}
     buffers=linearAlloc(3*BLOCK*4);
     if(!buffers){fatal("Audio buffer allocation failed");ndspExit();gfxExit();return 1;}
@@ -1038,6 +1046,13 @@ int main(void){
         if(down&KEY_START)break;
         reap(0);finishVoice(0);
         finishRecorder(0);finishCue(0);
+        if(lesson){
+            touchPosition pos={0};
+            if(down&KEY_TOUCH)hidTouchRead(&pos);
+            guideInput(down,held,pos.px,pos.py);
+            down=0;held=lesson==RELEASE_GUIDE?(held&KEY_L):0;
+            pendingGrid=0;
+        }
         if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);morphDrag=page==FX&&t.py>=25&&t.py<60;breathDrag=page==VOICE&&!project.vocalFile[0]&&project.whisper==1&&t.py>=105&&t.py<137;feedbackDrag=page==WORD_ECHO&&t.py>=148&&t.py<189;
             if(page==MIXER&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
             else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
@@ -1123,7 +1138,7 @@ int main(void){
         if(page==CUE_PAGE)down&=~(KEY_X|KEY_Y|KEY_ZL|KEY_ZR|KEY_CSTICK_DOWN);
         if((down&KEY_Y)&&page!=STAGE_PAGE){padWrite=0;if(page==ALBUM_PAGE||page==ALBUM_PICK)undoAlbum();else undo();}
         if(down&KEY_SELECT)record();
-        circlePosition cp;hidCircleRead(&cp);
+        circlePosition cp={0};if(!lesson)hidCircleRead(&cp);
         LightLock_Lock(&lock);
         if((down&KEY_A)&&!cue.armed)transport();
         if(down&KEY_X){if(page==STAGE_PAGE){if(synth.stage.mode!=STAGE_READY)armStage(&synth);}
@@ -1228,7 +1243,7 @@ int main(void){
             }
             panel.jobTrack=atomic_load(&jobTrack);panel.jobTracks=jobAlbum.count;
         }
-        panel.slice=slice;panel.stamp=stamp;panel.page=page;panel.bar=editBar;panel.lane=lane;panel.writing=writer!=NULL;
+        panel.lesson=lesson;panel.slice=slice;panel.stamp=stamp;panel.page=page;panel.bar=editBar;panel.lane=lane;panel.writing=writer!=NULL;
         snprintf(panel.file,sizeof(panel.file),"%s",fileCount?files[fileIndex]:"No WAV files");
         snprintf(panel.status,sizeof(panel.status),"%s",status);
         if(frame%2==0){

@@ -1,4 +1,4 @@
-# Dub Pocket 0.9.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.9.1 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,34 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the three supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## First loop from start to finish
+
+**Before you start** Turn the volume low, open Dub Pocket and turn it up slowly. No samples, Wi-Fi or music theory are needed. Read the upper screen. Tap the white outline on the lower screen with the stylus. A, B, L and START mean physical buttons. Take as long as you like. The guide ignores stray taps.
+
+**Already have songs?** Open **Record → Guide** between Audio check and Recover takes. Finish any recording or export first. Press **A** to save the current song and make a separate Practice song in a free slot. Press **B** to cancel. If all 32 slots are full, follow these instructions on a song you want to edit instead. You can follow the pictures in PC/Studio-guide.html.
+
+1. **Listen.** Deep Press plays automatically on a fresh install. Tap **Stop** at bottom left. Tap **Play** in the same place. If it stays quiet, check the console volume and headphone connection. If a DSP message appears, follow Install above.
+
+2. **Change one beat.** A row is one sound. Kick is the low drum, Perc adds rhythm, Bass plays low notes and Chord plays several notes together. The 16 squares run left to right. A bright square plays. The grid stays on bar 1 while the song plays both bars. Tap the outlined empty square in **Perc**, directly left of the column marked 9. Let both bars pass, then tap **Undo** at the bottom. The square goes dark again.
+
+3. **Add a note.** Tap **Notes** above the grid. Tap **5** below it. Tap the outlined square on the **Bass** row immediately left of 9. You should see a 5. Listen for the new note every time bar 1 comes round. Tap **Hits** above the grid to return to switching sounds on and off.
+
+4. **Make a break.** Tap the **Kick** label itself. Red means muted. Let the beat thin out, then tap **Kick** again. All the drum hits come back.
+
+5. **Keep the song.** Tap **Record** in the top row, then **Save project** on the left. Look for **Project saved**. This stores the editable song on the SD card. Record is a page name. Opening it does not start recording.
+
+6. **Make a file to share.** Tap **Export loop**. Wait for a filename beginning with Loop and ending in .wav. This is a stereo audio file of both bars. You can press **B** now, then tap **Grid** to keep editing. For a live performance instead, continue with the bonus below.
+
+7. **Optional live recording.** Press **A** at the bonus prompt. Tap **Record take**. Once the timer starts, hold the left shoulder button **L** for a few beats, release it and listen to the echo fade. Tap **Save take**. Wait for the Take filename, then tap **Grid**. This second file contains your performance, including the echo. It leaves your Loop file intact.
+
+8. **Exit and return.** Wait for writing to finish. Press **START** to save and exit. Launch Dub Pocket again to resume the last saved song. To find another one, tap **Grid → Song A → Library**, use the bottom shelf arrows and tap its name. The letter beside Song follows the active pattern.
+
+9. **Listen elsewhere.** After exiting, power down before removing the card. On a computer open **3ds → dub-pocket → exports**. Copy the Loop or Take WAV to the computer and open it in a music player. Leave the projects folder in place for editing on the 3DS.
+
+**If you get stuck** Press **B** to end the guide. It keeps edits and finishes an active lesson take. To restart, use **Record → Guide**. Each confirmed replay uses a new song slot. On a save or export error, read the bottom line of the upper screen. Retry the outlined action if available. If the card is full, wait for writing to finish, exit and power down before making space. A .part file is unfinished. Use **Record → Recover takes** after making space.
+
+**Try your own idea** On Grid, tap a dark square once to add a hit, tap it again to remove it or use **Undo**. Tap **Bar >** at bottom right to edit bar 2. Tap **Song A → Rename** to name your song, then **Record → Save project**.
 
 ## Shape the groove while playing
 
@@ -44,7 +72,7 @@ On the XY page, hold the D-pad to repeat a slice of the recent stereo mix. Down 
 
 **Kit → Look** changes the top-screen stage. **Rain Chimes** turns the rhythm into a suspended mobile. **Night Orchid** rocks a potted orchid and sheds petals from its flowering spray. In **Tide Pool**, listen for the surf, hermit crab, kelp, anemone and minnows. **Tape Works** winds a field recorder's two reels while the mix moves the tension arm, splice mark, two needles and cue lamp. Tap **Kick**, **Perc**, **Bass**, **Chord** or **Voice** along the top of the Look page to play that lane and see its part move. This also works with the sequencer stopped. The lane indicators show which sound sets each part in motion. Older songs retain their palette slot and automatically open its new artwork.
 
-## Your first minute
+## Build your first arrangement
 
 1. Let Deep Press run. Tap **Grid → Song → Build family**. A is your groove, B the breakdown, C the answer and D the fill.
 2. Tap **Stage → Write arrangement**. Tap B, C or D as you listen. The underlined pad is playing. The lit pad is queued. Try muting Kick for one bar before returning to A.

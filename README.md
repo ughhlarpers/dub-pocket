@@ -4,6 +4,8 @@ An offline groovebox for **New Nintendo 3DS and New Nintendo 3DS XL**. Tap a ste
 
 [Download the latest playable build](https://github.com/ughhlarpers/dub-pocket/releases/latest) · [Player guide](PLAY.md) · [Build from source](BUILD.md) · [Contribute](CONTRIBUTING.md)
 
+New here? The first launch walks you through a beat, a bass note, an editable save and a stereo export. On an existing installation open **Record → Guide**. [Follow the lesson from installation to playback](PLAY.md#install).
+
 ![Four playable pixel-art stages: Rain Chimes, Night Orchid, Tide Pool and Tape Works.](docs/four-stages.png)
 
 [**Watch Rain at the Quay, a four-stage live performance**](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.2/Rain-at-the-Quay-live-0.8.2.mp4)

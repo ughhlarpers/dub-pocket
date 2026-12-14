@@ -8,6 +8,7 @@ static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
 typedef struct {
+    int lesson;
     const WordMap *words;int wordPage,brush,bassBrush;uint8_t flash[5],pitch[64];
     char songs[SONG_PAGE_SIZE][20];int shelf;
     unsigned soloMask;int mixPct,mixPeak,queueEmpty,bufferMs,bufferPeak,maxVoices;
