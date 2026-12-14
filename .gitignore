@@ -1,0 +1,6 @@
+/build/
+/bank.inc
+__pycache__/
+*.pyc
+/top.ppm
+/bottom.ppm

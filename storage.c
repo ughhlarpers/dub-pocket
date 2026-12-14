@@ -1,0 +1,385 @@
+#include "audio.h"
+#include "takefile.h"
+#include "folders.h"
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <sys/stat.h>
+#include <math.h>
+
+static unsigned u16(const unsigned char *p){return p[0]+256u*p[1];}
+static uint32_t u32(const unsigned char *p){return u16(p)+(u16(p+2)<<16);}
+// Build a small polyphase low-pass table once per high-rate import.
+static int reduceRate(Sample *s){
+    enum {PHASES=64,TAPS=24};
+    if(s->rate<=SR)return 1;
+    int count=(int)lround((double)s->frames*SR/s->rate);
+    if(count<1)count=1;
+    int16_t *out=malloc(count*s->channels*2);if(!out)return 0;
+    float coeff[PHASES][TAPS];
+    double cutoff=.93*SR/s->rate;
+    for(int p=0;p<PHASES;p++){
+        double sum=0;
+        for(int k=0;k<TAPS;k++){
+            double x=k-(TAPS/2-1)-(double)p/PHASES;
+            double sinc=fabs(x)<1e-10?cutoff:sin(3.14159265359*cutoff*x)/(3.14159265359*x);
+            double w=.5+.5*cos(6.28318530718*x/TAPS);
+            coeff[p][k]=sinc*w;sum+=coeff[p][k];
+        }
+        for(int k=0;k<TAPS;k++)coeff[p][k]/=(float)sum;
+    }
+    for(int i=0;i<count;i++){
+        double pos=(double)i*s->rate/SR;int at=(int)pos;
+        const float *row=coeff[(int)((pos-at)*PHASES)];
+        for(int c=0;c<s->channels;c++){
+            float sum=0;
+            for(int k=0;k<TAPS;k++){
+                int index=at+k-(TAPS/2-1);
+                if(index<0)index=0;
+                if(index>=s->frames)index=s->frames-1;
+                sum+=row[k]*s->pcm[index*s->channels+c];
+            }
+            out[i*s->channels+c]=(int16_t)lrintf(fminf(32767,fmaxf(-32768,sum)));
+        }
+    }
+    free((void*)s->pcm);s->pcm=out;s->rate=SR;s->frames=count;return 1;
+}
+int loadWav(const char *path,Sample *s){
+    FILE *f=fopen(path,"rb"); if(!f)return 0;
+    unsigned char h[16];int ch=0,bits=0,rate=0,ok=0;long at=0;
+    uint32_t bytes=0;
+    if(fread(h,1,12,f)!=12||memcmp(h,"RIFF",4)||memcmp(h+8,"WAVE",4))goto done;
+    while(fread(h,1,8,f)==8){
+        uint32_t len=u32(h+4); long start=ftell(f);
+        if(len>0x10000000u||start<0||start>0x3fffffff)break;
+        if(!memcmp(h,"fmt ",4)){
+            if(len<16||fread(h,1,16,f)!=16||u16(h)!=1)break;
+            ch=u16(h+2);rate=u32(h+4);bits=u16(h+14);
+        }else if(!memcmp(h,"data",4)){at=start;bytes=len;}
+        if(at && ch)break;
+        if(fseek(f,start+len+(len&1),SEEK_SET))break;
+    }
+    if(!at||(ch!=1&&ch!=2)||(bits!=8&&bits!=16)||rate<4000||rate>96000||!bytes)goto done;
+    unsigned stride=ch*(bits/8);
+    if(bytes%stride || bytes/stride>(unsigned)rate*8 || bytes/stride>384000)goto done;
+    int count=bytes/(bits/8);
+    int16_t *data=malloc(count*sizeof(*data));if(!data)goto done;
+    if(fseek(f,at,SEEK_SET)||fread(data,1,bytes,f)!=bytes){free(data);goto done;}
+    if(bits==8)for(int i=count-1;i>=0;i--)data[i]=(((uint8_t*)data)[i]-128)*256;
+    Sample loaded={data,count/ch,rate,ch,0,0,NULL};
+    if(!reduceRate(&loaded)){free(data);goto done;}
+    *s=loaded;ok=1;
+done: fclose(f);return ok;
+}
+static uint32_t hash(const Project *p,size_t bytes){
+    uint32_t h=2166136261u;const unsigned char *s=(const unsigned char*)p;
+    for(unsigned i=0;i<bytes;i++)h=(h^s[i])*16777619u;
+    return h;
+}
+typedef struct {char magic[4];uint32_t seq,sum;Project p;} Save;
+static int slot(const char *dir,int i,Save *s){
+    char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,i);
+    FILE *f=fopen(path,"rb");if(!f)return 0;
+    memset(s,0,sizeof(*s));size_t size=fread(s,1,sizeof(*s),f);fclose(f);
+    const size_t oldBytes=(offsetof(Project,breath)+1u)&~(size_t)1;
+    int legacy=!memcmp(s->magic,"DP01",4);
+    int v2=!memcmp(s->magic,"DP02",4);
+    int v3=!memcmp(s->magic,"DP03",4);
+    int v4=!memcmp(s->magic,"DP04",4);
+    int v5=!memcmp(s->magic,"DP05",4);
+    int v6=!memcmp(s->magic,"DP06",4);
+    int v7=!memcmp(s->magic,"DP07",4);
+    int v8=!memcmp(s->magic,"DP08",4);
+    int v9=!memcmp(s->magic,"DP09",4);
+    int v10=!memcmp(s->magic,"DP10",4);
+    int v11=!memcmp(s->magic,"DP11",4);
+    int v12=!memcmp(s->magic,"DP12",4);
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):sizeof(Project);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&memcmp(s->magic,"DP13",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
+    if(legacy||v2||v3||v4||v5){
+        memset((char*)&s->p+offsetof(Project,accent),0,sizeof(Project)-offsetof(Project,accent));
+        s->p.patternMask=1;strcpy(s->p.songName,"My session");
+    }
+    if(legacy||v2||v3||v4||v5||v6)arrangeDefaults(&s->p);
+    if(legacy||v2||v3||v4||v5||v6||v7){memset(s->p.source,s->p.kit,4);s->p.squelch=2;}
+    for(size_t k=0;k<sizeof(s->p.rule);k++)if(((uint8_t*)s->p.rule)[k]>15)return 0;
+    for(int j=0;j<4;j++){
+        for(int lane=0;lane<4;lane++)for(int step=0;step<STEPS;step++){
+            StepShape sh=s->p.shape[j][lane][step];if(sh.repeats>3||sh.velocity>127)return 0;
+        }
+        if(s->p.composer[j].feel>2||s->p.composer[j].scope>3||s->p.composer[j].follow>1)return 0;
+        if(s->p.source[j]>=(j==2?11:6))return 0;
+        for(int i=0;i<STEPS;i++)if(s->p.percHit[j][i]>6||s->p.bassStyle[j][i]>2)return 0;
+    }
+    if(s->p.ducking>2||s->p.clipEchoEnd>1000||s->p.clipEchoStart>s->p.clipEchoEnd)return 0;
+    if(!memchr(s->p.vocalFile,0,PATHLEN)||strpbrk(s->p.vocalFile,"/\\:"))return 0;
+    if(s->p.palette>=4||s->p.character>=3||s->p.squelch>3)return 0;
+    if(!s->p.sectionCount||s->p.sectionCount>16)return 0;
+    for(int j=0;j<s->p.sectionCount;j++){
+        Section sec=s->p.sections[j];
+        if(sec.pattern>3||!(s->p.patternMask&(1<<sec.pattern))||!sec.bars||sec.bars>16||sec.harmony>3||sec.mutes>31)return 0;
+    }
+    for(int j=0;j<5;j++)if(s->p.level[j]>100||s->p.pan[j]>100)return 0;
+    if(s->p.patternMask>15||s->p.mute>31||s->p.lock>15||s->p.useFactory>15||s->p.motionOn>1)return 0;
+    if(s->p.activePattern>=4||!(s->p.patternMask&(1<<s->p.activePattern))||!memchr(s->p.songName,0,sizeof(s->p.songName)))return 0;
+    for(int j=0;j<4;j++)if(j!=s->p.activePattern&&(s->p.patternMask&(1<<j))){
+        Pattern *pat=&s->p.patterns[j];
+        if((pat->bars!=1&&pat->bars!=2&&pat->bars!=4)||pat->chord>2)return 0;
+    }
+    if(legacy||v2||v3)s->p.lastEcho=0;
+    if(legacy||v2||v3||v4){
+        s->p.echoWord=LAST_WORD;
+        s->p.feedback=53+13*(50-abs((int)s->p.morph-50))/50;
+    }
+    if(s->p.feedback>85)return 0;
+    if(s->p.lastEcho>1)return 0;
+    if(legacy)s->p.breath=25;
+    if(legacy||v2){s->p.breathReplay=0;memset(s->p.breathCurve,s->p.breath,sizeof(s->p.breathCurve));}
+    if(s->p.breathReplay>1)return 0;
+    for(unsigned j=0;j<sizeof(s->p.breathCurve);j++)if(s->p.breathCurve[j]>100)return 0;
+    Project *p=&s->p;
+    if(p->filter>100||p->delay>100||p->room>100)return 0;
+    for(int i=0;i<STEPS;i++){
+        if(p->bass[i]>8||p->motion[i]>100)return 0;
+        for(int l=0;l<4;l++)if(p->chop[l][i]>4)return 0;
+        for(int j=0;j<4;j++)if(j!=p->activePattern&&(p->patternMask&(1<<j))){
+            if(p->patterns[j].bass[i]>8)return 0;
+            for(int l=0;l<4;l++)if(p->patterns[j].chop[l][i]>4)return 0;
+        }
+    }
+    if(p->breath>100||p->kit>=6||p->chord>2||p->key>11||
+       p->bpm<70||p->bpm>180||(p->bars!=1&&p->bars!=2&&p->bars!=4)||p->swing<50||p->swing>70)return 0;
+    if(!memchr(p->phrase,0,sizeof(p->phrase))||p->speaker>2||p->whisper>2||p->snap>2||p->feel>2||p->siren>2||p->morph>100||p->ninth>2)return 0;
+    for(int l=0;l<4;l++)if(!memchr(p->file[l],0,PATHLEN)||strpbrk(p->file[l],"/\\:")||p->root[l]>127)return 0;
+    return 1;
+}
+static int latest(const char *dir,Save *result){
+    Save a,b;int x=slot(dir,0,&a),y=slot(dir,1,&b);
+    if(!x&&!y)return -1;
+    if(y&&(!x||b.seq>a.seq)){*result=b;return 1;}
+    *result=a;return 0;
+}
+int readProject(const char *dir,Project *p){Save s;if(latest(dir,&s)<0)return 0;*p=s.p;return 1;}
+int saveProject(const char *dir,const Project *p){
+    Save s={0};int prev=latest(dir,&s);
+    if(prev<0){
+        for(int i=0;i<2;i++){
+            char previous[320];struct stat st;
+            snprintf(previous,sizeof(previous),"%s/session%d.dp",dir,i);
+            if(stat(previous,&st)==0||errno!=ENOENT)return 0;
+        }
+    }
+    s.seq++;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP13",4);
+    char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
+    FILE *f=fopen(path,"wb");if(!f)return 0;
+    int ok=fwrite(&s,sizeof(s),1,f)==1;return fclose(f)==0&&ok;
+}
+// Safe on FAT and portable to the desktop transfer companion.
+void songSlug(char out[20],const char *title){
+    int length=0,separator=0;
+    for(;*title&&length<19;title++){
+        unsigned char c=(unsigned char)*title;
+        if((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')){
+            if(separator&&length<18)out[length++]='-';
+            separator=0;out[length++]=c;
+        }else if(length)separator=1;
+    }
+    if(!length){memcpy(out,"Song",4);length=4;}
+    out[length]=0;
+}
+
+static int available(const char *path){
+    FILE *file=fopen(path,"rb");
+    if(file){fclose(file);return 0;}
+    return errno==ENOENT?1:-1;
+}
+static int openWave(WaveOutput *w,const char *dir,const char *type,const char *title,
+                    int bpm,int frames,int channels,char name[48]){
+    if(frames<1||(channels!=1&&channels!=2))return 0;
+    char slug[20];songSlug(slug,title?title:"");
+    for(int n=1;n<100000;n++){
+        if(!bpm)snprintf(name,48,"%s-%05d.wav",type,n);
+        else if(title&&*title)snprintf(name,48,"%s-%s-%03dBPM-%05d.wav",type,slug,bpm,n);
+        else snprintf(name,48,"%s-%03dBPM-%05d.wav",type,bpm,n);
+        if(snprintf(w->final,sizeof(w->final),"%s/%s",dir,name)>=(int)sizeof(w->final))return 0;
+        snprintf(w->partial,sizeof(w->partial),"%s.part",w->final);
+        int finalFree=available(w->final),partFree=available(w->partial);
+        if(finalFree<0||partFree<0)return 0;
+        if(!finalFree||!partFree)continue;
+        w->file=fopen(w->partial,"wb");break;
+    }
+    if(!w->file)return 0;
+    unsigned char header[44]="RIFF";memcpy(header+8,"WAVEfmt ",8);
+    uint32_t size=(uint32_t)frames*channels*2,chunk=size+36,fmt=16,sr=SR,br=SR*channels*2;
+    memcpy(header+4,&chunk,4);memcpy(header+16,&fmt,4);header[20]=1;header[22]=channels;
+    memcpy(header+24,&sr,4);memcpy(header+28,&br,4);header[32]=channels*2;header[34]=16;
+    memcpy(header+36,"data",4);memcpy(header+40,&size,4);
+    if(fwrite(header,1,44,w->file)==44)return 1;
+    fclose(w->file);remove(w->partial);return 0;
+}
+static int finishWave(WaveOutput *w,int ok){
+    if(fclose(w->file))ok=0;
+    if(ok)ok=rename(w->partial,w->final)==0;
+    if(!ok)remove(w->partial);
+    return ok;
+}
+int openTakeFile(TakeFile *take,const char *dir,const char *title,int bpm){
+    *take=(TakeFile){0};
+    return openWave(&take->wav,dir,"Take",title,bpm,1,2,take->name);
+}
+void closeTakeFile(TakeFile *take){
+    if(take->wav.file)fclose(take->wav.file);
+    take->wav.file=NULL;
+}
+int resumeTakeFile(TakeFile *take){
+    take->wav.file=fopen(take->wav.partial,"r+b");
+    long expected=44L+4L*take->frames;
+    if(take->wav.file&&!fseek(take->wav.file,0,SEEK_END)&&ftell(take->wav.file)>=expected&&
+       !fseek(take->wav.file,expected,SEEK_SET))return 1;
+    closeTakeFile(take);return 0;
+}
+int appendTakeFile(TakeFile *take,const int16_t *pcm,int frames){
+    if(!take->wav.file||frames<0||frames>0x1ffff000-take->frames)return 0;
+    if(fwrite(pcm,4,frames,take->wav.file)!=(size_t)frames||fflush(take->wav.file))return 0;
+    take->frames+=frames;return 1;
+}
+int commitTakeFile(TakeFile *take){
+    FILE *file=take->wav.file;
+    if(!file||take->frames<1)return 0;
+    uint32_t bytes=(uint32_t)take->frames*4,chunk=bytes+36;
+    int ok=!fseek(file,4,SEEK_SET)&&fwrite(&chunk,4,1,file)==1&&
+        !fseek(file,40,SEEK_SET)&&fwrite(&bytes,4,1,file)==1;
+    if(fclose(file))ok=0;
+    take->wav.file=NULL;
+    return ok&&available(take->wav.final)==1&&rename(take->wav.partial,take->wav.final)==0;
+}
+int recoverTakeFile(const char *dir,const char *partial,char name[48]){
+    size_t len=strlen(partial);
+    if(len<14||len>=53||strncmp(partial,"Take-",5)||strcmp(partial+len-9,".wav.part"))return 0;
+    for(size_t i=5;i<len-9;i++){
+        unsigned char c=partial[i];
+        if(c!='-'&&!(c>='A'&&c<='Z')&&!(c>='a'&&c<='z')&&!(c>='0'&&c<='9'))return 0;
+    }
+    TakeFile take={0};
+    if(snprintf(take.wav.partial,sizeof(take.wav.partial),"%s/%s",dir,partial)>=(int)sizeof(take.wav.partial))return 0;
+    snprintf(name,48,"%.*s",(int)len-5,partial);
+    if(snprintf(take.wav.final,sizeof(take.wav.final),"%s/%s",dir,name)>=(int)sizeof(take.wav.final))return 0;
+    if(available(take.wav.final)!=1)return 0;
+    FILE *f=take.wav.file=fopen(take.wav.partial,"r+b");if(!f)return 0;
+    unsigned char h[44];long length=0;
+    if(fread(h,sizeof(h),1,f)==1&&!memcmp(h,"RIFF",4)&&!memcmp(h+8,"WAVEfmt ",8)&&u32(h+16)==16&&
+       u16(h+20)==1&&u16(h+22)==2&&u32(h+24)==SR&&u16(h+32)==4&&u16(h+34)==16&&
+       !memcmp(h+36,"data",4)&&!fseek(f,0,SEEK_END))length=ftell(f);
+    if(length<48){closeTakeFile(&take);return 0;}
+    take.frames=(int)((length-44)/4);
+    if((length-44)%4){
+        uint32_t silent=0;
+        if(fseek(f,44L+4L*take.frames,SEEK_SET)||fwrite(&silent,4,1,f)!=1){closeTakeFile(&take);return 0;}
+        take.frames++;
+    }
+    int ok=commitTakeFile(&take);closeTakeFile(&take);return ok;
+}
+static int wav(const char *dir,const char *type,const char *title,int bpm,
+               const int16_t *pcm,int frames,int channels,char *name){
+    WaveOutput w={0};
+    if(!openWave(&w,dir,type,title,bpm,frames,channels,name))return 0;
+    return finishWave(&w,fwrite(pcm,channels*2,frames,w.file)==(size_t)frames);
+}
+int writeMicClip(const char *dir,const int16_t *pcm,int frames,char name[48]){
+    if(!pcm||frames<1||frames>8*SR)return 0;
+    return wav(dir,"Mic",NULL,0,pcm,frames,1,name);
+}
+int writeTake(const char *dir,int bpm,const int16_t *pcm,int frames,char *name){
+    return wav(dir,"Take",NULL,bpm,pcm,frames,2,name);
+}
+int writeSongTake(const char *dir,const char *title,int bpm,const int16_t *pcm,int frames,char *name){
+    return wav(dir,"Take",title,bpm,pcm,frames,2,name);
+}
+int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
+    int body=(int)lround(SR*240.0*trackBars(&p)/p.bpm);
+    Engine *e=calloc(1,sizeof(*e));if(!e)return 0;
+    memcpy(e->own,own,sizeof(e->own));startTrack(e,&p);
+    WaveOutput w={0};
+    if(!openWave(&w,dir,"Track",p.songName,p.bpm,body+TAIL,2,name)){free(e);return 0;}
+    int16_t block[1024*2];int ok=1;
+    int nextUpdate=0;
+    for(int at=0;at<body+TAIL;){
+        if(progress&&at>=nextUpdate){
+            if(!progress(context,at,body+TAIL)){ok=0;break;}
+            nextUpdate=at+8192;
+        }
+        int tail=at>=body,remain=(tail?body+TAIL:body)-at;
+        int n=remain<1024?remain:1024;
+        if(at==body)e->playing=0;
+        render(e,&p,block,n);
+        if(tail)for(int i=0;i<n;i++){
+            float gain=(body+TAIL-1-at-i)/(float)TAIL;
+            block[2*i]*=gain;block[2*i+1]*=gain;
+        }
+        if(fwrite(block,4,n,w.file)!=(unsigned)n){ok=0;break;}
+        at+=n;
+    }
+    if(ok&&progress)ok=progress(context,body+TAIL,body+TAIL);
+    free(e);return finishWave(&w,ok);
+}
+int exportTrack(const char *dir,Project p,const Sample own[5],char *name){
+    return exportTrackProgress(dir,p,own,name,NULL,NULL);
+}
+int patternPasses(const Project *p){
+    int largest=1;
+    for(int lane=0;lane<4;lane++)for(int i=0;i<p->bars*16;i++){
+        if(!(p->grid[i/16][lane]&(1u<<(i%16))))continue;
+        int rule=p->rule[p->activePattern][lane][i],hit=rule&3,send=(rule>>2)&3;
+        if(hit==3||send==3)return 4;
+        if(hit==2||send==2)largest=2;
+    }
+    return largest;
+}
+int exportPattern(const char *dir,Project p,const Sample own[5],int cycle,char *name,RenderProgress progress,void *context){
+    int passes=cycle?patternPasses(&p):1;
+    int frames=(int)lround(SR*240.0*p.bars*passes/p.bpm),ok=1;
+    Engine *e=calloc(1,sizeof(*e));if(!e)return 0;
+    resetEngine(e);memcpy(e->own,own,sizeof(e->own));
+    WaveOutput w={0};
+    if(!openWave(&w,dir,cycle?"Cycle":"Loop",p.songName,p.bpm,frames,2,name)){free(e);return 0;}
+    int16_t block[2048],first[2]={0};
+    for(int pass=0;pass<2&&ok;pass++){
+        e->step=-1;e->remaining=0;
+        for(int at=0;at<frames&&ok;){
+            int n=frames-at;if(n>1024)n=1024;
+            if(progress&&!(at%8192)&&!progress(context,pass*frames+at,2*frames)){ok=0;break;}
+            render(e,&p,block,n);
+            if(pass){
+                if(!at)memcpy(first,block,sizeof(first));
+                int seam=frames-72-at;if(seam<0)seam=0;
+                for(int i=seam;i<n;i++){
+                    float join=(at+i-frames+72)/71.f;
+                    for(int ch=0;ch<2;ch++)block[2*i+ch]=(int16_t)(block[2*i+ch]*(1-join)+first[ch]*join);
+                }
+                ok=fwrite(block,4,n,w.file)==(size_t)n;
+            }
+            at+=n;
+        }
+    }
+    if(ok&&progress)ok=progress(context,2*frames,2*frames);
+    free(e);return finishWave(&w,ok);
+}
+int exportLoop(const char *dir,Project p,const Sample own[5],char *name){
+    return exportPattern(dir,p,own,0,name,NULL,NULL);
+}
+
+int reserveExportDir(const char *exports,const char *kind,const char *title,char name[48],char final[320],char partial[328]){
+    struct stat st;char slug[20];songSlug(slug,title);
+    for(int n=1;n<100000;n++){
+        snprintf(name,48,"%s-%s-%05d",kind,slug,n);
+        if(snprintf(final,320,"%s/%s",exports,name)>=320)return 0;
+        if(stat(final,&st)==0)continue;
+        if(errno!=ENOENT)return 0;
+        snprintf(partial,328,"%s.part",final);
+        if(dpMkdir(partial)==0)return 1;
+        if(errno!=EEXIST)return 0;
+    }
+    return 0;
+}

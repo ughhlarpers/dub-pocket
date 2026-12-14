@@ -1,0 +1,133 @@
+"""Generate the original Dub Pocket voices. No external recordings or packages."""
+from math import sin, exp, pi, tanh
+from random import Random
+from pathlib import Path
+
+rate = 32728
+tau = 2*pi
+def voice(kit, lane):
+    rng = Random(72+kit)
+    phase = 0.0
+    low = last = 0.0
+    duration = [[.49,.19,.55,.72],[.38,.24,.41,.43],[.53,.28,.63,1.05]][kit][lane]
+    for i in range(int(rate*duration)):
+        t = i/rate
+        if lane == 0:
+            phase += tau/rate*([48,53,46][kit]+[87,138,63][kit]*exp(-t*44))
+            v = tanh((1.3+kit%2)*sin(phase))*exp(-t*[9,12,8][kit])
+            v += .15*rng.uniform(-1,1)*exp(-t*700)
+        elif lane == 1:
+            n = rng.uniform(-1,1)
+            v = (n-last)*.34*exp(-t*[43,65,33][kit])
+            f = [410,756,290][kit]
+            v += .38*sin(tau*f*t+3*sin(tau*f*1.43*t)*exp(-t*47))*exp(-t*32)
+            last=n
+        elif lane == 2:
+            a=tau*65.40639*t
+            v=(.79*sin(a)+.17*sin(2*a)+.16*sin(3*a+kit%2*sin(4*a)))*exp(-t*[5,8,4][kit])
+        else:
+            a=tau*261.62557*t
+            if kit == 1: v=sin(a+2.6*exp(-t*9)*sin(a*2))
+            else: v=sum(sin(a*h)*exp(-t*h*2.4)/h for h in range(1,9))*.65+.17*sin(a*1.006)
+            v *= exp(-t*[5,8,2.8][kit])
+        attack = [.002,.001,.005,[.009,.004,.055][kit]][lane]
+        v *= min(1,t/attack)*min(1,(duration-t)/.017)
+        yield int(28000*max(-1,min(1,v)))
+
+def club_voice(kit, lane):
+    """Render three original layered kits. All oscillators run at build time."""
+    k = kit - 3
+    duration = ((.43,.24,.57,.86),(.35,.29,.48,.66),(.58,.13,.69,1.06))[k][lane]
+    rng = Random(5100+kit*16+lane)
+    phase = low = prev = 0
+    for i in range(int(rate*duration)):
+        t = i/rate
+        n = rng.uniform(-1,1)
+        low += .23*(n-low)
+        bright = n-low
+        if lane == 0:
+            hz = (48,55,43)[k] + (150,190,112)[k]*exp(-t*48) + 520*exp(-t*380)
+            phase += tau*hz/rate
+            body = sin(phase) + (.20,.32,.14)[k]*sin(2*phase)*exp(-t*16)
+            body *= exp(-t*(10,15,8)[k])
+            hit = .36*bright*exp(-t*340) + .28*sin(tau*1300*t)*exp(-t*520)
+            v = tanh((1.7,2.2,1.5)[k]*body + hit)
+        elif lane == 1:
+            if k==0:
+                # Snare shell and a short wire burst.
+                v=.70*sin(tau*186*t+.9*(1-exp(-t*95)))*exp(-t*23)+.69*bright*exp(-t*18)
+            elif k==1:
+                burst=sum(exp(-(t-on)*220) for on in (0,.009,.019) if t>=on)
+                mid=low-prev
+                v=3.1*mid*(.72*burst+.49*exp(-t*17))
+            else:
+                metal=sum(sin(tau*f*t+1.7*sin(tau*f*.71*t)) for f in (2210,3463,4781))/3
+                v=(.49*metal+.67*bright)*exp(-t*39)
+            prev+=.06*(low-prev)
+        elif lane == 2:
+            a=tau*65.40639*t
+            body=sin(a)+(.33,.53,.20)[k]*sin(2*a+1.3*exp(-t*14)*sin(a))
+            v=tanh(1.2*body)*exp(-t*(5.3,7,3.8)[k])
+        else:
+            a=tau*261.62557*t
+            if k==0: v=.68*sin(a)+.26*sin(a*1.003)+.24*sin(2*a)*exp(-t*8)
+            elif k==1: v=.80*sin(a+2.3*sin(3*a)*exp(-t*13))+.12*sin(2*a)
+            else: v=.44*sin(a*.996)+.42*sin(a*1.004)+.21*sin(2*a)*exp(-t*4)
+            v*=exp(-t*(4.8,6.2,2.7)[k])
+        attack=(.00045,.00065,.004,(.005,.003,.036)[k])[lane]
+        v*=min(1,t/attack)*min(1,(duration-t)/.018)
+        yield round(28000*max(-1,min(1,v)))
+
+def bass_patch(index):
+    duration=(.61,.87,.56,.92,.92)[index]
+    for i in range(int(duration*rate)):
+        t=i/rate
+        a=tau*65.40639*t
+        if index==0:
+            # Sweeping formant over a stable fundamental.
+            center=2+8*exp(-t*12)
+            v=.63*sin(a)+sum(.33*exp(-((h-center)/2.3)**2)*sin(a*h)/h**.45 for h in range(2,16))
+        elif index==1:
+            v=.59*sin(a)+sum(.20*(sin(h*a*.994)+sin(h*a*1.006))/h for h in (2,3,4,5,6))
+        elif index>=3:
+            # Band-limited oscillators leave room for high scale degrees and resonance.
+            harmonics=range(1,33,1 if index==3 else 2)
+            v=.70*sum(sin(h*a)/h for h in harmonics)
+        else:
+            v=.72*sin(a+2.25*exp(-t*12)*sin(2*a))+.20*sin(2*a)*exp(-t*7)
+        env=min(1,t/.003)*exp(-t*(5,3,6,3.1,3.1)[index])*min(1,(duration-t)/.02)
+        yield round(28000*tanh(1.35*v)*env)
+
+if __name__ == '__main__':
+    out=Path(__file__).with_name('bank.inc')
+    with out.open('w') as f:
+        for k in range(6):
+            for l in range(4):
+                data=list((voice if k<3 else club_voice)(k,l))
+                f.write(f'static const int16_t pcm{k}{l}[]={{\n')
+                for i in range(0,len(data),24): f.write(','.join(map(str,data[i:i+24]))+',\n')
+                f.write('};\n')
+        for k in range(5):
+            data=list(bass_patch(k))
+            f.write(f'static const int16_t bass{k}[]={{\n')
+            for i in range(0,len(data),24): f.write(','.join(map(str,data[i:i+24]))+',\n')
+            f.write('};\n')
+        f.write('static const Sample extraBass[5]={'+','.join(f'{{bass{k},sizeof(bass{k})/2,SR,1,0,0,0}}' for k in range(5))+'};\n')
+        for k in range(3):
+            samples=[];phase=0
+            duration=[1.35,1.55,1.7][k]
+            for i in range(int(rate*duration)):
+                t=i/rate
+                hz=[290+760*t/duration,890*exp(-1.4*t)+120,390+265*(.5+.5*sin(2*tau*t))][k]
+                phase+=tau*hz/rate
+                env=min(1,t/.025)*min(1,(duration-t)/.21)
+                samples.append(int(21000*env*(.79*sin(phase)+.14*sin(2*phase)+.07*sin(3*phase))))
+            f.write(f'static const int16_t siren{k}[]={{\n')
+            for i in range(0,len(samples),24):f.write(','.join(map(str,samples[i:i+24]))+',\n')
+            f.write('};\n')
+        f.write('static const Sample sirens[3]={'+','.join(f'{{siren{k},sizeof(siren{k})/2,SR,1,0,0,0}}' for k in range(3))+'};\n')
+        f.write('const Sample factory[6][4]={\n')
+        for k in range(6):
+            f.write('{'+','.join(f'{{pcm{k}{l},sizeof(pcm{k}{l})/2,SR,1,0,0,0}}' for l in range(4))+'},\n')
+        f.write('};\n')
+

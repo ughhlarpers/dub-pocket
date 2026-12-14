@@ -1,0 +1,151 @@
+# Dub Pocket 0.7.0 · New Nintendo 3DS / XL
+
+## Install
+
+1. On a console already set up for the Homebrew Launcher, extract the package on your computer. Copy the included `3ds/dub-pocket/` folder into the SD card’s `3ds/` folder. The executable goes at `/3ds/dub-pocket/dub-pocket.3dsx`.
+2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
+3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
+
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the three supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+Open `PC/Studio-guide.html` on a computer for an offline tour of all 25 pages and four audio demos.
+
+## Your first minute
+
+1. Let Deep Press run. Tap **Grid → Song → Build family**. A is your groove, B the breakdown, C the answer and D the fill.
+2. Tap **Stage → Write arrangement**. Tap B, C or D as you listen. The underlined pad is playing. The lit pad is queued. Try muting Kick for one bar before returning to A.
+3. Tap **Finish on next bar → Keep arrangement**. Play the result in Arrange, change a section, or use **Export track** to print it.
+
+For a finished piece to take apart, open **Grid → Song → Library → Song packs**, select **Night Ferry** or **Chrome Relay**, then **Import a copy**. **Underpass** includes an offline-synthesized phrase saved as an ordinary vocal WAV. All three open in new editable slots. A fresh instrument, an imported pack and a saved song all work offline.
+
+## Play notes straight into the loop
+
+Open **Pattern → Play pads**, or use the **Play pads** footer on Kit, FX or Record. **Kit** has kick, percussion colors, bass, chord and voice. **Bass** has eight degrees of the current harmony. **Chops** plays four slices of the selected instrument. Tap **Overdub** and play a pass. You hear each tap immediately. Dub Pocket writes its nearest swung sixteenth or eighth, including accented hits, selected percussion sounds, slices and bass degrees. Early taps sound once. Tap **Overdub** again to keep the pass, or **Undo** to undo it. Leaving the pads ends overdub. X toggles accent on this page.
+
+For a ghost hit or ratchet, hold its grid cell and tap **Edit >**. Drag **Velocity** from 1% to 127%. **Repeat 2, 3 or 4** divides that particular swung step into equal intervals with a diminishing level. Different lanes can roll independently. The hit and echo conditions still apply. Use the lane and step strips to move directly to another hit. **Reset shape** restores the ordinary velocity, single attack and default hit/echo rules.
+
+## Let the pattern write with you
+
+Open **Pattern → Composer**. Choose Groove, Bass, Drums, or Chords. Pick Sparse, Rolling, or Driving, then **New idea**. Each choice writes ordinary grid steps. The bass repeats an in-key motif around the kick and chord rhythm, with phrase endings that can change across bars. **Keep** protects a whole lane. Use it for parts you want to keep from older projects.
+
+Notes and rests you tap in Grid, Drum steps, or Bass line are pinned automatically. **Follow my edits** lets the other free steps in the chosen scope adapt as you edit. Turn it off to finish by hand. A new idea keeps the pins until you tap **Release pins**. Undo rolls back a generation or a hand edit together with its automatic responses.
+
+**Make answer** puts a related version in the next unused A–D slot. It keeps the first three beats of each bar and reworks the last beat. While playing, the answer launches at the next bar. Use the Song bank to return to the original, or put both into Arrange. If all four slots are occupied, the Composer leaves them intact.
+
+## Build a pattern family and give a stab its own echo
+
+In **Grid → Song**, tap **Build family**. A keeps the main groove, B thins it into a breakdown, C answers its rhythm, and D adds a last-beat fill. Locked lanes, pinned cells and programmed step rules are protected. If other pattern slots already contain work, Dub Pocket makes the family in a free song slot and keeps the original song. The new song opens with the four sections in order.
+
+In **Grid**, hold a hit for about a third of a second, or tap **Rules** and select its cell. The Hit and Echo controls are independent. **Hit** plays the note on all, every second, or every fourth pattern pass. **Echo** sends it on all, every second, every fourth, or no passes. For a chord that plays every time and echoes only on the fourth pass, leave **Hit / All** and select **Echo / Every 4**. R marks a programmed rule. A pass is the entire current pattern, including all its bars. Transport restart, a new pattern launch and a new arrangement section reset the cycle. **Record → Cycle / 4 passes** captures the full cycle as one seamless stereo WAV. **Export loop** always prints one pattern. A sufficiently long arrangement section or live take also includes the fourth pass.
+
+A pattern with an active step echo routes those steps into the delay. The main shoulder throw and the selected vocal word still work. Shared room reverb is controlled separately on FX.
+
+## Capture the form live
+
+**Grid → Song → Stage** puts the four patterns, five lane switches and harmony on one page. Tap a change ahead of the downbeat. Tapping several controls before the next bar queues them together. Every new section starts at its pattern’s first step. **Follow** uses the pattern’s chord. **Reset queue** cancels a pending change. The D-pad launches A, B, C and D with down, left, right and up. ZL and ZR cycle the queued harmony.
+
+**Write arrangement** or X arms capture at the next bar. **Finish on next bar** includes the current complete bar. Repeated bars become one editable section, up to 16 bars each and 16 sections total. **Keep arrangement** replaces the song’s section list. Y restores the previous list. The **Record take** pad can capture the same performance as audio, including live throws and pad hits. The editable form stores scene, bar count, harmony and lane mutes.
+
+## Build a track
+
+Open **Grid → Song → Arrange**. Press **Play 8 bars** to hear a starter arrangement built from your current pattern. The four sections introduce the drums, bring in the full groove, thin it to a break, then return to the full groove. Press **Stop** to edit the arrangement.
+
+Tap a numbered slot to select a section. **Pat** cycles through the patterns you have created in this song. **Bar − / Bar +** sets its length from 1 to 16 bars. The chord button cycles through Pattern chord, Home, Lift, and Tension. Tap a lane to include it in that section. Lit lanes play, and a song-level mute still applies. Each section starts its pattern at step 1 and repeats or cuts it to fit. Sections can share the same pattern, so editing its grid updates every section that uses it.
+
+**Duplicate** inserts a copy after the selection. **Remove** deletes it. **Move < / >** swaps it with a neighbor. Use up to 16 sections or 256 bars. **Undo** rolls back an edit. The filled pad shows your selection and the underline follows playback. Playback ends after the final section and returns to your original pattern.
+
+Open **Song → Mixer** and slide the level or pan for kick, percussion, bass, chord, or voice while listening. Tap a lane name to mute it, or hold it for a momentary solo. Release to hear the previous mix again. **Kick duck** lets the kick briefly lower the bass and chords with a Light or Deep setting. The five levels and pan positions apply across the song. **Export track** in Arrange or Record writes the whole arrangement to a numbered stereo WAV with a two-second fading tail. It includes programmed vocals, motion, lane mixes and FX. For live gestures during arrangement playback, use Save Take.
+
+## Make a loop
+
+Tap cells to toggle hits. Tap a lane name to mute it. Muted lanes turn coral. The upper playhead follows playback while **< Bar / Bar >** selects the bar you edit. Tap **Home**, **Lift**, or **Tension** and leave it there as long as you like. Chord hits follow immediately and the bass changes root at the next bar line. **A** pauses or restarts from the downbeat.
+
+In **Pattern**, choose 1, 2, or 4 bars. Set tempo from 70–180 BPM and swing from 50–70%. **Snap** sets live hits to immediate, next swung sixteenth, or next eighth. Stopped pads always play immediately. **Feel** adds repeatable small changes to the timing and volume of sequenced percussion, bass, and chords. Kick timing stays fixed. Tap lane locks before **Variation**, and press **Y** to walk back up to 12 edits. Shortening a pattern preserves its hidden bars.
+
+## Build a kit and bass line
+
+**Kit** has six complete sound sets. Pressure pairs the Piston kick with a wire snare, Iron Yard has a shorter knock and a layered clap, and Night Wire has a deep thud and metallic hat. Choose a kit, then tap the arrows on any lane to swap its sound. Tap the name to audition and press **Y** to undo. Kit changes preserve your swing and feel. A full kit recalls assigned user WAVs. Selecting a factory sound on one lane overrides that WAV until the next kit selection or WAV assignment.
+
+**Drum steps** puts eight brushes above the 16 percussion steps. Choose a sound and tap its steps. Put claps on 5 and 13 and hats between them. **Lane** follows the percussion lane sound, including imported WAVs. **Erase** removes a hit. Step sounds belong to each pattern and copy with it.
+
+**Bass line** works the same way. Choose a scale degree from 1 to 8, choose **Normal**, **Pluck**, or **Slide**, then tap a step. Pluck gives a short gate with a fade. Slide sweeps from the previous bass pitch into this one. The footer changes the edit bar. Tap the bass patch name to hear the next of eleven sounds. Try Rubber for a rounded sweep, Twin Coil for a detuned bass, or Acid Saw and Acid Square for a resonant line. On the two acid patches, cycle **Squelch** from 0 to 3 while playing. An accented bass hit opens the envelope further. Project saves include the current setting and Save Take captures live changes.
+
+Open **Kit → Look** to choose a palette. The top screen follows the playing bar. A lamp beside each lane flashes on a trigger, including live pad hits. The bass trace rises and falls with the sounding note and its slides. The echo history follows delay activity, including the tail after stopping.
+
+Tap Home, Lift, or Tension on the Grid to hear your chord choice immediately. In **FX → Chord voice**, Open lifts the middle note an octave for a wider stab.
+
+## Write a second section or a new song
+
+Tap **Song / A >** at the right edge of the Grid toolbar. Each song has four patterns. **Library** holds 32 songs on four shelves. **Save a copy** creates another version in a free slot. **Quick start** offers Low Current, Fuse Line, Afterimage and Cold Iron, each with its own editable 32-bar arrangement, plus a blank song. Tap **New** in another slot for an empty one-bar grid. The current song saves before switching. **Rename** gives the open song a title, and the last saved song resumes on launch.
+
+Tap **B +** to copy the playing pattern into B. While running, the launch happens at the next bar line and B starts at its first step. While stopped, switching is immediate. Wait for B to light up, then use **Fill** for an end-of-pattern turnaround or **Dub break** to thin the drums and bass. Both respect lane locks on the Pattern page. Tap A to return to the original. A through D each keep their own hits, bar count, chord choice, accents, bass pitches, chops, and vocal triggers. Sound assignments, tempo, key, FX and recorded motion are shared across the song. Save Take captures live pattern launches; Export Loop renders the active pattern.
+
+On **Grid → Bass notes**, pick a scale degree from 1 to 8, then tap steps in the bass row to place it. 1 is the chord root, 5 is a fifth, and 8 is an octave. Every pitch stays in the song key as chords change. Use **Hits** to erase a hit. In **Accents**, tap any step for a stronger hit; a plus marks the accent. Tap it again to return to normal strength.
+
+## Play the hardware
+
+| Control | Action |
+| --- | --- |
+| D-pad down / left / right / up | Fire kick / percussion / bass / chord. On the Samples page, play chops 1 / 2 / 3 / 4 of the selected lane. |
+| A / B | Transport / fire vocal phrase |
+| X / Y | Variation / undo |
+| Circle Pad up or down | Open or close the filter. Push farther for a faster sweep. |
+| L / R | Hold to send the mix into echo / room. Releases leave the return ringing. |
+| ZL / ZR | Select and audition the previous / next in-key chord |
+| C-stick up / down | Fire selected siren / select next siren |
+| C-stick left / right | Echo / room throw |
+| SELECT | Begin a live take / save the current take |
+| START | Finish the take if needed, save the project, and exit |
+
+## FX and speech
+
+Slide the **Clean / Dub / Steel** strip. The middle raises the stereo delay and room. The right blends driven drums with an emphasis on transients. Tap either send to cycle its base level. The dotted-eighth ping-pong delay filters successive repeats and caps feedback. **Chord voice** cycles through triads, ninths, and open triads. In C minor the extended set is Cm9, Fm9, and Gm7 with a flat ninth.
+
+Tap **Write motion**, move the Circle Pad through the pattern, then tap **Write motion** again to loop that movement. Recording writes one filter value per step. **Replay motion** toggles playback and the top display shows the contour. Circle Pad adjustments control the manual filter when replay is off. Tap **Rise**, **Dive**, or **Alarm** to select and fire a siren.
+
+In **Voice**, tap the speaker button to cycle through US male, US female, and Scottish male. Tap **Edit** to type an English phrase up to 80 characters. Select **Deep**, **Whisper**, or **Clear**. In Whisper, slide Breath from 0 to 100 while a phrase plays. The left end keeps just the softened speech. The right end adds the most air. Start at 25, sweep toward 70 for more atmosphere, and press B or place vocal steps to hear another phrase. Save Take captures the sweep. To repeat a sweep, sequence a vocal hit, start the loop, then tap **Write breath**. The button shows **Armed** until bar 1, then **Writing** for one pattern. Move Breath as the words play. Replay starts automatically on the following downbeat. The curve stores four points per sixteenth and follows swing and tempo. **Replay** toggles the saved curve. Dragging the strip during replay switches to manual control. Filter motion runs independently. Save Project keeps the curve and Export Loop renders it when Replay is on. A new phrase renders in the background and auditions when ready. Tap vocal steps to sequence it, or fire it with B. The text, speaker, treatment, and vocal steps are part of the project.
+
+Tap a word directly on **Voice** to echo it and open the feedback strip. **Word echo** or **More words** opens the full phrase in speaking order. Tap one to enable vocal-only echo. Repeated words have separate buttons, and the arrows page through longer phrases. Numbers can appear as several spoken words. Press B to audition. Slide **Feedback** from 0% (one delay repeat) toward 85% for a longer, fading tail. Dragging also shapes repeats already ringing. The tap interval follows the tempo. The send includes the vocal’s current breath treatment. Drums, other lanes, and unselected words stay dry. Tap **Word echo on** to switch back to full-mix sends. Projects remember the selection and feedback. Replacing the phrase starts the selection at its final word.
+
+## Record your microphone or import a vocal
+
+Open **Record → Mic sampler → Record microphone**. Tap Stop after speaking, tapping an object, or singing, or let the eight-second buffer finish. The waveform shows the captured sound. Choose **Trim start** or **Trim end** and drag in the waveform. **Preview** auditions the selection. **Save WAV** keeps a numbered mono PCM file under `samples/`. **Save + use** also assigns the selected portion. Voice is the initial destination. Cycle **Lane** for kick, percussion, bass or chord. Each new capture stays in memory until you save it or record another. To include it in a live stereo take, fire the assigned clip after saving it.
+
+For an existing vocal, choose **Mic sampler → Vocal WAV >** and assign a WAV. Press B or program Voice steps. On **Voice → Word echo**, the recorded clip has its own waveform. Tap **Last gap** to find the final phrase after a pause, or choose **Set in / Set out** and drag either edge yourself. **Full** sends the whole clip. The feedback strip controls the repeats. The original dry vocal plays from the beginning, and drum hits stay out of the word delay. For typed lyrics, **Use synthesized phrase** restores the word buttons and the three speech treatments.
+
+## Put together a release
+
+In **Record → Album**, tap **Add songs**, choose saved songs in listening order, then tap **Done**. Select a track to move or remove it. **Undo album** restores the last draft edit. Cycle the header to keep up to four named drafts. Each can reference as many as 32 distinct songs. Make a separate song copy for an alternate mix. Opening an existing song later lets you revise its place in the release by editing its arrangement.
+
+**Export album** snapshots the saved projects and renders from their arrangements, including their voices and samples. A completed `Album-Title-00001/` folder appears inside `exports/` with numbered stereo WAVs and `playlist.m3u8`. Tap the progress button to cancel. Repeat exports get a fresh folder. A missing referenced WAV is reported on screen.
+
+**Library → Song packs → Pack current song** makes a `Song-Title-00001/` folder in `exports/`. Its project and referenced WAVs travel together. Copy that folder into another Dub Pocket installation’s `imports/`, choose **Rescan**, then **Import a copy**. Imported songs take a free slot. Matching sample bytes are reused, and filename collisions preserve existing samples.
+
+## Wi-Fi file transfers
+
+On trusted local Wi-Fi, save and exit Dub Pocket with START. Launch [ftpd for Nintendo 3DS](https://github.com/mtheall/ftpd) separately in Homebrew Launcher. The official project supplies the ftpd.3dsx download. On a computer with Python 3 and Tk, run `python transfer.py` from the ZIP’s `PC` folder. **Send samples** uploads selected WAVs. **Get exports** copies loop, cycle, track and take WAVs, ordered albums and portable song packs. **Back up library** saves all project shelves, album drafts and local sample WAVs to a fresh ZIP on the computer. **Send song pack** uploads an exported song folder into `imports/`. Matching export filenames are skipped. You can also use an FTP client and the address and port shown on the handheld. Use regular FTP with the credentials configured in ftpd.
+
+Upload compatible WAVs to `/3ds/dub-pocket/samples/`. Download rendered WAVs from `/3ds/dub-pocket/exports/`. To back up an editable session, copy both `projects/` and `samples/`. Finish transfers, exit ftpd, reopen Dub Pocket, and tap **Kit → User samples** to preview and assign a WAV. Homebrew Launcher and ftpd run independently of the instrument.
+
+## Samples and chops
+
+Put WAVs directly in `/3ds/dub-pocket/samples/`. Open **Kit → User samples** to scan the folder. Choose a lane and file, then **Preview** or **Assign**. Supported input is uncompressed PCM, mono or stereo, 8 or 16 bit, 4–96 kHz, up to eight seconds and 384,000 source frames per file. Use filenames shorter than 128 bytes. High-rate inputs are low-pass filtered and resampled on import.
+
+Drum lanes keep the original speed. For bass or chord lanes, set **Root** to the WAV’s MIDI note number (60 is middle C). Single sustained notes work well as chord sources. Keep assigned files on the card so the project can reopen them.
+
+Four chop pads divide the assigned sound into equal time slices. Tap a chop to audition it. Tap **Stamp to step**, then tap a step in the selected lane. Its number identifies the slice. Toggling the cell off clears its chop. The same controls work on the built-in sounds.
+
+## Record and reopen
+
+**Record → Record take**, or SELECT, captures the live stereo mix including pad hits, vocals, sirens, mutes, filter movement, and returns. Press SELECT again or tap **Save take**. The mixer streams stereo PCM to an SD writer through an eight-second buffer. The per-take limit is one hour, about 7.9 MB per minute. Finishing adds a two-second tail. If the card stalls long enough to fill the buffer, recording ends at the last complete mix block and saves that continuous portion. An SD write failure keeps pending audio in memory for **Retry save take**. After an interrupted shutdown, **Recover takes** can finalize complete PCM frames already on the card. **Audio check** shows mix time as a percentage of a block, empty queue events and the SD backlog. Reset the counters before a hardware run.
+
+**Export loop** renders exactly the current 1, 2, or 4 bars at the project tempo, rounded to the nearest whole audio frame. It includes sequenced chops, vocals, motion, mutes, and project FX. The renderer warms up the returns and joins the endpoints over the last 72 samples. Use Save Take for improvised hits and throws.
+
+WAVs are stereo 16-bit PCM at **32,728 Hz** in `/3ds/dub-pocket/exports/`. Each gets a fresh filename such as `Loop-Deep-Press-126BPM-00001.wav`. Wait for the filename on the top screen before powering off. On a take write error, free space and tap **Save take** to retry while the instrument is still open.
+
+Edits autosave after a short idle period. Use **Save project** for an explicit save or press START to exit. Each slot has two alternating checksummed saves in `/3ds/dub-pocket/projects/` or its numbered song subfolder. The latest editable song resumes on launch. Back up that folder together with your sample WAVs.
+
+## First hardware check
+
+With headphones on and a groove playing, press SELECT, record a short phrase in **Record → Mic sampler**, tap **Save + use** with Voice selected, press B and hold L, then press SELECT again. Listen for the phrase and its tail in the new Take WAV. This checks real microphone sound, pad response and SD recording in one short pass.
+

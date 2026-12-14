@@ -1,0 +1,1163 @@
+#include <3ds.h>
+#include "rack.h"
+#include "recorder.h"
+#include "pack.h"
+#include <dirent.h>
+#include <sys/stat.h>
+#include <strings.h>
+#include <string.h>
+#include <stdlib.h>
+#include <math.h>
+#include <errno.h>
+#include <stdatomic.h>
+
+#define BASE "sdmc:/3ds/dub-pocket"
+#define PROJECTS BASE "/projects"
+#define EXPORTS BASE "/exports"
+#define SAMPLES_DIR BASE "/samples"
+#define IMPORTS BASE "/imports"
+u32 __stacksize__=128*1024;
+#define BLOCK 256
+static Engine synth;
+static Recorder tape;
+#define capturing (atomic_load(&tape.state)==TAKE_LIVE)
+#define takePending (atomic_load(&tape.state)==TAKE_END||atomic_load(&tape.state)==TAKE_RETRY)
+static Project project,history[12],jobProject;
+static int bassBrush,brush,selected,mixDrag=-1,mixPan;
+static int histories,page,editBar,lane,dirty,framesSinceEdit;
+static LightLock lock;
+static LightEvent refill;
+static ndspWaveBuf waveBuf[3];
+static int16_t *buffers;
+static int running,jobType,jobOK;
+static int mixPct,mixPeak,queueEmpty,maxVoices;
+static AlbumBook albumBook,albumHistory[8];static int albumHistoryCount;
+static int packCount,packSelected;
+static struct {char dir[64],title[20];} packList[64];
+static int albumPage,albumSelected,pickShelf;
+static AlbumPlan jobAlbum;
+static Project *jobSongs;
+static char albumMessage[80];
+static atomic_int jobTrack,jobPercent,jobCancel;
+
+static Thread audioThread,writer,voiceWorker;
+static Project voiceRequest;
+static Sample generatedVoice;
+static int wordPage;
+static void checkpoint(void);
+static void discard(Sample *s);
+static void tell(const char *s);
+static void synthesizePhrase(void *arg){
+    (void)arg;makeSpeech(voiceRequest.phrase,voiceRequest.speaker,voiceRequest.whisper,&generatedVoice);
+}
+static void finishVoice(int wait){
+    if(!voiceWorker||threadJoin(voiceWorker,wait?U64_MAX:0)!=0)return;
+    if(writer||takePending)return;
+    LightLock_Lock(&lock);
+    if(takePending){LightLock_Unlock(&lock);return;}
+    if(generatedVoice.frames){
+        checkpoint();if(strcmp(project.phrase,voiceRequest.phrase)){project.echoWord=LAST_WORD;wordPage=0;}
+        strcpy(project.phrase,voiceRequest.phrase);project.vocalFile[0]=0;
+        if(voiceRequest.whisper!=1)synth.breathWrite=BREATH_IDLE;
+        project.whisper=voiceRequest.whisper;project.speaker=voiceRequest.speaker;
+        discard(&synth.own[4]);synth.own[4]=generatedVoice;generatedVoice=(Sample){0};
+        playLane(&synth,&project,4);tell("Voice ready  /  B to fire");
+    }else tell("Could not render phrase");
+    LightLock_Unlock(&lock);threadFree(voiceWorker);voiceWorker=NULL;
+}
+static Sample jobOwn[5],audition;
+
+static char finalName[48],status[52];
+static char **files;
+static int fileCount,fileIndex;
+static Panel panel;
+static int slice=1,stamp=0;
+static MicClip micClip;
+static int micEdge,micDrag,micLane=4;
+static ClipView clipView;static int clipEdge,clipDrag;
+static unsigned randomState=767;
+static void tell(const char *s){snprintf(status,sizeof(status),"%.51s",s);}
+static void changed(void){dirty=1;framesSinceEdit=0;}
+static void checkpoint(void){
+    if(histories==12){memmove(history,history+1,11*sizeof(Project));histories--;}
+    history[histories++]=project;changed();
+}
+static void audioWake(void *arg){(void)arg;LightEvent_Signal(&refill);}
+static void stream(void *arg){
+    (void)arg;int slot=0,primed=0,wasEmpty=0;
+    for(;;){
+        LightLock_Lock(&lock);
+        if(!running){LightLock_Unlock(&lock);return;}
+        ndspWaveBuf *w=&waveBuf[slot];
+        if(w->status!=NDSP_WBUF_DONE&&w->status!=NDSP_WBUF_FREE){
+            LightLock_Unlock(&lock);LightEvent_WaitTimeout(&refill,5000000);continue;
+        }
+        if(primed>=3){
+            int empty=1;for(int i=0;i<3;i++)if(waveBuf[i].status==NDSP_WBUF_QUEUED||waveBuf[i].status==NDSP_WBUF_PLAYING)empty=0;
+            if(empty&&!wasEmpty)queueEmpty++;
+            wasEmpty=empty;
+        }else primed++;
+        int16_t *out=buffers+slot*2*BLOCK;u64 mixStart=svcGetSystemTick();
+        checkRecorderRoom(&tape,&synth,&project,BLOCK);
+        render(&synth,&project,out,BLOCK);
+        feedRecorder(&tape,out,BLOCK);
+        u64 ticks=svcGetSystemTick()-mixStart;
+        mixPct=(int)(100*ticks/(SYSCLOCK_ARM11*(u64)BLOCK/SR));if(mixPct>mixPeak)mixPeak=mixPct;
+        int voices=0;for(int i=0;i<24;i++)if(synth.voice[i].pos<synth.voice[i].sample.frames&&synth.voice[i].fade>0)voices++;
+        if(voices>maxVoices)maxVoices=voices;
+        LightLock_Unlock(&lock);
+        DSP_FlushDataCache(out,BLOCK*4);
+        ndspChnWaveBufAdd(0,w);slot=(slot+1)%3;
+    }
+}
+static int reportAlbum(void *context,int track,int percent){
+    (void)context;atomic_store(&jobTrack,track);atomic_store(&jobPercent,percent);return !atomic_load(&jobCancel);
+}
+static int reportTrack(void *context,int done,int total){
+    (void)context;atomic_store(&jobPercent,(int)(100.0*done/total));return 1;
+}
+static void writeJob(void *arg){
+    (void)arg;
+    if(jobType==6){jobOK=writeSongPack(EXPORTS,SAMPLES_DIR,&jobProject,finalName,albumMessage);}
+    else if(jobType==4){
+        jobOK=renderAlbum(EXPORTS,SAMPLES_DIR,&jobAlbum,jobSongs,makeSpeech,reportAlbum,NULL,finalName,albumMessage);
+    }else if(jobType==3)jobOK=exportTrackProgress(EXPORTS,jobProject,jobOwn,finalName,reportTrack,NULL);
+    else jobOK=exportPattern(EXPORTS,jobProject,jobOwn,jobType==5,finalName,reportTrack,NULL);
+}
+static void startJob(int type){
+    if(writer){tell("Finishing previous WAV");return;}
+    LightLock_Lock(&lock);
+    jobProject=project;memcpy(jobOwn,synth.own,sizeof(jobOwn));
+    LightLock_Unlock(&lock);
+    atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
+    if(!writer){tell("WAV writer unavailable / retry");return;}
+    tell(type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
+}
+static void reap(int wait){
+    if(!writer||threadJoin(writer,wait?U64_MAX:0)!=0)return;
+    threadFree(writer);writer=NULL;
+    if(jobType==4){
+        free(jobSongs);jobSongs=NULL;
+        tell(jobOK?finalName:atomic_load(&jobCancel)?"Album export cancelled":albumMessage);
+        return;
+    }
+    tell(jobOK?finalName:jobType==6?albumMessage:"Export failed / check SD space");
+}
+static void finishRecorder(int wait){
+    if(atomic_load(&tape.ioFailed)&&capturing){
+        LightLock_Lock(&lock);stopRecorder(&tape,&synth,&project);LightLock_Unlock(&lock);
+    }
+    int result=collectRecorder(&tape,wait);
+    if(result>0){
+        if(tape.stalled)tell("Slow SD / saved all buffered audio");
+        else tell(tape.disk.name);
+    }else if(result<0)tell("Take paused / free SD space then retry Save");
+}
+static void record(void){
+    if(writer){tell("Finishing previous WAV");return;}
+    int state=atomic_load(&tape.state);
+    if(state==TAKE_RETRY){
+        tell(retryRecorder(&tape)?"Retrying take write":"Could not reopen take / check SD");return;
+    }
+    if(state==TAKE_END){tell("Finishing take and echo tail");return;}
+    if(state==TAKE_LIVE){
+        LightLock_Lock(&lock);stopRecorder(&tape,&synth,&project);LightLock_Unlock(&lock);
+        tell("Saving take and two-second tail");return;
+    }
+    if(beginRecorder(&tape,EXPORTS,project.songName,project.bpm))tell("Recording / Select or Save take to finish");
+    else tell("Recording unavailable / check SD space");
+}
+static void recoverTake(void){
+    if(writer||capturing||takePending){tell("Finish the current audio job first");return;}
+    DIR *d=opendir(EXPORTS);if(!d){tell("Could not open exports");return;}
+    struct dirent *entry;int found=0;char name[48];
+    while((entry=readdir(d)))if(recoverTakeFile(EXPORTS,entry->d_name,name))found++;
+    closedir(d);
+    if(found)snprintf(status,sizeof(status),"Recovered %d interrupted take%s",found,found==1?"":"s");
+    else tell("No recoverable interrupted takes");
+}
+static int ruleLane=3,ruleStep,songSlot,gridMode,bassDegree=1;
+static uint32_t revision;
+static int shelf;
+static char songNames[SONG_SLOTS][20];
+static int songSeconds[SONG_SLOTS];
+static int songLength(const Project *p){return (int)(240.0*trackBars(p)/p->bpm+2.5);}
+static const char *songDir(int slot){
+    static char path[160];
+    if(slot==0)return PROJECTS;
+    snprintf(path,sizeof(path),"%s/song%d",PROJECTS,slot+1);return path;
+}
+static int save(void){
+    static Project copy;LightLock_Lock(&lock);copy=project;
+    if(synth.trackIndex)switchPattern(&copy,synth.homePattern);
+    if(synth.stage.mode)switchPattern(&copy,synth.stage.origin);
+    LightLock_Unlock(&lock);
+    copy.revision=revision+1;
+    if(!saveProject(songDir(songSlot),&copy)){tell("Song save failed - check SD space");framesSinceEdit=0;return 0;}
+    revision=copy.revision;LightLock_Lock(&lock);project.revision=revision;LightLock_Unlock(&lock);
+    dirty=0;songSeconds[songSlot]=songLength(&copy);snprintf(songNames[songSlot],20,"%s",copy.songName);return 1;
+}
+static void discard(Sample *s){
+    if(!s->pcm)return;
+    for(int j=0;j<24;j++)if(synth.voice[j].sample.pcm==s->pcm)synth.voice[j]=(Voice){0};
+    free((void*)s->pcm);*s=(Sample){0};
+}
+static int loadFile(const char *name,Sample *s){
+    if(!*name)return 1;
+    char path[320];snprintf(path,sizeof(path),"%s/%s",SAMPLES_DIR,name);return loadWav(path,s);
+}
+static void restore(Project target){
+    Sample replacements[4]={0},vocal={0};int bad=0;
+    int newPhrase=strcmp(target.vocalFile,project.vocalFile)||strcmp(target.phrase,project.phrase)||target.whisper!=project.whisper||target.speaker!=project.speaker||!synth.own[4].pcm;
+    if(newPhrase){
+        if(target.vocalFile[0]){
+            if(!loadFile(target.vocalFile,&vocal))bad=1;
+            else vocal.wordEnd=vocal.frames;
+        }else if(!makeSpeech(target.phrase,target.speaker,target.whisper,&vocal))bad=1;
+    }
+    for(int l=0;l<4;l++)if(strcmp(target.file[l],project.file[l]))
+        if(!loadFile(target.file[l],&replacements[l]))bad=1;
+    LightLock_Lock(&lock);
+    if(takePending){LightLock_Unlock(&lock);for(int l=0;l<4;l++)free((void*)replacements[l].pcm);free((void*)vocal.pcm);return;}
+    for(int l=0;l<4;l++)if(strcmp(target.file[l],project.file[l])){
+        discard(&synth.own[l]);synth.own[l]=replacements[l];
+    }
+    if(newPhrase){discard(&synth.own[4]);synth.own[4]=vocal;}
+    stopTrack(&synth,&project);synth.soloMask=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
+    if(bad)tell("Sample missing / check User WAVs");
+}
+static int songBusy(void){
+    if(capturing||writer||takePending||voiceWorker){
+        tell("Finish the recording or audio job first");return 1;
+    }
+    return 0;
+}
+static int emptySlot(int slot){
+    if(songNames[slot][0]||slot==songSlot)return 0;
+    const char *dir=songDir(slot);char path[200];struct stat st;
+    for(int i=0;i<2;i++){
+        snprintf(path,sizeof(path),"%s/session%d.dp",dir,i);
+        if(stat(path,&st)==0||errno!=ENOENT)return 0;
+    }
+    return 1;
+}
+static int nextEmptySong(void){
+    for(int slot=0;slot<SONG_SLOTS;slot++)if(emptySlot(slot))return slot;
+    tell("All 32 song slots are in use");return -1;
+}
+static int useSong(int slot,Project *target){
+    const char *dir=songDir(slot);mkdir(dir,0777);
+    target->revision=revision+1;
+    if(!saveProject(dir,target)){tell("Could not save this song");return 0;}
+    revision=target->revision;restore(*target);
+    LightLock_Lock(&lock);
+    memset(synth.voice,0,sizeof(synth.voice));synth.step=-1;synth.remaining=0;
+    synth.pending=0;synth.pass=1;synth.selectiveDelay=0;synth.previousBass=0;
+    LightLock_Unlock(&lock);
+    songSlot=slot;shelf=slot/SONG_PAGE_SIZE;editBar=0;histories=dirty=stamp=0;
+    songSeconds[slot]=songLength(target);snprintf(songNames[slot],20,"%s",target->songName);return 1;
+}
+static void openSong(int slot){
+    if(slot<0||slot>=SONG_SLOTS||slot==songSlot||songBusy())return;
+    if(!save())return;
+    static Project target;
+    if(!readProject(songDir(slot),&target)){
+        if(!emptySlot(slot)){tell("Song unreadable / original files kept");return;}
+        starter(&target);memset(target.grid,0,sizeof(target.grid));target.bars=1;
+        snprintf(target.songName,sizeof(target.songName),"Song %d",slot+1);
+    }
+    if(useSong(slot,&target))tell("Song opened");
+}
+static void newFrom(int style){
+    if(songBusy())return;
+    int slot=nextEmptySong();if(slot<0||!save())return;
+    static Project target;
+    if(style>=0)quickStart(&target,style);
+    else if(style==-2){
+        starter(&target);memset(target.grid,0,sizeof(target.grid));target.bars=1;
+        snprintf(target.songName,sizeof(target.songName),"Song %d",slot+1);
+    }else{
+        LightLock_Lock(&lock);target=project;
+        if(synth.trackIndex)switchPattern(&target,synth.homePattern);
+        LightLock_Unlock(&lock);
+        char title[20];snprintf(title,sizeof(title),"%.13s v%02d",target.songName,slot+1);
+        strcpy(target.songName,title);
+    }
+    if(useSong(slot,&target)){page=style==-1?LIBRARY:GRID;tell(style==-1?"Version saved as a separate song":"Song ready / tap a step or press Play");}
+}
+static int comparePack(const void *a,const void *b){return strcmp((const char*)a,(const char*)b);}
+static void scanPacks(void){
+    packCount=packSelected=0;
+    DIR *d=opendir(IMPORTS);if(!d)return;
+    struct dirent *entry;static Project probe;
+    while(packCount<64&&(entry=readdir(d))){
+        const char *name=entry->d_name;
+        if(strncmp(name,"Song-",5)||strlen(name)>=sizeof(packList[0].dir)||strpbrk(name,"/\\:."))continue;
+        char dir[180];snprintf(dir,sizeof(dir),"%s/%.63s",IMPORTS,name);
+        if(!readProject(dir,&probe))continue;
+        snprintf(packList[packCount].dir,sizeof(packList[0].dir),"%.63s",name);
+        snprintf(packList[packCount++].title,20,"%s",probe.songName);
+    }
+    closedir(d);qsort(packList,packCount,sizeof(packList[0]),comparePack);
+}
+static void packsTouch(int x,int y){
+    if(y<50){
+        if(x<95)page=LIBRARY;
+        else if(x>=226){scanPacks();tell("Song packs refreshed");}
+    }else if(y>=54&&y<146){
+        int at=(packSelected/4)*4+(y-54)/23;if(at<packCount)packSelected=at;
+    }else if(y>=149&&y<175&&packCount){
+        if(x<80&&packSelected>=4)packSelected-=4;
+        else if(x>=240&&packSelected/4<(packCount-1)/4)packSelected=4*(packSelected/4+1);
+    }else if(y>=178&&y<210){
+        if(songBusy())return;
+        if(x>=160){
+            if(!save())return;
+            if(!readProject(songDir(songSlot),&jobProject)){tell("Could not read saved song");return;}
+            jobType=6;jobOK=0;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
+            tell(writer?"Packing song and referenced WAVs":"Pack writer unavailable");return;
+        }
+        if(!packCount){tell("Add song folders to /3ds/dub-pocket/imports");return;}
+        int slot=nextEmptySong();if(slot<0||!save())return;
+        char dir[180],message[80];static Project incoming;PackImport files={0};
+        snprintf(dir,sizeof(dir),"%s/%s",IMPORTS,packList[packSelected].dir);
+        if(!loadSongPack(dir,SAMPLES_DIR,&incoming,&files,message)){tell(message);return;}
+        if(!useSong(slot,&incoming)){undoPackImport(SAMPLES_DIR,&files);return;}
+        tell("Imported into a new editable song");page=GRID;
+    }
+}
+static void buildFamily(void){
+    if(songBusy())return;
+    if(synth.trackIndex||synth.queuedPattern){tell("Finish section launch before building family");return;}
+    if(project.patternMask==1){
+        LightLock_Lock(&lock);checkpoint();makeFamily(&project);LightLock_Unlock(&lock);
+        tell("B breakdown / C answer / D fill");return;
+    }
+    int slot=nextEmptySong();if(slot<0||!save())return;
+    static Project family;
+    LightLock_Lock(&lock);family=project;LightLock_Unlock(&lock);
+    int src=family.activePattern;
+    if(src){
+        memcpy(family.shape[0],family.shape[src],sizeof(family.shape[0]));
+        memcpy(family.rule[0],family.rule[src],sizeof(family.rule[0]));
+        memcpy(family.bassStyle[0],family.bassStyle[src],STEPS);memcpy(family.percHit[0],family.percHit[src],STEPS);
+        family.composer[0]=family.composer[src];
+    }
+    family.activePattern=0;family.patternMask=1;makeFamily(&family);
+    snprintf(family.songName,20,"%.12s family",project.songName);
+    family.sectionCount=4;
+    for(int i=0;i<4;i++)family.sections[i]=(Section){i,family.bars,0,0};
+    if(useSong(slot,&family))tell("Family saved in a new song / A B C D");
+}
+static void startAlbumJob(void){
+    if(songBusy())return;
+    AlbumPlan *plan=&albumBook.plan[albumBook.active];
+    if(!plan->count){tell("Add a song before exporting");return;}
+    if(!save())return;
+    Project *songs=calloc(plan->count,sizeof(*songs));
+    if(!songs){tell("No memory for the album snapshot");return;}
+    for(int i=0;i<plan->count;i++){
+        if(!readProject(songDir(plan->slots[i]),&songs[i])){
+            snprintf(status,sizeof(status),"Album track %d / saved song unavailable",i+1);free(songs);return;
+        }
+    }
+    jobAlbum=*plan;jobSongs=songs;jobType=4;jobOK=0;albumMessage[0]=0;
+    atomic_store(&jobPercent,0);atomic_store(&jobTrack,0);atomic_store(&jobCancel,0);
+    writer=threadCreate(writeJob,NULL,131072,0x34,-2,false);
+    if(!writer){free(jobSongs);jobSongs=NULL;tell("Album writer unavailable");return;}
+    tell("Rendering numbered WAVs and playlist");
+}
+static int keepAlbum(const AlbumBook *previous){
+    if(saveAlbums(PROJECTS,&albumBook)){
+        if(albumHistoryCount==8){memmove(albumHistory,albumHistory+1,7*sizeof(*albumHistory));albumHistoryCount--;}
+        albumHistory[albumHistoryCount++]=*previous;return 1;
+    }
+    albumBook=*previous;tell("Album draft save failed / check SD space");return 0;
+}
+static void showAlbum(void){
+    AlbumPlan *plan=&albumBook.plan[albumBook.active];
+    if(albumSelected>=plan->count)albumSelected=plan->count?plan->count-1:0;
+    albumPage=albumSelected/8;page=ALBUM_PAGE;
+}
+static void undoAlbum(void){
+    if(!albumHistoryCount){tell("No previous album edit");return;}
+    AlbumBook before=albumHistory[albumHistoryCount-1];
+    if(!saveAlbums(PROJECTS,&before)){tell("Album undo could not save");return;}
+    albumHistoryCount--;albumBook=before;
+    if(page==ALBUM_PAGE)showAlbum();
+    tell("Album edit undone");
+}
+static void albumTouch(int x,int y){
+    AlbumBook previous=albumBook;AlbumPlan *plan=&albumBook.plan[albumBook.active];
+    if(page==ALBUM_PICK){
+        if(y<49){
+            if(x<92)showAlbum();
+            else if(x>=180)pickShelf=(pickShelf+(x<250?3:1))%4;
+        }else if(y>=52&&y<160){
+            int slot=pickShelf*8+(y-52)/27*2+x/160;
+            if(!songNames[slot][0]){tell("No saved song in that slot");return;}
+            int at=addAlbumTrack(plan,slot);
+            if(at>=0){albumSelected=at;albumPage=at/8;if(keepAlbum(&previous))tell("Song on album / choose more or Done");}
+        }else if(y>=166&&y<208)showAlbum();
+        return;
+    }
+    if(y<49){
+        if(x<85){page=LIBRARY;shelf=songSlot/8;return;}
+        if(x<220){
+            albumBook.active=(albumBook.active+1)%ALBUM_DRAFTS;albumSelected=albumPage=0;keepAlbum(&previous);return;
+        }
+        SwkbdState kb;char title[28]={0};swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,27);
+        swkbdSetInitialText(&kb,plan->title);swkbdSetHintText(&kb,"Album title");
+        if(swkbdInputText(&kb,title,sizeof(title))==SWKBD_BUTTON_CONFIRM&&title[0]){
+            snprintf(plan->title,sizeof(plan->title),"%s",title);keepAlbum(&previous);
+        }
+    }else if(y>=65&&y<121){
+        int index=albumPage*8+(y-65)/28*4+x/80;if(index<plan->count)albumSelected=index;
+    }else if(y>=123&&y<145){
+        int maxPage=plan->count?(plan->count-1)/8:0;
+        if(x<50&&albumPage>0)albumSelected=8*--albumPage;
+        if(x>=270&&albumPage<maxPage)albumSelected=8*++albumPage;
+    }else if(y>=147&&y<173){
+        if(x<80){pickShelf=songSlot/8;page=ALBUM_PICK;return;}
+        if(!plan->count)return;
+        if(x>=240){
+            removeAlbumTrack(plan,albumSelected);
+            if(albumSelected>=plan->count)albumSelected=plan->count?plan->count-1:0;
+        }else{
+            int to=albumSelected+(x<160?-1:1);
+            if(!moveAlbumTrack(plan,albumSelected,to))return;
+            albumSelected=to;
+        }
+        albumPage=albumSelected/8;keepAlbum(&previous);
+    }else if(y>=177&&y<210){
+        if(writer&&jobType==4){atomic_store(&jobCancel,1);tell("Cancelling album render");}
+        else startAlbumJob();
+    }
+}
+static void renameSong(void){
+    SwkbdState kb;char text[20]={0};swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,19);
+    swkbdSetInitialText(&kb,project.songName);swkbdSetHintText(&kb,"Song name");
+    if(swkbdInputText(&kb,text,sizeof(text))!=SWKBD_BUTTON_CONFIRM||!text[0])return;
+    LightLock_Lock(&lock);checkpoint();snprintf(project.songName,20,"%s",text);LightLock_Unlock(&lock);save();
+}
+static void undo(void){
+    if(writer||takePending||voiceWorker){tell("Finish audio job before undo");return;}
+    if(!histories){tell("No previous edit");return;}
+    restore(history[--histories]);changed();tell("Edit undone");
+}
+static int compareFiles(const void *a,const void *b){return strcasecmp(*(char*const*)a,*(char*const*)b);}
+static void listFiles(void){
+    for(int i=0;i<fileCount;i++)free(files[i]);
+    free(files);files=NULL;fileCount=0;fileIndex=0;
+    DIR *d=opendir(SAMPLES_DIR);if(!d)return;
+    struct dirent *item;
+    while((item=readdir(d))){
+        const char *n=item->d_name;size_t len=strlen(n);
+        if(len<5||len>=PATHLEN||strcasecmp(n+len-4,".wav"))continue;
+        char **grow=realloc(files,(fileCount+1)*sizeof(*grow));if(!grow)break;
+        files=grow;files[fileCount]=strdup(n);if(!files[fileCount])break;fileCount++;
+    }
+    closedir(d);if(fileCount>1)qsort(files,fileCount,sizeof(*files),compareFiles);
+}
+static void showClipEcho(void){
+    // Sample storage is immutable and only the UI thread can replace it.
+    analyzeClip(&synth.own[4],&clipView);page=WORD_ECHO;clipEdge=0;
+}
+static void sampleAction(int action){
+    if(writer||takePending){tell("Finish WAV before loading a sample");return;}
+    if(lane==4&&action==4){
+        if(voiceWorker){tell("Voice is rendering");return;}
+        voiceRequest=project;voiceWorker=threadCreate(synthesizePhrase,NULL,65536,0x33,-2,false);
+        tell(voiceWorker?"Rendering synthesized phrase":"Voice worker unavailable");return;
+    }
+    if(lane==4&&voiceWorker){tell("Finish the voice change first");return;}
+    if(!fileCount&&action!=4){tell("Add WAVs to /3ds/dub-pocket/samples");return;}
+    Sample tmp={0};
+    if(action!=4&&!loadFile(files[fileIndex],&tmp)){tell("Need PCM WAV 8/16 bit - see guide");return;}
+    LightLock_Lock(&lock);
+    if(takePending){LightLock_Unlock(&lock);free((void*)tmp.pcm);return;}
+    if(action==2){discard(&audition);audition=tmp;preview(&synth,audition);}
+    else if(lane==4){
+        checkpoint();tmp.wordEnd=tmp.frames;discard(&synth.own[4]);synth.own[4]=tmp;
+        snprintf(project.vocalFile,PATHLEN,"%s",files[fileIndex]);project.clipEchoStart=project.clipEchoEnd=0;
+        project.echoWord=LAST_WORD;synth.breathWrite=BREATH_IDLE;tell("Recorded voice assigned / B to fire");
+    }else{
+        checkpoint();project.useFactory&=~(1<<lane);discard(&synth.own[lane]);synth.own[lane]=tmp;
+        snprintf(project.file[lane],PATHLEN,"%s",action==4?"":files[fileIndex]);
+        tell(action==4?"Kit voice restored":"Sample assigned");
+    }
+    LightLock_Unlock(&lock);
+}
+static int limit(int n,int lo,int hi){return n<lo?lo:n>hi?hi:n;}
+static void setMicTrim(int x){
+    if(micClip.recording||micClip.frames<2)return;
+    int at=limit(x-8,0,304)*micClip.frames/304;
+    int *edge=micEdge?&micClip.last:&micClip.first;
+    at=micEdge?limit(at,micClip.first+1,micClip.frames):limit(at,0,micClip.last-1);
+    if(at!=*edge){*edge=at;micClip.saved[0]=0;}
+}
+static void micAction(int x,int y){
+    if(y>=23&&y<48){if(x<110||x>=230){if(x>=230)lane=4;stopMicrophone(&micClip);page=SAMPLES;listFiles();}return;}
+    if(y>=50&&y<82){
+        if(micClip.recording){stopMicrophone(&micClip);tell(micClip.frames?"Mic clip ready":"No microphone samples received");}
+        else if(!startMicrophone(&micClip))tell("Microphone unavailable");
+        else tell("Mic recording / tap Stop");
+        return;
+    }
+    if(y>=84&&y<136){micDrag=1;setMicTrim(x);return;}
+    if(y>=138&&y<168){
+        if(x<106)micEdge=0;else if(x<212)micEdge=1;else micLane=(micLane+1)%5;
+        return;
+    }
+    if(y<173||y>=210||micClip.recording||!micClip.frames)return;
+    if(takePending||(x>=106&&writer)){tell("Finish the WAV before using this clip");return;}
+    Sample sample=trimmedMic(&micClip);
+    if(!sample.pcm){tell("No sample memory available");return;}
+    if(x<106){
+        LightLock_Lock(&lock);
+        if(takePending){LightLock_Unlock(&lock);free((void*)sample.pcm);tell("Finish saving the take before preview");return;}
+        discard(&audition);audition=sample;preview(&synth,audition);LightLock_Unlock(&lock);return;
+    }
+    if(!micClip.saved[0]){
+        char name[48];
+        if(!writeMicClip(SAMPLES_DIR,sample.pcm,sample.frames,name)){free((void*)sample.pcm);tell("Mic WAV save failed / clip kept");return;}
+        snprintf(micClip.saved,sizeof(micClip.saved),"%s",name);
+    }
+    if(x<212){free((void*)sample.pcm);tell(micClip.saved);return;}
+    LightLock_Lock(&lock);
+    if(takePending){LightLock_Unlock(&lock);free((void*)sample.pcm);tell("Clip saved / finish take before assigning");return;}
+    checkpoint();
+    if(micLane==4){
+        sample.wordEnd=sample.frames;project.echoWord=LAST_WORD;project.clipEchoStart=project.clipEchoEnd=0;
+        synth.breathWrite=BREATH_IDLE;snprintf(project.vocalFile,PATHLEN,"%s",micClip.saved);
+    }else{
+        project.useFactory&=~(1<<micLane);snprintf(project.file[micLane],PATHLEN,"%s",micClip.saved);
+    }
+    discard(&synth.own[micLane]);synth.own[micLane]=sample;
+    playLane(&synth,&project,micLane);LightLock_Unlock(&lock);
+    snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
+}
+static void transport(void){
+    Stage *st=&synth.stage;
+    if(st->mode==STAGE_WRITE||st->mode==STAGE_FINISH){st->mode=STAGE_FINISH;return;}
+    if(st->mode==STAGE_READY){
+        synth.playing=!synth.playing;synth.step=-1;synth.remaining=0;synth.pending=0;return;
+    }
+    if(st->mode==STAGE_ARMED)st->mode=STAGE_JAM;
+    if(synth.trackIndex){stopTrack(&synth,&project);return;}
+    if(synth.playing&&synth.breathWrite==BREATH_WRITING)synth.breathWrite=BREATH_IDLE;
+    synth.previousBass=0;synth.pending=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.playing=!synth.playing;if(!synth.playing&&synth.queuedPattern)launchPattern(&synth,&project,synth.queuedPattern-1);if(synth.playing){synth.remaining=0;synth.step=-1;}
+}
+static void vary(void){checkpoint();variation(&project,++randomState);tell("Variation applied - Y undoes");}
+static int velocityDrag;
+static int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight,padFirst;
+static void tapPad(PadNote note){
+    if(padWrite){
+        if(padFirst){checkpoint();padFirst=0;}else changed();
+    }
+    note.accent=padAccent;playPad(&synth,&project,note,padWrite,padEighth);
+}
+static void padAction(int x,int y){
+    if(y>=23&&y<49){
+        if(x<80){padWrite=0;page=PATTERN;}else padMode=x/80-1;
+    }else if(y>=51&&y<174){
+        int index=x/80+(y>=112?4:0);PadNote note={0};
+        if(padMode==2){
+            if(y<80){padLane=x/80;return;}
+            index=x/80;note.lane=padLane;note.slice=index+1;note.degree=1;
+        }else if(padMode==1){note.lane=2;note.degree=index+1;}
+        else{
+            note.lane=((const int[]){0,1,1,1,1,2,3,4})[index];
+            note.drum=((const int[]){0,0,2,5,6,0,0,0})[index];note.degree=note.lane==2?1:0;
+        }
+        padIndex=index;padLight=8;tapPad(note);
+    }else if(y>=177&&y<210){
+        if(x<126){
+            if(synth.trackIndex||synth.queuedPattern){tell("Stop arrangement or finish pattern launch first");return;}
+            padWrite=!padWrite;padFirst=1;
+            if(padWrite&&!synth.playing)transport();
+            tell(padWrite?"Play pads / one Undo restores this overdub":"Overdub kept / Y to undo");
+        }else if(x<232)padEighth=!padEighth;
+        else padAccent=!padAccent;
+    }
+}
+static void touch(int x,int y){
+    if(page==STAGE_PAGE){
+        if(y>=212&&x>=200){record();return;}
+        LightLock_Lock(&lock);Stage *st=&synth.stage;
+        if(y<22||(y<49&&x<80)){
+            if(st->mode>=STAGE_ARMED){tell("Finish or keep this form before leaving");}
+            else{leaveStage(&synth,&project);page=y<22?((x+1)*6-1)/320:SONGS;}
+        }else if(y>=212){if(x<80)transport();else st->next=st->current;}
+        else if(y>=178&&y<210){
+            if(st->mode==STAGE_READY&&x>=160){
+                checkpoint();switchPattern(&history[histories-1],st->origin);
+                keepStage(&synth,&project);selected=0;page=ARRANGE;tell("Arrangement kept / Y to undo");
+            }else if(st->mode==STAGE_READY){st->mode=STAGE_JAM;st->count=st->bars=0;tell("Rehearsal / tap Write when ready");}
+            else armStage(&synth);
+        }else if(st->mode!=STAGE_READY){
+            if(y>=52&&y<101){
+                int target=x/80;
+                if(project.patternMask&(1<<target))st->next.pattern=target;
+                else tell("Build a family or create this pattern first");
+            }else if(y>=117&&y<145)st->next.mutes^=1<<(x/64);
+            else if(y>=148&&y<174)st->next.harmony=x/80;
+        }
+        LightLock_Unlock(&lock);return;
+    }
+    if(y<22){stamp=padWrite=0;page=((x+1)*6-1)/320;return;}
+    if(y>=212 && x>=80&&x<160){padWrite=0;if(page==ALBUM_PAGE||page==ALBUM_PICK)undoAlbum();else undo();return;}
+    if(page==MIC_PAGE&&y<212){micAction(x,y);return;}
+    if((page==SAMPLES&&x>=218&&y>=24&&y<50)||(page==REC&&x>=160&&y>=142&&y<176)){page=MIC_PAGE;return;}
+    if(page==VOICE&&y>=24&&y<47&&x>=180){
+        if(project.vocalFile[0]){showClipEcho();return;}
+        LightLock_Lock(&lock);page=WORD_ECHO;
+        const WordMap *map=synth.own[4].words;
+        int count=map?map->count:0;
+        wordPage=count?(project.echoWord<count?project.echoWord:count-1)/6:0;
+        LightLock_Unlock(&lock);return;
+    }
+    if(page==VOICE&&project.vocalFile[0]&&y>=48&&y<103){
+        if(y<77){page=MIC_PAGE;return;}
+        if(writer||takePending||voiceWorker){tell("Finish the audio job first");return;}
+        LightLock_Lock(&lock);voiceRequest=project;LightLock_Unlock(&lock);
+        voiceWorker=threadCreate(synthesizePhrase,NULL,65536,0x33,-2,false);
+        tell(voiceWorker?"Restoring synthesized phrase":"Voice worker unavailable");return;
+    }
+    if(page==VOICE&&project.vocalFile[0]&&y>=24&&y<47&&x<180){page=MIC_PAGE;return;}
+    if(page==VOICE&&y>=48&&y<77&&x<264){
+        LightLock_Lock(&lock);
+        const WordMap *map=synth.own[4].words;
+        int item=x/88;
+        if(map&&item<map->count){
+            if(item!=2||map->count<=3){checkpoint();project.echoWord=item;project.lastEcho=1;}
+            wordPage=0;page=WORD_ECHO;
+        }
+        LightLock_Unlock(&lock);return;
+    }
+    if(page==VOICE&&y>=24&&y<103){
+        if(writer||takePending||voiceWorker){tell("Finish audio job before changing the phrase");return;}
+        Project next;LightLock_Lock(&lock);next=project;LightLock_Unlock(&lock);
+        if(y<47)next.speaker=(next.speaker+1)%3;
+        else if(y<78){
+            SwkbdState kb;char line[81]={0};swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,80);
+            swkbdSetInitialText(&kb,next.phrase);swkbdSetHintText(&kb,"English vocal phrase");
+            if(swkbdInputText(&kb,line,sizeof(line))!=SWKBD_BUTTON_CONFIRM||!line[0])return;
+            snprintf(next.phrase,sizeof(next.phrase),"%s",line);
+        }else if(y>=78)next.whisper=limit(x/106,0,2);else return;
+        voiceRequest=next;voiceWorker=threadCreate(synthesizePhrase,NULL,65536,0x33,-2,false);
+        tell(voiceWorker?"Rendering phrase  /  pads stay live":"No voice worker available");return;
+    }
+    if(page==PACKS&&y<212){packsTouch(x,y);return;}
+    if((page==ALBUM_PAGE||page==ALBUM_PICK)&&y<212){albumTouch(x,y);return;}
+    if(page==REC&&x>=160&&y>=178&&y<210){showAlbum();return;}
+    if(page==LIBRARY&&y<212){
+        if(y<50){
+            if(x<85){page=SONGS;shelf=songSlot/8;}
+            else if(x>=180)shelf=(shelf+(x<250?3:1))%4;
+        }else if(y>=52&&y<160){
+            int slot=8*shelf+(y-52)/27*2+x/160;openSong(slot);
+            if(slot==songSlot){page=SONGS;shelf=songSlot/8;}
+        }else if(y>=166&&y<208){if(x<80)page=QUICK_START;else if(x<160)newFrom(-1);else if(x<240){scanPacks();page=PACKS;}else showAlbum();}
+        return;
+    }
+    if(page==QUICK_START&&y<212){
+        if(y>=23&&y<51){if(x<100)page=LIBRARY;else if(x>=208)newFrom(-2);}
+        else if(y>=53&&y<205)newFrom((y-53)/38);
+        return;
+    }
+    if(page==SONGS&&y>=23&&y<43&&x>=164&&x<246){shelf=songSlot/8;page=LIBRARY;return;}
+    if(page==SONGS&&y>=101&&y<122){buildFamily();return;}
+    if(page==SONGS&&y>=45&&y<101){openSong(8*(songSlot/8)+x/80+4*((y-45)/28));return;}
+    if(page==SONGS&&y>=23&&y<43&&x>=246){renameSong();return;}
+    if(page==KIT&&y>=184&&y<209&&x>=160&&x<240){listFiles();page=SAMPLES;return;}
+    if((page==REC&&y>=178&&y<210)||(page==ARRANGE&&y>=23&&y<50&&x>=210)){
+        if(!capturing&&!takePending&&!voiceWorker)startJob(3);else tell("Finish recording or voice change first");
+        return;
+    }
+    if(page==HEALTH&&y<212){
+        if(y>=23&&y<51&&x<90)page=REC;
+        else if(y>=175&&y<210){LightLock_Lock(&lock);mixPeak=queueEmpty=maxVoices=tape.maxBuffered=0;LightLock_Unlock(&lock);tell("Audio counters reset");}
+        return;
+    }
+    if(page==REC && y<212){
+        if(y>=23&&y<45&&x<132){page=HEALTH;return;}
+        if(y>=23&&y<45&&x>=202){recoverTake();return;}
+        if(y>=48&&y<91)record();
+        else if(y>=95&&y<138){
+            if(!capturing&&!takePending)startJob(x>=160&&patternPasses(&project)>1?5:2);else tell("Save the take before exporting a loop");
+        }else if(y>=142&&y<176){save();if(!dirty)tell("Project saved");}
+        return;
+    }
+    if(page==SAMPLES && y>=118&&y<152){
+        int a=x/80;if(a>=2)sampleAction(a);
+        else if(fileCount)fileIndex=(fileIndex+(a?1:fileCount-1))%fileCount;
+        return;
+    }
+    if(page==SAMPLES&&lane==4&&y>=155&&y<183){
+        if(x<160){LightLock_Lock(&lock);playLane(&synth,&project,4);LightLock_Unlock(&lock);}
+        else if(project.vocalFile[0])showClipEcho();else page=VOICE;
+        return;
+    }
+    if(page==SAMPLES&&y>=184&&y<210){if(x>=160)sampleAction(4);else if(lane==4)page=VOICE;else{stamp=1;gridMode=0;page=GRID;snprintf(status,sizeof(status),"Tap a %s step  /  chop %d",lanes[lane],slice);}return;}
+    LightLock_Lock(&lock);
+    editBar%=project.bars;
+    if(y>=212){
+        if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
+        else if(x>=160){
+            int dir=x<240?-1:1;
+            if(hasBarButtons(page))editBar=(editBar+project.bars+dir)%project.bars;
+            else if(page==LIBRARY)shelf=(shelf+4+dir)%4;
+            else if(page==ALBUM_PICK)pickShelf=(pickShelf+4+dir)%4;
+            else if(page==PACKS&&packCount)packSelected=limit(packSelected+dir,0,packCount-1);
+            else if(page==ALBUM_PAGE){
+                int count=albumBook.plan[albumBook.active].count;
+                if(count){albumSelected=limit(albumSelected+dir,0,count-1);albumPage=albumSelected/8;}
+            }else if(page!=PACKS){padWrite=0;page=dir<0?GRID:page==PADS?SONGS:PADS;}
+        }
+    }else if(page==STEP_PAGE){
+        int at=16*editBar+ruleStep,bit=1<<ruleStep;
+        StepShape *sh=&project.shape[project.activePattern][ruleLane][at];
+        if(y>=23&&y<49){if(x<76)page=GRID;else if(x>=224){
+            checkpoint();project.grid[editBar][ruleLane]^=bit;project.composer[project.activePattern].pinned[editBar][ruleLane]|=bit;
+        }}
+        else if(y>=51&&y<77)ruleLane=x/80;
+        else if(y>=79&&y<109)ruleStep=x/20;
+        else if(y>=115&&y<149){
+            checkpoint();velocityDrag=1;sh->velocity=limit(1+(x-8)*126/303,1,127);
+            project.composer[project.activePattern].pinned[editBar][ruleLane]|=bit;
+        }else if(y>=154&&y<183){
+            checkpoint();sh->repeats=x/80;project.composer[project.activePattern].pinned[editBar][ruleLane]|=bit;
+        }else if(y>=185&&y<211){
+            checkpoint();uint8_t *rule=&project.rule[project.activePattern][ruleLane][at];
+            int hit=*rule&3,send=*rule>>2;
+            if(x<106)hit=hit<=1?2:hit==2?3:0;else if(x<212)send=(send+1)%4;
+            else{*sh=(StepShape){0};hit=send=0;}
+            *rule=4*send+hit;
+        }
+    }else if(page==PADS){padAction(x,y);
+    }else if(page==PATTERN&&y>=117&&y<138&&x>=180){padWrite=0;page=PADS;
+    }else if(page==SONGS){
+        if(y>=122&&y<152){checkpoint();launchPattern(&synth,&project,x/80);tell(synth.queuedPattern?"Pattern queued for next bar":"Pattern ready");}
+        if(y>=156&&y<184&&x>=240){enterStage(&synth,&project);page=STAGE_PAGE;}
+        else if(y>=156&&y<184){checkpoint();varySection(&synth,&project,x<80?0:x<160?1:2,++randomState);tell(synth.queuedPattern?"Edited queued pattern  /  Y undo":"Pattern edited  /  Y undo");}
+        if(y>=186&&y<210)page=x<106?GRID:x<212?MIXER:ARRANGE;
+    }else if(page==MIXER){
+        if(y>=46&&y<201){
+            int l=(y-46)/31;
+            if(x>=56){
+                mixDrag=l;mixPan=x>=195;checkpoint();
+                if(x<195)project.level[l]=limit((x-62)*100/126,0,100);
+                else project.pan[l]=limit((x-202)*100/110,0,100);
+            }
+            if(x<56){checkpoint();project.mute^=1<<l;}
+        }else if(y<46&&x<56)page=SONGS;
+        else if(y<46&&x>=156){checkpoint();project.ducking=(project.ducking+1)%3;}
+    }else if(page==ARRANGE){
+        selected=limit(selected,0,project.sectionCount-1);
+        Section *sec=&project.sections[selected];
+        if(y>=23&&y<50){
+            if(x<80)page=SONGS;
+            else if(synth.trackIndex)stopTrack(&synth,&project);
+            else startTrack(&synth,&project);
+        }else if(y>=52&&y<100){
+            int index=x/40+8*((y-52)/24);
+            if(index<project.sectionCount)selected=index;
+        }else if(y>=102&&y<210){
+            if(synth.trackIndex){tell("Stop track to edit sections");LightLock_Unlock(&lock);return;}
+            if(y<128){
+                checkpoint();
+                if(x<80){do{sec->pattern=(sec->pattern+1)%4;}while(!(project.patternMask&(1<<sec->pattern)));}
+                else if(x<140)sec->bars=limit(sec->bars-1,1,16);
+                else if(x<200)sec->bars=limit(sec->bars+1,1,16);
+                else sec->harmony=(sec->harmony+1)%4;
+            }else if(y>=147&&y<173){checkpoint();sec->mutes^=1<<(x/64);}
+            else if(y>=178){
+                if(x<80&&project.sectionCount<16){
+                    checkpoint();memmove(sec+1,sec,(project.sectionCount-selected)*sizeof(*sec));project.sectionCount++;selected++;
+                }else if(x>=80&&x<160&&project.sectionCount>1){
+                    checkpoint();memmove(sec,sec+1,(project.sectionCount-selected-1)*sizeof(*sec));project.sectionCount--;selected=limit(selected,0,project.sectionCount-1);
+                }else if(x>=160){
+                    int to=selected+(x<240?-1:1);
+                    if(to>=0&&to<project.sectionCount){checkpoint();Section other=project.sections[to];project.sections[to]=*sec;*sec=other;selected=to;}
+                }
+            }
+        }
+    }else if(page==GRID&&y>=23&&y<48){
+        if(x>=222)page=SONGS;else{gridMode=limit(x/55,0,3);stamp=0;}
+    }else if(page==GRID && y>=60 && y<180){
+        int l=(y-60)/30;
+        if((y-60)%30<28 && (x<44||x>=47)){
+            if(gridMode==3&&x>=47){
+                ruleLane=l;ruleStep=limit((x-47)/17,0,15);LightLock_Unlock(&lock);return;
+            }
+            checkpoint();if(x<44)project.mute^=1<<l;
+            else{
+                int step=limit((x-47)/17,0,15);
+                if(gridMode==1&&l==2){
+                    project.grid[editBar][l]|=1u<<step;project.bass[editBar*16+step]=bassDegree;
+                }else if(gridMode==2){
+                    project.grid[editBar][l]|=1u<<step;project.accent[editBar][l]^=1u<<step;
+                }else if(stamp&&lane==l){project.grid[editBar][l]|=1u<<step;project.chop[l][editBar*16+step]=slice;stamp=0;tell("Chop placed");}
+                else if(!stamp){project.grid[editBar][l]^=1u<<step;project.chop[l][editBar*16+step]=0;}
+                if(!stamp||lane==l)pinEdit(&project,editBar,l,step);
+            }
+        }
+    }else if(page==GRID&&y>=182&&y<210){if(gridMode==3){
+        uint8_t *rule=&project.rule[project.activePattern][ruleLane][16*editBar+ruleStep];
+        if(x>=260){page=STEP_PAGE;LightLock_Unlock(&lock);return;}
+        if(!(project.grid[editBar][ruleLane]&(1u<<ruleStep)))tell("Place a hit first in Hits mode");
+        else{
+            checkpoint();int hit=*rule&3,send=*rule>>2;
+            if(x<130)hit=hit<=1?2:hit==2?3:0;else send=(send+1)%4;
+            *rule=(send<<2)|hit;
+        }
+    }else if(gridMode==1)bassDegree=limit(x/40+1,1,8);else{checkpoint();project.chord=limit(x/106,0,2);playLane(&synth,&project,3);}}
+    else if(page==KIT){
+        if(y>=23&&y<69){
+            checkpoint();project.kit=limit(x/106,0,2)+3*((y-23)/23);
+            memset(project.source,project.kit,4);
+            project.useFactory=0;
+        }else if(y>=70&&y<182){
+            int l=(y-70)/28;
+            if(x>=45&&(x<83||x>=269)){
+                int count=l==2?11:6;checkpoint();project.source[l]=(project.source[l]+(x<83?count-1:1))%count;project.useFactory|=1<<l;
+            }
+            playLane(&synth,&project,l);
+        }else if(y>=184&&y<209)page=x<80?DRUMS:x<160?BASSLINE:LOOK;
+    }else if(page==LOOK){
+        if(y>=23&&y<48&&x<64)page=KIT;
+        else if(y>=51&&y<200){checkpoint();project.palette=x/160+2*((y-51)/78);}
+
+    }else if(page==BASSLINE){
+        if(y>=23&&y<51&&x<70)page=KIT;
+        else if(y>=23&&y<51&&x>=70){
+            checkpoint();
+            if(x>=212)project.squelch=(project.squelch+1)%4;
+            else {project.source[2]=(project.source[2]+1)%11;project.useFactory|=4;}
+            playLane(&synth,&project,2);
+        }
+        else if(y>=54&&y<82)bassDegree=x/40+1;
+        else if(y>=84&&y<112)bassBrush=x/80;
+        else if(y>=121&&y<205){
+            int step=x/40+8*((y-121)/42),at=16*editBar+step;
+            checkpoint();project.bassStyle[project.activePattern][at]=bassBrush==3?0:bassBrush;
+            if(bassBrush==3)project.grid[editBar][2]&=~(1u<<step);
+            else {project.grid[editBar][2]|=1u<<step;project.bass[at]=bassDegree;}
+            pinEdit(&project,editBar,2,step);
+        }
+    }else if(page==DRUMS){
+        if(y>=23&&y<51&&x<70)page=KIT;
+        else if(y>=54&&y<110){
+            brush=x/80+4*((y-54)/28);
+            if(brush==0)playLane(&synth,&project,1);
+            else if(brush<7)preview(&synth,factory[brush-1][1]);
+        }else if(y>=121&&y<205){
+            int step=x/40+8*((y-121)/42);checkpoint();
+            project.percHit[project.activePattern][16*editBar+step]=brush==7?0:brush;
+            if(brush==7)project.grid[editBar][1]&=~(1u<<step);
+            else project.grid[editBar][1]|=1u<<step;
+            pinEdit(&project,editBar,1,step);
+        }
+    }
+    else if(page==COMPOSE){
+        Composer *g=&project.composer[project.activePattern];
+        if(y>=23&&y<49&&x<90)page=GRID;
+        else if(y>=23&&y<49&&x>=220){checkpoint();memset(g->pinned,0,sizeof(g->pinned));tell("Hand edits released for this pattern / Y undo");}
+        else if(y>=51&&y<80){checkpoint();g->scope=x/80;}
+        else if(y>=82&&y<112){checkpoint();g->feel=limit(x/106,0,2);}
+        else if(y>=116&&y<149){checkpoint();project.lock^=1<<(x/80);}
+        else if(y>=151&&y<180){checkpoint();g->follow=!g->follow;}
+        else if(y>=182&&y<210){
+            if(synth.trackIndex||synth.queuedPattern)tell("Finish section launch before composing");
+            else if(x<160){
+                checkpoint();g->seed=g->seed*1664525u+1013904223u+project.revision;
+                compose(&project,0);tell("Idea ready / tap Grid to edit");
+            }else{
+                int slot=0;while(slot<4&&(project.patternMask&(1<<slot)))slot++;
+                if(slot==4)tell("All four patterns used / use New idea or Undo");
+                else{
+                    checkpoint();int original=project.activePattern;switchPattern(&project,slot);
+                    project.composer[slot].seed+=0x9e3779b9u+slot;
+                    project.composer[slot].follow=0;compose(&project,1);
+                    switchPattern(&project,original);launchPattern(&synth,&project,slot);
+                    tell("Answer copied / original pattern kept");
+                }
+            }
+        }
+    }else if(page==PATTERN){
+        if(y>=23&&y<53){checkpoint();if(x<160)project.snap=(project.snap+1)%3;else project.feel=(project.feel+1)%3;}
+        if(y>=55&&y<84){checkpoint();if(x<160)project.bpm=limit(project.bpm+(x<80?-1:1),70,180);
+            else project.swing=limit(project.swing+(x<240?-1:1),50,70);}
+        if(y>=87&&y<116){checkpoint();synth.breathWrite=BREATH_IDLE;project.bars=1<<limit(x/106,0,2);editBar%=project.bars;}
+        if(y>=139&&y<168){checkpoint();project.lock^=1<<(x/80);}
+        if(y>=174&&y<204){if(x<155)page=COMPOSE;else{checkpoint();project.key=(project.key+1)%12;}}
+    }else if(page==FX){
+        if(y>=178&&y<210){checkpoint();project.siren=limit(x/106,0,2);fireSiren(&synth,project.siren);}
+        if(y>=25&&y<60){checkpoint();project.morph=limit((x-8)/3,0,100);}
+        if(y>=130&&y<160){checkpoint();project.ninth=(project.ninth+1)%3;playLane(&synth,&project,3);}
+        if(y>=63&&y<94&&x<160){checkpoint();project.delay=(project.delay/10*10+10)%110;}
+        if(y>=63&&y<94&&x>=160){checkpoint();project.room=(project.room/10*10+10)%110;}
+        if(y>=96&&y<127){checkpoint();if(x<160){synth.writeMotion=!synth.writeMotion;project.motionOn=1;}
+            else{project.motionOn=synth.writeMotion?1:!project.motionOn;synth.writeMotion=0;}}
+    }else if(page==WORD_ECHO){
+        const WordMap *map=synth.own[4].words;
+        int count=map?map->count:0;
+        if(y>=24&&y<51){
+            if(x<100)page=VOICE;else{checkpoint();project.lastEcho=!project.lastEcho;}
+        }else if(project.vocalFile[0]&&y>=67&&y<115){
+            checkpoint();clipDrag=1;project.lastEcho=1;int value=limit((x-8)*1000/303,0,1000);
+            if(!project.clipEchoEnd)project.clipEchoEnd=1000;
+            if(clipEdge)project.clipEchoEnd=limit(value,project.clipEchoStart+1,1000);
+            else project.clipEchoStart=limit(value,0,project.clipEchoEnd-1);
+        }else if(project.vocalFile[0]&&y>=117&&y<145){
+            if(x<160)clipEdge=x/80;
+            else if(x<260){
+                if(clipView.hasGap){checkpoint();project.clipEchoStart=clipView.lastStart;project.clipEchoEnd=clipView.lastEnd;project.lastEcho=1;}
+                else tell("No clear pause / drag In and Out");
+            }else{checkpoint();project.clipEchoStart=project.clipEchoEnd=0;project.lastEcho=1;}
+        }else if(!project.vocalFile[0]&&y>=68&&y<120){
+            int item=wordPage*6+3*((y-68)/26)+limit(x/106,0,2);
+            if(item<count){checkpoint();project.echoWord=item;project.lastEcho=1;}
+        }else if(y>=122&&y<145&&count>6){
+            if(x<80)wordPage=limit(wordPage-1,0,(count-1)/6);
+            if(x>=240)wordPage=limit(wordPage+1,0,(count-1)/6);
+        }else if(y>=148&&y<189){
+            checkpoint();project.feedback=limit((x-8)*85/300,0,85);
+        }
+    }else if(page==VOICE){
+        if(y>=105&&y<137&&project.whisper==1&&!project.vocalFile[0]){
+            if(synth.breathWrite==BREATH_IDLE){checkpoint();project.breathReplay=0;}
+            project.breath=limit((x-8)/3,0,100);}
+        if(y>=146&&y<174){checkpoint();project.vocalGrid[editBar]^=1u<<(x/20);}
+        if(y>=178&&y<209){
+            if(project.vocalFile[0]||project.whisper!=1||x>=212)padHit(&synth,&project,4,0);
+            else if(x<106){
+                if(synth.breathWrite==BREATH_IDLE){
+                    checkpoint();synth.breathWrite=BREATH_ARMED;tell("Breath armed for next loop start");
+                }else synth.breathWrite=BREATH_IDLE;
+            }else{
+                checkpoint();project.breathReplay=synth.breathWrite==BREATH_WRITING?1:!project.breathReplay;
+                synth.breathWrite=BREATH_IDLE;
+            }
+        }
+    }else if(page==SAMPLES&&y>=155&&y<183){slice=x/80+1;padHit(&synth,&project,lane,slice);
+    }else if(page==SAMPLES&&y>=52&&y<82){
+        if(x<106)lane=(lane+1)%5;else if(lane==4)page=VOICE;
+        else if(lane<2){
+            if(x<212)padHit(&synth,&project,lane,0);
+            else if(lane==1)page=DRUMS;else{page=GRID;gridMode=0;}
+        }else{checkpoint();project.root[lane]=limit(project.root[lane]+(x<212?-1:1),0,127);}
+    }
+    LightLock_Unlock(&lock);
+}
+static void fatal(const char *msg){
+    consoleInit(GFX_TOP,NULL);printf("Dub Pocket\n\n%s\n\nSTART to exit",msg);
+    while(aptMainLoop()){hidScanInput();if(hidKeysDown()&KEY_START)break;gspWaitForVBlank();}
+}
+int main(void){
+    gfxInitDefault();osSetSpeedupEnable(true);
+    mkdir("sdmc:/3ds",0777);mkdir(BASE,0777);mkdir(PROJECTS,0777);mkdir(EXPORTS,0777);mkdir(SAMPLES_DIR,0777);mkdir(IMPORTS,0777);
+    LightLock_Init(&lock);LightEvent_Init(&refill,RESET_ONESHOT);starter(&project);resetEngine(&synth);
+    static Project prior,candidate;tell("L echo  /  R room     X variation  /  Y undo");
+    readAlbums(PROJECTS,&albumBook);prior=project;
+    int foundProject=0;
+    for(int slot=0;slot<SONG_SLOTS;slot++)if(readProject(songDir(slot),&candidate)){
+        foundProject=1;songSeconds[slot]=songLength(&candidate);snprintf(songNames[slot],20,"%s",candidate.songName);
+        if(candidate.revision>=revision){prior=candidate;revision=candidate.revision;songSlot=slot;}
+    }
+    if(!foundProject){
+        struct stat st;char path[200];int occupied=0;
+        for(int i=0;i<2;i++){
+            snprintf(path,sizeof(path),"%s/session%d.dp",songDir(0),i);
+            if(stat(path,&st)==0||errno!=ENOENT)occupied=1;
+        }
+        if(occupied){
+            int available=nextEmptySong();
+            if(available>=0){songSlot=available;mkdir(songDir(songSlot),0777);tell("Opened a free slot / check unreadable saves");}
+            else tell("No writable slots / existing projects protected");
+        }
+    }
+    songSeconds[songSlot]=songLength(&prior);snprintf(songNames[songSlot],20,"%s",prior.songName);
+    restore(prior);
+    if(R_FAILED(ndspInit())){fatal("Audio DSP unavailable. Check\nsdmc:/3ds/dspfirm.cdc");gfxExit();return 1;}
+    buffers=linearAlloc(3*BLOCK*4);
+    if(!buffers){fatal("Audio buffer allocation failed");ndspExit();gfxExit();return 1;}
+    ndspSetOutputMode(NDSP_OUTPUT_STEREO);ndspChnSetRate(0,NDSP_SAMPLE_RATE);
+    ndspChnSetInterp(0,NDSP_INTERP_LINEAR);ndspChnSetFormat(0,NDSP_FORMAT_STEREO_PCM16);
+    float mix[12]={1,1};ndspChnSetMix(0,mix);
+    for(int i=0;i<3;i++){waveBuf[i].data_vaddr=buffers+2*BLOCK*i;waveBuf[i].nsamples=BLOCK;}
+    ndspSetCallback(audioWake,NULL);running=1;audioThread=threadCreate(stream,NULL,24576,0x24,-2,false);
+    if(!audioThread){fatal("Could not start audio thread");goto cleanup;}
+    int pendingGrid=0,gridX=0,gridY=0,soloLane=-1;uint64_t gridStart=0,soloStart=0;
+    int frame=0,padActive=0,morphDrag=0,breathDrag=0,feedbackDrag=0;
+    while(aptMainLoop()){
+        hidScanInput();u32 down=hidKeysDown(),held=hidKeysHeld();
+        if(down&KEY_START)break;
+        reap(0);finishVoice(0);
+        finishRecorder(0);
+        if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);morphDrag=page==FX&&t.py>=25&&t.py<60;breathDrag=page==VOICE&&!project.vocalFile[0]&&project.whisper==1&&t.py>=105&&t.py<137;feedbackDrag=page==WORD_ECHO&&t.py>=148&&t.py<189;
+            if(page==MIXER&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
+            else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
+                pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
+            }else touch(t.px,t.py);
+        }
+        if(soloLane>=0){
+            if(page!=MIXER||!(held&KEY_TOUCH)){
+                LightLock_Lock(&lock);int wasSolo=synth.soloMask!=0;synth.soloMask=0;LightLock_Unlock(&lock);
+                if(page==MIXER&&!wasSolo)touch(20,48+31*soloLane);
+                soloLane=-1;
+            }else if(osGetTime()-soloStart>=320){
+                LightLock_Lock(&lock);synth.soloMask=1u<<soloLane;LightLock_Unlock(&lock);
+            }
+        }
+        if(pendingGrid){
+            if(page!=GRID)pendingGrid=0;
+            else if(!(held&KEY_TOUCH)){pendingGrid=0;touch(gridX,gridY);}
+            else if(osGetTime()-gridStart>=350){
+                pendingGrid=0;gridMode=3;ruleLane=(gridY-60)/30;ruleStep=limit((gridX-47)/17,0,15);
+                tell("Step rules / hit and echo are independent");
+            }
+        }
+        if(page!=MIC_PAGE&&micClip.recording)stopMicrophone(&micClip);
+        if(page==MIC_PAGE&&updateMicrophone(&micClip))tell(micClip.frames?"Mic clip ready":"No microphone samples received");
+        if(!(held&KEY_TOUCH)||page!=MIC_PAGE)micDrag=0;
+        if(micDrag&&(held&KEY_TOUCH)){touchPosition t;hidTouchRead(&t);setMicTrim(t.px);}
+        if(!(held&KEY_TOUCH)||page!=WORD_ECHO)clipDrag=0;
+        if(clipDrag){
+            touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);int value=limit(((int)t.px-8)*1000/303,0,1000);
+            if(clipEdge)project.clipEchoEnd=limit(value,project.clipEchoStart+1,1000);
+            else project.clipEchoStart=limit(value,0,project.clipEchoEnd-1);
+            changed();LightLock_Unlock(&lock);
+        }
+        if(!(held&KEY_TOUCH)||page!=STEP_PAGE)velocityDrag=0;
+        if(velocityDrag){
+            touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            project.shape[project.activePattern][ruleLane][16*editBar+ruleStep].velocity=limit(1+((int)t.px-8)*126/303,1,127);
+            changed();LightLock_Unlock(&lock);
+        }
+        if(!(held&KEY_TOUCH)||page!=MIXER)mixDrag=-1;
+        if(mixDrag>=0&&(held&KEY_TOUCH)){
+            touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            if(mixPan)project.pan[mixDrag]=limit(((int)t.px-202)*100/110,0,100);
+            else project.level[mixDrag]=limit(((int)t.px-62)*100/126,0,100);
+            changed();LightLock_Unlock(&lock);
+        }
+        if(morphDrag&&(held&KEY_TOUCH)){touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            project.morph=limit(((int)t.px-8)/3,0,100);LightLock_Unlock(&lock);changed();}
+        else morphDrag=0;
+        if(feedbackDrag&&(held&KEY_TOUCH)){touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            int value=limit(((int)t.px-8)*85/300,0,85);
+            if(project.feedback!=value){project.feedback=value;changed();}
+            LightLock_Unlock(&lock);
+        }else feedbackDrag=0;
+        if(breathDrag&&(held&KEY_TOUCH)){touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            int value=limit(((int)t.px-8)/3,0,100);
+            if(project.breath!=value){project.breath=value;changed();}
+            LightLock_Unlock(&lock);
+        }else breathDrag=0;
+        if((down&KEY_Y)&&page!=STAGE_PAGE){padWrite=0;if(page==ALBUM_PAGE||page==ALBUM_PICK)undoAlbum();else undo();}
+        if(down&KEY_SELECT)record();
+        circlePosition cp;hidCircleRead(&cp);
+        LightLock_Lock(&lock);
+        if(down&KEY_A)transport();
+        if(down&KEY_X){if(page==STAGE_PAGE){if(synth.stage.mode!=STAGE_READY)armStage(&synth);}
+            else if(page==PADS)padAccent=!padAccent;else vary();}
+        const u32 pads[]={KEY_DDOWN,KEY_DLEFT,KEY_DRIGHT,KEY_DUP,KEY_B};
+        for(int l=0;l<5;l++)if(down&pads[l]){
+            if(page==STAGE_PAGE&&l<4){if(synth.stage.mode!=STAGE_READY&&(project.patternMask&(1<<l)))synth.stage.next.pattern=l;}
+            else if(page==PADS){tapPad((PadNote){.lane=l,.degree=l==2?1:0});}
+            else if(page==SAMPLES&&l<4){slice=l+1;padHit(&synth,&project,lane,slice);}
+            else padHit(&synth,&project,l,0);
+        }
+        if(down&KEY_CSTICK_DOWN){checkpoint();project.siren=(project.siren+1)%3;}
+        if(down&KEY_CSTICK_UP)fireSiren(&synth,project.siren);
+        if(page==STAGE_PAGE&&(down&(KEY_ZL|KEY_ZR)))synth.stage.next.harmony=(synth.stage.next.harmony+(down&KEY_ZL?3:1))%4;
+        else if(down&(KEY_ZL|KEY_ZR)){checkpoint();project.chord=(project.chord+(down&KEY_ZL?2:1))%3;playLane(&synth,&project,3);}
+        if(abs(cp.dy)>22){
+            if(!padActive){checkpoint();padActive=1;}
+            project.filter=limit(project.filter+(cp.dy>0?1:-1)*(abs(cp.dy)>95?3:1),0,100);changed();
+        }else padActive=0;
+        synth.throwD=!!(held&(KEY_L|KEY_CSTICK_LEFT));synth.throwR=!!(held&(KEY_R|KEY_CSTICK_RIGHT));
+        if(panel.p.activePattern!=project.activePattern){editBar=0;if(!synth.trackIndex&&!panel.trackIndex&&!synth.stage.mode)changed();}
+        editBar%=project.bars;
+        if(page==PADS&&!synth.playing)padWrite=0;
+        if(page==WORD_ECHO){panel.clipView=clipView;panel.clipEdge=clipEdge;}
+        panel.padMode=padMode;panel.padWrite=padWrite;panel.padAccent=padAccent;panel.padEighth=padEighth;
+        panel.padLane=padLane;panel.padIndex=padIndex;panel.padLight=padLight;if(padLight)padLight--;
+        panel.soloMask=synth.soloMask;panel.stage=synth.stage;panel.queued=synth.queuedPattern;panel.song=songSlot;panel.ruleLane=ruleLane;panel.ruleStep=ruleStep;panel.pass=synth.pass;panel.gridMode=gridMode;panel.degree=bassDegree;
+        panel.shelf=page==ALBUM_PICK?pickShelf:page==LIBRARY?shelf:songSlot/8;memcpy(panel.songs,&songNames[8*panel.shelf],sizeof(panel.songs));panel.words=synth.own[4].words;
+        if(panel.words&&panel.words->count)wordPage=limit(wordPage,0,(panel.words->count-1)/6);
+        panel.selected=limit(selected,0,project.sectionCount-1);panel.trackIndex=synth.trackIndex;panel.sectionBar=synth.sectionBar;static unsigned lastHit[5];
+        for(int l=0;l<5;l++){
+            panel.flash[l]=lastHit[l]!=synth.hitSerial[l]?10:limit(panel.flash[l]-1,0,10);
+            lastHit[l]=synth.hitSerial[l];
+        }
+        if(!(frame%2)){
+            const Voice *bass=&synth.voice[synth.bassVoice];
+            memmove(panel.pitch,panel.pitch+1,63);
+            int sounding=synth.bassTargetRate>0&&bass->mixLane==2&&bass->pos<bass->sample.frames&&bass->fade>.01f&&project.level[2];
+            float note=sounding?synth.bassNote+12.f*log2f(bass->delta/synth.bassTargetRate):0;
+            panel.pitch[63]=sounding?limit((int)(2*(note-35)),1,64):0;
+        }
+        panel.bassBrush=bassBrush;panel.brush=brush;panel.wordPage=wordPage;panel.breathWrite=synth.breathWrite;panel.airValue=effectiveBreath(&synth,&project);panel.p=project;panel.step=synth.step;panel.playing=synth.playing;panel.motionWrite=synth.writeMotion;
+        if(page==HEALTH){
+            panel.mixPct=mixPct;panel.mixPeak=mixPeak;panel.queueEmpty=queueEmpty;panel.maxVoices=maxVoices;
+            int lag=atomic_load(&tape.produced)-atomic_load(&tape.consumed);
+            panel.bufferMs=(int)(1000LL*lag/SR);panel.bufferPeak=(int)(1000LL*tape.maxBuffered/SR);
+        }
+        panel.recording=capturing||takePending;panel.seconds=atomic_load(&tape.produced)/SR;panel.takeState=atomic_load(&tape.state);
+        memcpy(panel.peak,synth.peak,sizeof(panel.peak));
+        if(!(frame%2)){memmove(panel.echo,panel.echo+1,63*sizeof(float));panel.echo[63]=synth.echo;}
+        LightLock_Unlock(&lock);
+        if(page==MIC_PAGE){
+            panel.micLane=micLane;panel.micRecording=micClip.recording;panel.micFrames=micClip.frames;
+            panel.micFirst=micClip.first;panel.micLast=micClip.last;panel.micEdge=micEdge;panel.micLevel=micClip.level;
+            memcpy(panel.micPeaks,micClip.peaks,sizeof(panel.micPeaks));
+        }
+        if(page==PACKS){
+            panel.packCount=packCount;panel.packSelected=packSelected;panel.packPage=packSelected/4;
+            for(int i=0;i<4;i++){
+                int at=panel.packPage*4+i;snprintf(panel.packNames[i],20,"%s",at<packCount?packList[at].title:"");
+            }
+        }
+        panel.albumJob=writer&&jobType==4;panel.jobPercent=writer?atomic_load(&jobPercent):0;
+        if(page==ALBUM_PAGE||page==ALBUM_PICK){
+            panel.albumSlot=albumBook.active;panel.album=albumBook.plan[albumBook.active];
+            panel.albumPage=albumPage;panel.albumSelected=albumSelected;panel.albumSeconds=0;
+            for(int i=0;i<panel.album.count;i++)panel.albumSeconds+=songSeconds[panel.album.slots[i]];
+            for(int i=0;i<8;i++){
+                int at=albumPage*8+i;
+                snprintf(panel.albumNames[i],20,"%s",at<panel.album.count?songNames[panel.album.slots[at]]:"");
+            }
+            panel.jobTrack=atomic_load(&jobTrack);panel.jobTracks=jobAlbum.count;
+        }
+        panel.slice=slice;panel.stamp=stamp;panel.page=page;panel.bar=editBar;panel.lane=lane;panel.writing=writer!=NULL;
+        snprintf(panel.file,sizeof(panel.file),"%s",fileCount?files[fileIndex]:"No WAV files");
+        snprintf(panel.status,sizeof(panel.status),"%s",status);
+        if(frame%2==0){
+            static Panel lastLower;
+            static int repaint=2;
+            static Panel lower;lower=panel;
+            memset(lower.flash,0,sizeof(lower.flash));memset(lower.pitch,0,sizeof(lower.pitch));lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
+            memset(lower.status,0,sizeof(lower.status));if(lower.page!=REC)lower.seconds=0;
+            if(memcmp(&lastLower,&lower,sizeof(lower))){lastLower=lower;repaint=2;}
+            drawTop(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),&panel);
+            if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
+            gfxFlushBuffers();gfxSwapBuffers();
+        }
+        if(dirty&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        frame=(frame+1)%600;gspWaitForVBlank();
+    }
+    closeMicrophone(&micClip);
+    LightLock_Lock(&lock);running=0;LightLock_Unlock(&lock);LightEvent_Signal(&refill);
+    threadJoin(audioThread,U64_MAX);threadFree(audioThread);reap(1);
+    if(capturing)stopRecorder(&tape,&synth,&project);
+    finishRecorder(1);
+    if(atomic_load(&tape.state)==TAKE_RETRY&&retryRecorder(&tape))finishRecorder(1);
+    freeRecorder(&tape);
+    finishVoice(1);save();
+cleanup:
+    ndspSetCallback(NULL,NULL);ndspChnWaveBufClear(0);ndspExit();linearFree(buffers);gfxExit();return 0;
+}
+

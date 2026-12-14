@@ -1,0 +1,441 @@
+#include "audio.h"
+#include "album.h"
+#include "takefile.h"
+#include "clipview.h"
+#include "pack.h"
+#include "folders.h"
+#include <assert.h>
+#include <math.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+static Engine a,b;
+static int16_t block[2048],other[2048];
+static void run(Engine *e,Project *p,int frames){
+    while(frames){int n=frames>1024?1024:frames;render(e,p,block,n);frames-=n;}
+}
+static void checkSoundBank(void){
+    Project p,q;starter(&p);resetEngine(&a);a.playing=0;
+    for(int l=0;l<4;l++)for(int k=0;k<(l==2?11:6);k++){
+        resetEngine(&a);p.source[l]=k;int index=a.alloc;playLane(&a,&p,l);
+        Voice *v=&a.voice[index];assert(v->sample.frames>SR/10);
+        if(k<6)assert(v->sample.pcm==factory[k][l].pcm);
+        if(l==2)assert(v->acid==(k>=9));
+    }
+    memset(p.grid,0,sizeof(p.grid));p.grid[0][1]=1;p.percHit[0][0]=5;
+    resetEngine(&a);a.own[1]=factory[0][0];run(&a,&p,1);
+    assert(a.voice[0].sample.pcm==factory[4][1].pcm);
+    playLane(&a,&p,1);assert(a.voice[1].sample.pcm==a.own[1].pcm);
+    p.useFactory=2;playLane(&a,&p,1);assert(a.voice[2].sample.pcm==factory[5][1].pcm);
+    p.grid[0][1]=0;p.grid[0][2]=3;p.bass[0]=1;p.bass[1]=8;
+    p.bassStyle[0][0]=1;p.bassStyle[0][1]=2;p.source[2]=9;p.bpm=120;p.swing=50;
+    resetEngine(&a);run(&a,&p,SR/8);
+    assert(a.voice[0].fade==0&&a.voice[0].acid);
+    run(&a,&p,2);Voice *slide=&a.voice[1];
+    assert(a.slideSerial==1&&slide->glideFrames>0&&slide->delta<slide->targetDelta);
+    run(&a,&p,SR/12);assert(slide->glideFrames==0&&slide->delta==slide->targetDelta);
+    switchPattern(&p,2);assert(p.percHit[2][0]==5&&p.bassStyle[2][1]==2);
+    p.bassStyle[2][1]=0;switchPattern(&p,0);assert(p.bassStyle[0][1]==2);
+    q=p;q.squelch=0;p.squelch=3;resetEngine(&a);resetEngine(&b);
+    render(&a,&p,block,1024);render(&b,&q,other,1024);assert(memcmp(block,other,sizeof(block)));
+    puts("PASS mixed kit and WAV routing, step drums, pluck release, bass slide, acid resonance and pattern copies");
+}
+static void checkLongForm(void){
+    assert(dpMkdir("long-form")==0);Project p;quickStart(&p,1);
+    p.bpm=70;p.bars=4;p.sectionCount=16;strcpy(p.songName,"Long Form");
+    for(int i=0;i<16;i++)p.sections[i]=(Section){i%4,16,i%4,(i%4==1)?1:0};
+    char name[48],msg[80];Sample silent[5]={0};
+    assert(trackBars(&p)==256&&exportTrack("long-form",p,silent,name));
+    AlbumBook book;initAlbums(&book);AlbumPlan *plan=&book.plan[0];strcpy(plan->title,"Full Shelf");
+    Project *songs=calloc(32,sizeof(*songs));assert(songs);
+    for(int i=0;i<32;i++){
+        quickStart(&songs[i],i%4);snprintf(songs[i].songName,20,"Edition %02d",i+1);
+        songs[i].sectionCount=1;songs[i].sections[0]=(Section){0,1,0,0};
+        assert(addAlbumTrack(plan,31-i)==i);
+    }
+    assert(saveAlbums("long-form",&book)&&renderAlbum("long-form",".",plan,songs,NULL,NULL,NULL,name,msg));
+    free(songs);puts("PASS maximum 256-bar stereo track and 32-song album");
+}
+static void checkFamilyForm(void){
+    Project p;starter(&p);p.bars=1;makeFamily(&p);
+    for(int i=0;i<4;i++)assert(p.sections[i].pattern==i&&p.sections[i].bars==1);
+    starter(&p);p.sections[0].mutes=15;Section before[16];memcpy(before,p.sections,sizeof(before));
+    makeFamily(&p);assert(!memcmp(before,p.sections,sizeof(before)));
+    puts("PASS one-tap family arrangement and preservation of an edited form");
+}
+static void checkPacks(void){
+    Project p,q;starter(&p);strcpy(p.songName,"Portable");
+    strcpy(p.file[0],"tone.wav");strcpy(p.file[3],"tone.wav");strcpy(p.vocalFile,"odd.wav");
+    char name[48],msg[80];assert(writeSongPack(".",".",&p,name,msg));
+    assert(!strcmp(name,"Song-Portable-00001"));PackImport files;assert(dpMkdir("received")==0);
+    assert(loadSongPack(name,"received",&q,&files,msg)&&files.count==2);
+    assert(!strcmp(q.file[0],q.file[3])&&strcmp(q.file[0],q.vocalFile));
+    PackImport again;assert(loadSongPack(name,"received",&q,&again,msg)&&!again.count);
+    char collision[320],key[PATHLEN];strcpy(key,q.file[0]);
+    undoPackImport("received",&files);snprintf(collision,sizeof(collision),"received/%s",key);
+    FILE *occupied=fopen(collision,"wb");assert(occupied);fwrite("mine",1,4,occupied);fclose(occupied);
+    assert(loadSongPack(name,"received",&q,&files,msg)&&strcmp(key,q.file[0]));
+    occupied=fopen(collision,"rb");char original[4];assert(occupied&&fread(original,1,4,occupied)==4&&!memcmp(original,"mine",4));fclose(occupied);
+    undoPackImport("received",&files);remove(collision);p.file[3][0]=0;strcpy(p.file[0],"missing.wav");
+    assert(!writeSongPack(".",".",&p,name,msg)&&strstr(msg,"missing.wav"));
+    remove("Song-Portable-00001/samples/Voice.wav");
+    assert(!loadSongPack("Song-Portable-00001","received",&q,&files,msg)&&!files.count);
+    assert(dpRmdir("received")==0);
+    puts("PASS portable song pack, shared sample reuse, repeat import, missing sample rollback");
+}
+static void checkDuckAndSolo(void){
+    Project p,q;starter(&p);p.bars=1;p.bpm=120;memset(p.grid,0,sizeof(p.grid));
+    p.grid[0][0]=p.grid[0][2]=1;q=p;q.ducking=2;
+    resetEngine(&a);resetEngine(&b);render(&a,&p,block,1024);render(&b,&q,other,1024);
+    assert(b.duckLevel>.5f&&memcmp(block,other,4096));
+    p.grid[0][2]=q.grid[0][2]=0;resetEngine(&a);resetEngine(&b);
+    render(&a,&p,block,1024);render(&b,&q,other,1024);assert(!memcmp(block,other,4096));
+    starter(&p);q=p;p.mute=1;q.mute=30;resetEngine(&a);resetEngine(&b);a.soloMask=1;
+    render(&a,&p,block,1024);render(&b,&q,other,1024);assert(!memcmp(block,other,4096)&&p.mute==1);
+    puts("PASS kick duck acts on tonal lanes only; momentary solo restores original mutes");
+}
+static void checkPadWriting(void){
+    Project p;starter(&p);p.bars=1;p.bpm=120;p.swing=64;memset(p.grid,0,sizeof(p.grid));resetEngine(&a);
+    PadNote hit={.lane=1,.drum=5,.accent=1},note={.lane=2,.degree=6};
+    assert(playPad(&a,&p,hit,1,0)==0&&a.hitSerial[1]==1);assert(p.grid[0][1]==1&&p.percHit[0][0]==5&&p.accent[0][1]==1);
+    run(&a,&p,1);assert(a.hitSerial[1]==1&&a.skipPad[1]==0);
+    run(&a,&p,4000);assert(playPad(&a,&p,note,1,0)==1);assert(p.bass[1]==6&&p.grid[0][2]==2&&a.bassNote==44);
+    while(a.step!=1)run(&a,&p,1);assert(a.hitSerial[2]==1);
+    assert(playPad(&a,&p,(PadNote){.lane=0,.slice=3},1,1)==2);
+    assert(p.chop[0][2]==3&&(p.composer[0].pinned[0][0]&4));
+    while(a.step!=2)run(&a,&p,1);
+    assert(a.hitSerial[0]==1);run(&a,&p,loopFrames(&p));assert(a.hitSerial[0]==2&&a.hitSerial[1]==2&&a.hitSerial[2]==2);
+    resetEngine(&a);a.playing=0;Project before=p;playPad(&a,&p,note,0,0);assert(!memcmp(&before,&p,sizeof(p)));
+    puts("PASS swung live pad overdub, in-key degree and chop recall, no second attack on early taps, pins preserved");
+}
+static void checkRepeats(void){
+    Project p;starter(&p);p.bpm=137;p.swing=64;p.bars=1;memset(p.grid,0,sizeof(p.grid));
+    p.grid[0][1]=1;p.shape[0][1][0]=(StepShape){47,3};p.rule[0][1][0]=12;
+    double duration=SR*30./137*.64;
+    resetEngine(&a);int elapsed=0;
+    for(int j=0;j<4;j++){
+        int boundary=(int)ceil(j*duration/4);
+        if(boundary>elapsed){run(&a,&p,boundary-elapsed);elapsed=boundary;}
+        assert(a.hitSerial[1]==(unsigned)j);run(&a,&p,1);elapsed++;
+        assert(a.hitSerial[1]==(unsigned)j+1&&!a.voice[j].stepEcho);
+    }
+    assert(fabsf(a.voice[0].gain-.43f*.47f)<1.e-5f&&a.voice[3].gain<a.voice[0].gain*.61f);
+    switchPattern(&p,1);assert(p.shape[1][1][0].repeats==3&&p.shape[1][1][0].velocity==47);
+    assert(saveProject(".",&p));Project saved;assert(readProject(".",&saved)&&!memcmp(p.shape,saved.shape,sizeof(p.shape)));
+    remove("session0.dp");remove("session1.dp");
+    puts("PASS 4 retriggers at exact swung sample offsets, ghost velocity, decay, conditional sends and pattern copies");
+}
+static void checkClipEcho(void){
+    static int16_t raw[SR];for(int i=0;i<SR;i++)raw[i]=(i<6500||(i>=16500&&i<27500))?(int16_t)(13000*sin(i*.04)):0;
+    Sample voice={raw,SR,SR,1,0,SR,NULL};ClipView view;analyzeClip(&voice,&view);
+    assert(view.hasGap&&view.lastStart>=470&&view.lastStart<=510&&view.lastEnd>=830&&view.lastEnd<=875);
+    Project p;starter(&p);strcpy(p.vocalFile,"Clip.wav");p.bpm=120;p.lastEcho=1;p.room=0;
+    p.clipEchoStart=view.lastStart;p.clipEchoEnd=view.lastEnd;memset(p.grid,0,sizeof(p.grid));p.vocalGrid[0]=1;
+    resetEngine(&a);a.own[4]=voice;run(&a,&p,16000);
+    for(int i=0;i<16000;i++)assert(a.delay[0][i]==0);
+    run(&a,&p,12000);int nonzero=0;for(int i=17000;i<27000;i++)nonzero+=fabsf(a.delay[0][i])>.001f;
+    assert(nonzero>9000);memset(raw,0,sizeof(raw));analyzeClip(&voice,&view);assert(!view.hasGap);
+    puts("PASS recorded phrase analysis, last-gap selection, dry first phrase and isolated final phrase echo");
+}
+static void checkLegacy11(void){
+    Project p,q;quickStart(&p,0);strcpy(p.vocalFile,"Old.wav");
+    size_t size=offsetof(Project,shape);uint32_t h=2166136261u;
+    for(size_t i=0;i<size;i++)h=(h^((uint8_t*)&p)[i])*16777619u;
+    FILE *f=fopen("session0.dp","wb");uint32_t seq=9;assert(f);fwrite("DP11",1,4,f);
+    fwrite(&seq,4,1,f);fwrite(&h,4,1,f);fwrite(&p,size,1,f);fclose(f);
+    assert(readProject(".",&q)&&!strcmp(q.vocalFile,"Old.wav")&&!q.clipEchoEnd&&!q.shape[0][0][0].velocity);
+    assert(saveProject(".",&q)&&readProject(".",&q));remove("session0.dp");remove("session1.dp");
+    f=fopen("session1.dp","wb");fwrite("bad",1,3,f);fclose(f);
+    assert(!saveProject(".",&q));remove("session1.dp");
+    puts("PASS prior mic projects migrate, unreadable slots protected against write");
+}
+static void checkCaptureStorage(void){
+    TakeFile t;char saved[48];
+    for(int i=0;i<2048;i++)block[i]=(int16_t)(i*11);
+    assert(openTakeFile(&t,".","Bench",133)&&appendTakeFile(&t,block,1024));closeTakeFile(&t);
+    assert(resumeTakeFile(&t)&&appendTakeFile(&t,block,1024)&&commitTakeFile(&t));
+    FILE *f=fopen(t.wav.final,"rb");assert(f);fseek(f,44,SEEK_SET);
+    for(int i=0;i<2;i++){assert(fread(other,4,1024,f)==1024&&!memcmp(block,other,4096));}
+    assert(fgetc(f)==EOF);fclose(f);remove(t.wav.final);
+    assert(openTakeFile(&t,".","Interrupted",110)&&appendTakeFile(&t,block,1024));closeTakeFile(&t);
+    assert(recoverTakeFile(".",strrchr(t.wav.partial,'/')+1,saved)&&!strcmp(saved,t.name));
+    assert(!recoverTakeFile(".","../other.wav.part",saved));remove(t.wav.final);
+    puts("PASS take spool reopen, exact PCM continuity, interrupted take header recovery");
+}
+static void checkCycles(void){
+    Project p;starter(&p);p.bpm=137;p.bars=4;resetEngine(&a);char name[48];
+    assert(patternPasses(&p)==1);
+    p.rule[0][3][3]=8;assert(patternPasses(&p)==2);
+    p.rule[0][3][3]=12;assert(patternPasses(&p)==4&&exportPattern(".",p,a.own,1,name,NULL,NULL));
+    puts("PASS four-bar, four-pass export in constant memory");
+}
+static void checkStage(void){
+    Project p,original;starter(&p);p.bpm=120;p.bars=2;p.swing=63;makeFamily(&p);original=p;
+    resetEngine(&a);enterStage(&a,&p);armStage(&a);
+    int bar=SR*2,total=bar*5;
+    int16_t *live=malloc(total*4),*arranged=malloc(total*4);assert(live&&arranged);
+    int at=0;
+    for(int i=0;i<5;i++){
+        int n=bar/2;render(&a,&p,live+at*2,n);at+=n;
+        if(i==0){a.stage.next.pattern=1;a.stage.next.mutes=4;}
+        if(i==2){a.stage.next.pattern=2;a.stage.next.harmony=3;a.stage.next.mutes=0;}
+        if(i==3){a.stage.next.pattern=3;a.stage.next.harmony=0;}
+        if(i==4)armStage(&a);
+        render(&a,&p,live+at*2,bar-n);at+=bar-n;
+    }
+    run(&a,&p,1);assert(a.stage.mode==STAGE_READY&&a.stage.bars==5&&a.stage.count==4);
+    assert(a.stage.form[1].bars==2&&a.stage.form[2].harmony==3);
+    assert(keepStage(&a,&p)&&p.activePattern==original.activePattern&&trackBars(&p)==5);
+    resetEngine(&b);startTrack(&b,&p);render(&b,&p,arranged,total);assert(!memcmp(live,arranged,total*4));
+    free(live);free(arranged);
+    resetEngine(&a);enterStage(&a,&p);run(&a,&p,bar/2);armStage(&a);run(&a,&p,bar/2+1);
+    assert(a.stage.mode==STAGE_WRITE&&a.stage.bars==0&&a.step==0);
+    for(int i=0;i<16;i++){a.stage.next.pattern=(a.stage.current.pattern+1)%4;run(&a,&p,bar);}
+    assert(a.stage.mode==STAGE_READY&&a.stage.count==16&&a.stage.bars==16);leaveStage(&a,&p);
+    puts("PASS Stage captured complete bars, queued scenes and chord/mute changes, sample-identical arrangement, 16-section limit");
+}
+static int stopAlbum(void *unused,int track,int percent){(void)unused;return track==0||percent<15;}
+static void checkAlbums(void){
+    AlbumBook book,loaded;initAlbums(&book);AlbumPlan *list=&book.plan[0];
+    assert(addAlbumTrack(list,31)==0&&addAlbumTrack(list,3)==1&&addAlbumTrack(list,31)==0);
+    assert(moveAlbumTrack(list,1,0)&&list->slots[0]==3&&removeAlbumTrack(list,1)&&list->count==1);
+    assert(addAlbumTrack(list,1)==1&&saveAlbums(".",&book));strcpy(list->title,"Mix Test");
+    assert(saveAlbums(".",&book)&&readAlbums(".",&loaded)&&!memcmp(&book,&loaded,sizeof(book)));
+    FILE *bad=fopen("albums1.dpb","wb");assert(bad);fputs("bad",bad);fclose(bad);
+    assert(readAlbums(".",&loaded)&&loaded.revision==1&&!strcmp(loaded.plan[0].title,"Album 1"));
+    Project songs[2];for(int i=0;i<2;i++){quickStart(&songs[i],i);songs[i].sections[0]=(Section){0,1,0,0};songs[i].sectionCount=1;}
+    char name[48],error[80];
+    assert(!renderAlbum(".",".",list,songs,NULL,stopAlbum,NULL,name,error));
+    strcpy(songs[1].file[0],"absent.wav");songs[1].useFactory&=~1;
+    assert(!renderAlbum(".",".",list,songs,NULL,NULL,NULL,name,error)&&strstr(error,"absent.wav"));
+    songs[1].file[0][0]=0;assert(renderAlbum(".",".",list,songs,NULL,NULL,NULL,name,error)&&strstr(name,"00001"));
+    assert(renderAlbum(".",".",list,songs,NULL,NULL,NULL,name,error)&&strstr(name,"00002"));
+    puts("PASS album ordering, corrupt draft recovery, cancel and missing sample rollback, repeat exports preserve earlier masters");
+}
+int main(int argc,char **argv){
+    if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();
+    checkFamilyForm();
+    checkPacks();checkDuckAndSolo();checkPadWriting();checkRepeats();checkClipEcho();checkLegacy11();
+    checkStage();checkAlbums();checkCaptureStorage();checkCycles();
+    checkSoundBank();
+    {
+        Project p;starter(&p);p.bars=1;p.bpm=120;p.swing=50;p.grid[0][3]=1<<4;
+        p.grid[0][1]=1;p.rule[0][3][4]=12;p.rule[0][1][0]=3;p.room=p.delay=p.morph=0;
+        p.composer[0].pinned[0][2]=1;p.lock=1;Project dry=p;
+        makeFamily(&p);assert(p.patternMask==15&&p.familyMade&&p.activePattern==0);
+        for(int l=0;l<4;l++)assert(p.grid[0][l]==dry.grid[0][l]);
+        for(int i=1;i<4;i++){switchPattern(&p,i);assert(p.grid[0][0]==dry.grid[0][0]&&p.rule[i][3][4]==12);}
+        switchPattern(&p,0);dry=p;dry.rule[0][3][4]=0;resetEngine(&a);resetEngine(&b);
+        int changed=0;
+        for(int at=0;at<8*SR;){
+            int n=8*SR-at;if(n>512)n=512;
+            render(&a,&p,block,n);render(&b,&dry,other,n);
+            if(at+n<6*SR)assert(!memcmp(block,other,4*n));
+            else if(memcmp(block,other,4*n))changed=1;
+            at+=n;
+        }
+        assert(changed&&a.pass==4&&a.hitSerial[1]==1&&a.hitSerial[3]==4);
+        assert(saveProject(".",&p)&&readProject(".",&dry)&&!memcmp(p.rule,dry.rule,sizeof(p.rule)));
+        remove("session0.dp");remove("session1.dp");
+        puts("PASS family copies, fourth-pass hit and independent echo, dry first three passes, save/reopen");
+    }
+    {
+        Project p,q;starter(&p);p.bars=4;p.lock=1;
+        p.composer[0].seed=241;p.composer[0].feel=1;
+        p.grid[0][0]=0x2241;p.grid[0][2]|=8;p.bass[3]=7;pinEdit(&p,0,2,3);
+        p.grid[1][3]&=~4;pinEdit(&p,1,3,2);compose(&p,0);
+        assert(p.grid[0][0]==0x2241&&p.bass[3]==7&&(p.grid[0][2]&8)&&!(p.grid[1][3]&4));
+        q=p;compose(&p,0);assert(!memcmp(&q,&p,sizeof(p)));
+        p.composer[0].follow=1;p.grid[0][0]=0xffff^p.grid[0][0];pinEdit(&p,0,0,1);
+        assert(memcmp(p.grid[0]+1,q.grid[0]+1,3*sizeof(uint16_t)));
+        q=p;switchPattern(&p,1);p.composer[1].seed++;compose(&p,1);
+        for(int b=0;b<4;b++)for(int l=0;l<4;l++)assert(!((p.grid[b][l]^q.grid[b][l])&0xfff));
+        switchPattern(&p,0);assert(!memcmp(p.grid,q.grid,sizeof(p.grid)));
+        puts("PASS adaptive composition, deterministic follow, pinned rests and notes, related answer and original recall");
+    }
+    {
+        Project p,q;starter(&p);resetEngine(&a);a.playing=0;launchPattern(&a,&p,1);
+        p.bpm=120;p.sectionCount=2;
+        p.sections[0]=(Section){0,1,1,31};p.sections[1]=(Section){1,1,3,0};
+        p.pan[0]=0;p.level[3]=48;
+        assert(saveProject(".",&p)&&readProject(".",&q));
+        assert(!memcmp(q.sections,p.sections,sizeof(p.sections))&&q.level[3]==48&&q.pan[0]==0);
+        remove("session0.dp");remove("session1.dp");
+        startTrack(&a,&p);run(&a,&p,SR*2);assert(a.alloc==0&&a.trackIndex==1);
+        run(&a,&p,2);assert(a.trackIndex==2&&a.step==0&&a.bassChord==2&&a.alloc>0);
+        run(&a,&p,SR*2);assert(!a.playing&&!a.trackIndex&&p.activePattern==1);
+        resetEngine(&a);p.mute=14;p.room=p.delay=p.morph=0;
+        render(&a,&p,block,1024);int peak=0;
+        for(int i=0;i<1024;i++){assert(block[2*i+1]==0);if(block[2*i])peak=1;}assert(peak);
+        starter(&p);p.bpm=120;p.sections[0].bars=p.sections[1].bars=p.sections[2].bars=16;
+        char name[48];assert(exportTrack(".",p,a.own,name));
+        puts("PASS arrangement boundaries, section masks, chord, mixer, reopen and long track export");
+    }
+    {
+        Project song;starter(&song);resetEngine(&a);render(&a,&song,block,1);
+        int oldKick=song.grid[0][0];song.lock=2;launchPattern(&a,&song,1);
+        varySection(&a,&song,1,7);assert(song.activePattern==0&&song.grid[0][0]==oldKick);
+        run(&a,&song,(int)floor(SR*240./song.bpm)-1);assert(song.activePattern==0);
+        run(&a,&song,2);assert(song.activePattern==1&&a.step==0&&song.grid[0][0]==0x101);
+        assert(song.grid[0][1]==song.patterns[0].grid[0][1]);
+        song.bass[0]=8;song.accent[0][2]=1;
+        resetEngine(&a);a.step=0;render(&a,&song,block,1);
+        a.playing=0;launchPattern(&a,&song,0);
+        assert(song.bass[0]==0&&song.grid[0][0]==oldKick);
+        launchPattern(&a,&song,1);assert(song.bass[0]==8&&song.accent[0][2]==1);
+        memset(song.grid,0,sizeof(song.grid));song.grid[0][2]=1;song.key=song.chord=0;resetEngine(&a);
+        render(&a,&song,block,1);assert(a.voice[0].delta==2.f&&a.voice[0].gain>.60f);
+        puts("PASS queued section editing, bar launch, lock preservation, bass pitch and accents");
+    }
+    {
+        // With last-word routing, even a held full-strength throw sends zero drum samples.
+        Project wet,dry;starter(&wet);wet.lastEcho=1;dry=wet;dry.lastEcho=0;dry.delay=dry.room=0;
+        resetEngine(&a);resetEngine(&b);a.throwD=a.throwR=1;
+        for(int i=0;i<140;i++){
+            render(&a,&wet,block,1024);render(&b,&dry,other,1024);
+            assert(!memcmp(block,other,sizeof(block)));
+        }
+        static int16_t words[8192];for(int i=0;i<8192;i++)words[i]=5000;
+        resetEngine(&a);a.playing=0;a.own[4]=(Sample){words,8192,SR,1,6000,7500};
+        playLane(&a,&wet,4);run(&a,&wet,8192);
+        for(int i=0;i<8192;i++){
+            if(i<=6000||i>=7500)assert(a.delay[0][i]==0);
+            else assert(a.delay[0][i]>0);
+        }
+        run(&a,&wet,(int)(SR*45./wet.bpm));assert(a.echo>0);
+        WordMap *map=calloc(1,sizeof(*map)+3*sizeof(WordSpan));assert(map);
+        map->count=3;map->span[0]=(WordSpan){200,1700,"stay"};
+        map->span[1]=(WordSpan){2200,3600,"stay"};map->span[2]=(WordSpan){6000,7500,"here"};
+        wet.echoWord=1;wet.feedback=0;wet.room=0;
+        resetEngine(&a);a.playing=0;a.own[4]=(Sample){words,8192,SR,1,6000,7500,map};
+        playLane(&a,&wet,4);b=a;Project longer=wet;longer.feedback=85;
+        run(&a,&wet,8192);run(&b,&longer,8192);
+        for(int i=0;i<8192;i++)assert((a.delay[0][i]>0)==(i>2200&&i<3600));
+        int tap=(int)(SR*45./wet.bpm+.5);
+        run(&a,&wet,4*tap-8192+3000);run(&b,&longer,4*tap-8192+3000);
+        assert(fabsf(a.dark[1])<.0001f && fabsf(b.dark[1])>.001f);
+        free(map);puts("PASS distinct duplicated word positions, single repeat and extended decay");
+        puts("PASS dry instrument mix, exact last-word send window and audible repeat");
+    }
+    {
+        // Changing breath must affect an already sounding phrase and preserve the words at zero.
+        static int16_t layers[4096];
+        for(int i=0;i<2048;i++){layers[2*i]=2400;layers[2*i+1]=750;}
+        Project low,high;starter(&low);low.whisper=1;low.breath=0;high=low;
+        resetEngine(&a);resetEngine(&b);a.playing=b.playing=0;
+        a.own[4]=b.own[4]=(Sample){layers,2048,SR,2};
+        playLane(&a,&low,4);playLane(&b,&high,4);
+        render(&a,&low,block,128);render(&b,&high,other,128);
+        assert(memcmp(block,other,512)==0 && block[250]>0);
+        high.breath=100;render(&a,&low,block,1024);render(&b,&high,other,1024);
+        assert(a.voice[0].pos==b.voice[0].pos && b.voice[0].pos==1152);
+        assert(abs(other[0]-block[0])<25 && other[2046]>block[2046]*1.5f);
+        puts("PASS live mid-phrase breath sweep, smooth onset and retained speech");
+    }
+    for(int bars=1;bars<=4;bars*=2){
+        Project motion;starter(&motion);motion.bars=bars;motion.bpm=137;motion.swing=63;
+        resetEngine(&a);a.breathWrite=BREATH_ARMED;a.writeMotion=1;
+        double elapsed=0;int cursor=0;
+        for(int step=0;step<16*bars;step++)for(int sub=0;sub<BREATH_POINTS;sub++){
+            motion.breath=(step%16<12)?15:35+(step%4)*15+sub*2;
+            motion.filter=20+step;
+            elapsed+=SR*30./motion.bpm*(step%2?37:63)/400.;
+            int end=(int)ceil(elapsed-1e-8);
+            run(&a,&motion,end-cursor);cursor=end;
+            assert(motion.breathCurve[step*BREATH_POINTS+sub]==motion.breath);
+            assert(motion.motion[step]==motion.filter);
+        }
+        run(&a,&motion,2);
+        assert(a.breathWrite==BREATH_IDLE&&motion.breathReplay&&a.step==0);
+        motion.motionOn=1;motion.breath=2;
+        resetEngine(&a);resetEngine(&b);
+        Project manual=motion;manual.breathReplay=manual.motionOn=0;
+        static int16_t bed[SR*2];for(int j=0;j<SR;j++){bed[2*j]=2400;bed[2*j+1]=750;}
+        motion.whisper=manual.whisper=1;motion.vocalGrid[0]=manual.vocalGrid[0]=0x1111;
+        a.own[4]=b.own[4]=(Sample){bed,SR,SR,2};
+        elapsed=0;cursor=0;
+        for(int step=0;step<32*bars;step++)for(int sub=0;sub<BREATH_POINTS;sub++){
+            int at=step%(16*bars);
+            manual.breath=motion.breathCurve[at*BREATH_POINTS+sub];manual.filter=motion.motion[at];
+            elapsed+=SR*30./motion.bpm*(step%2?37:63)/400.;
+            int end=(int)ceil(elapsed-1e-8);
+            while(cursor<end){int len=end-cursor;if(len>1024)len=1024;
+                render(&a,&motion,block,len);render(&b,&manual,other,len);
+                assert(!memcmp(block,other,len*4));cursor+=len;}
+        }
+    }
+    puts("PASS breath capture and two cycles of sample-identical replay with filter motion, 1/2/4 bars");
+    Project p,q;starter(&p);assert(!readProject(".",&q));
+    strcpy(p.phrase,"Wait for the echo");p.vocalGrid[1]=0x800;p.whisper=1;p.lock=5;p.lastEcho=1;p.echoWord=1;p.feedback=75;p.breath=73;p.breathReplay=1;p.breathCurve[63]=90;
+    p.motionOn=1;p.motion[9]=15;strcpy(p.file[2],"tone.wav");p.root[2]=49;
+    assert(saveProject(".",&p));assert(readProject(".",&q)&&!memcmp(&p,&q,sizeof p));
+    q.bpm=133;assert(saveProject(".",&q));Project again;assert(readProject(".",&again)&&again.bpm==133);
+    FILE *broken=fopen("session1.dp","wb");fputs("bad",broken);fclose(broken);
+    assert(readProject(".",&q)&&q.bpm==p.bpm);
+    variation(&q,25);for(int bar=0;bar<p.bars;bar++){assert(q.grid[bar][0]==p.grid[bar][0]);assert(q.grid[bar][2]==p.grid[bar][2]);assert(q.grid[bar][3]!=p.grid[bar][3]);}
+    puts("PASS editable project round-trip, recovery, locked variation");
+    starter(&p);p.bpm=137;p.swing=63;resetEngine(&a);
+    int frames=0;
+    for(int s=0;s<640;s++){
+        int step=a.step;
+        while(step==a.step){render(&a,&p,block,1);frames++;}
+        double expected=(s/2+(s%2)*p.swing*.01)*SR*30./p.bpm;
+        assert(fabs((frames-1)-expected)<1.01);
+    }
+    int chord=a.bassChord;p.chord=2;assert(chord==0);
+    while(a.step%16!=15)render(&a,&p,block,1);
+    while(a.step%16==15){assert(a.bassChord==0);render(&a,&p,block,1);}
+    assert(a.bassChord==2);puts("PASS 640 swung step boundaries and bar-quantized bass");
+    p.bpm=120;p.bars=1;resetEngine(&a);a.writeMotion=1;
+    for(int i=0;i<16;i++){p.filter=10+5*i;while(a.step!=i)render(&a,&p,block,1);}
+    for(int i=0;i<16;i++)assert(p.motion[i]==10+5*i);
+    resetEngine(&a);resetEngine(&b);p.motionOn=1;p.filter=95;q=p;q.motionOn=0;
+    for(int i=0;i<16;i++){
+        q.filter=q.motion[i];
+        double pair=SR*30./p.bpm;
+        int n=(int)ceil(pair*((i+1)/2+((i+1)%2)*p.swing*.01))-(int)ceil(pair*(i/2+(i%2)*p.swing*.01));
+        while(n){int len=n>1024?1024:n;render(&a,&p,block,len);render(&b,&q,other,len);
+            assert(!memcmp(block,other,len*4));n-=len;}
+    }
+    puts("PASS recorded motion replay matches manual filter sample-for-sample");
+    Sample imported={0},mono={0};assert(loadWav("tone.wav",&imported));assert(imported.rate==SR&&imported.channels==2&&imported.frames==(int)lround(700.*SR/44100));
+    assert(imported.pcm[0]==12345&&imported.pcm[1]==-10000);
+    assert(loadWav("odd.wav",&mono)&&mono.channels==1&&mono.pcm[1]==0);
+    assert(!loadWav("broken.wav",&mono));resetEngine(&a);a.own[0]=imported;playLane(&a,&p,0);
+    assert(fabs(a.voice[0].delta-1.0)<.0001);
+    a.own[2]=imported;p.key=0;p.root[2]=24;playLane(&a,&p,2);
+    assert(fabs(a.voice[1].delta-2*1.0)<.0001);
+    puts("PASS stereo PCM and odd-chunk mono import, native drum rate and pitched root");
+    starter(&p);p.snap=2;resetEngine(&a);memset(p.grid,0,sizeof p.grid);
+    run(&a,&p,27);padHit(&a,&p,1,3);assert(a.pending==2&&a.alloc==0);
+    while(a.step!=1)run(&a,&p,1);assert(a.alloc==0);
+    while(a.step!=2)run(&a,&p,1);
+    assert(!a.pending&&a.alloc==1);
+    assert(a.voice[0].sample.frames==factory[0][1].frames*3/4);
+    assert(a.voice[0].pos>factory[0][1].frames/2-1 && a.voice[0].pos<factory[0][1].frames/2+3);
+    p.snap=1;padHit(&a,&p,2,0);while(a.step!=3)run(&a,&p,1);assert(a.alloc==2);
+    p.snap=0;padHit(&a,&p,0,0);assert(a.alloc==3);
+    for(int mode=0;mode<3;mode++){fireSiren(&a,mode);assert(a.voice[a.alloc-1].sample.frames>SR);}
+    resetEngine(&a);p.feel=2;p.grid[0][0]=1;p.grid[0][1]=1;run(&a,&p,1);
+    assert(a.voice[0].wait==0&&a.voice[0].gain==.70f);
+    assert(a.voice[1].wait>0&&a.voice[1].wait<=216);
+    starter(&q);q.ninth=1;q.chord=2;resetEngine(&b);playLane(&b,&q,3);
+    assert(b.alloc==5&&fabsf(b.voice[4].delta-exp2f(20.f/12.f))<.0001);
+    q.morph=100;b.throwD=1;run(&b,&q,SR);assert(b.peak[0]>.01f);
+    puts("PASS diatonic ninth voicing and driven mix");
+    puts("PASS live 1/8 and 1/16 quantization, manual chop bounds, sirens and human feel");
+    starter(&p);resetEngine(&a);char name[48];
+    for(int bars=1;bars<=4;bars*=2){p.bars=bars;p.bpm=137;assert(exportLoop(".",p,a.own,name));}
+    assert(exportLoop(".",p,a.own,name));assert(strstr(name,"00004"));
+    int live=SR*3,n=live+TAIL;int16_t *take=calloc(n,4);
+    run(&a,&p,100);render(&a,&p,take,SR);p.mute=3;a.throwD=1;p.filter=20;
+    render(&a,&p,take+SR*2,SR);a.throwD=0;p.mute=0;
+    render(&a,&p,take+SR*4,SR);a.playing=0;render(&a,&p,take+live*2,TAIL);
+    assert(writeTake(".",p.bpm,take,n,name));free(take);
+    free((void*)imported.pcm);free((void*)mono.pcm);
+    puts("PASS rendered three lengths and live performance plus two-second tail");
+    return 0;
+}
+
+

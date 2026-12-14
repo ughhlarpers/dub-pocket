@@ -1,0 +1,650 @@
+#include "audio.h"
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include "bank.inc"
+
+static const uint8_t starterMutes[]={28,0,5,0};
+void arrangeDefaults(Project *p){
+    p->sectionCount=4;
+    for(int i=0;i<4;i++)p->sections[i]=(Section){p->activePattern,2,i==2?2:0,starterMutes[i]};
+    memset(p->level,100,5);memset(p->pan,50,5);
+}
+int trackBars(const Project *p){
+    int bars=0;
+    for(int i=0;i<p->sectionCount;i++)bars+=p->sections[i].bars;
+    return bars;
+}
+void starter(Project *p){
+    memset(p,0,sizeof(*p));
+    arrangeDefaults(p);p->squelch=2;p->patternMask=1;strcpy(p->songName,"Deep Press");
+    memset(p->breathCurve,25,sizeof(p->breathCurve));p->echoWord=LAST_WORD;p->feedback=53;p->breath=25;p->bars=2; p->bpm=126; p->swing=55; p->filter=82; p->delay=32; p->room=30;
+    for(int b=0;b<4;b++){
+        p->grid[b][0]=0x1111; p->grid[b][1]=b%2?0xc444:0x4444;
+        p->grid[b][2]=b%2?0x4921:0x4125; p->grid[b][3]=b%2?0x2040:0x0408;
+    }
+    strcpy(p->phrase,"Under the surface.");p->root[2]=36; p->root[3]=60; memset(p->motion,82,STEPS);
+}
+static void storePattern(const Project *p,Pattern *out){
+    memcpy(out->grid,p->grid,sizeof(out->grid));memcpy(out->accent,p->accent,sizeof(out->accent));
+    memcpy(out->chop,p->chop,sizeof(out->chop));memcpy(out->bass,p->bass,sizeof(out->bass));
+    memcpy(out->vocalGrid,p->vocalGrid,sizeof(out->vocalGrid));out->bars=p->bars;out->chord=p->chord;
+}
+void switchPattern(Project *p,int target){
+    if(target==p->activePattern)return;
+    storePattern(p,&p->patterns[p->activePattern]);
+    Pattern *from=&p->patterns[target];
+    if(!(p->patternMask&(1<<target))){memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
+    memcpy(p->grid,from->grid,sizeof(from->grid));memcpy(p->accent,from->accent,sizeof(from->accent));
+    memcpy(p->chop,from->chop,sizeof(from->chop));memcpy(p->bass,from->bass,sizeof(from->bass));
+    memcpy(p->vocalGrid,from->vocalGrid,sizeof(from->vocalGrid));p->bars=from->bars;p->chord=from->chord;p->activePattern=target;
+}
+void stopTrack(Engine *e,Project *p){
+    if(!e->trackIndex)return;
+    switchPattern(p,e->homePattern);
+    e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
+}
+void startTrack(Engine *e,Project *p){
+    stopTrack(e,p);
+    Sample own[5];memcpy(own,e->own,sizeof(own));
+    resetEngine(e);memcpy(e->own,own,sizeof(own));
+    e->homePattern=p->activePattern;e->trackIndex=1;
+    switchPattern(p,p->sections[0].pattern);
+}
+void enterStage(Engine *e,Project *p){
+    if(e->stage.mode)return;
+    stopTrack(e,p);
+    Stage *s=&e->stage;*s=(Stage){0};s->origin=p->activePattern;
+    s->current.pattern=s->next.pattern=p->activePattern;s->mode=STAGE_JAM;
+    e->queuedPattern=0;
+}
+void leaveStage(Engine *e,Project *p){
+    if(!e->stage.mode)return;
+    switchPattern(p,e->stage.origin);
+    e->stage=(Stage){0};e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
+}
+void armStage(Engine *e){
+    Stage *s=&e->stage;
+    if(s->mode==STAGE_JAM||s->mode==STAGE_READY){
+        s->mode=STAGE_ARMED;s->count=s->bars=0;
+        if(!e->playing){e->step=-1;e->remaining=0;e->playing=1;}
+    }else if(s->mode==STAGE_WRITE)s->mode=STAGE_FINISH;
+    else if(s->mode==STAGE_ARMED)s->mode=STAGE_JAM;
+}
+int keepStage(Engine *e,Project *p){
+    Stage *s=&e->stage;
+    if(s->mode!=STAGE_READY||!s->count)return 0;
+    p->sectionCount=s->count;memcpy(p->sections,s->form,s->count*sizeof(Section));
+    leaveStage(e,p);return 1;
+}
+static int sameScene(Section a,Section b){
+    return a.pattern==b.pattern&&a.harmony==b.harmony&&a.mutes==b.mutes;
+}
+static void stageBoundary(Engine *e,Project *p){
+    Stage *s=&e->stage;
+    if(s->mode==STAGE_READY)return;
+    int writing=s->mode==STAGE_WRITE||s->mode==STAGE_FINISH;
+    if(writing){
+        Section *last=&s->form[s->count-1];
+        last->bars++;s->bars++;
+        if(s->mode==STAGE_FINISH||(s->count==16&&(last->bars==16||!sameScene(s->next,s->current)))){
+            s->mode=STAGE_READY;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;return;
+        }
+    }
+    int changed=!sameScene(s->current,s->next);
+    int newSection=s->mode==STAGE_ARMED||changed||(writing&&s->form[s->count-1].bars==16);
+    if(newSection){
+        s->current=s->next;switchPattern(p,s->current.pattern);e->step=-1;
+        if(s->mode==STAGE_ARMED)s->mode=STAGE_WRITE;
+        if(s->mode==STAGE_WRITE){s->form[s->count]=s->current;s->form[s->count++].bars=0;}
+    }
+}
+static int layerMutes(const Engine *e,const Project *p){
+    if(e->soloMask)return 31&~e->soloMask;
+    return p->mute|(e->stage.mode?e->stage.current.mutes:e->trackIndex?p->sections[e->trackIndex-1].mutes:0);
+}
+static int harmony(const Engine *e,const Project *p){
+    int override=e->stage.mode?e->stage.current.harmony:e->trackIndex?p->sections[e->trackIndex-1].harmony:0;
+    return override?override-1:p->chord;
+}
+void launchPattern(Engine *e,Project *p,int target){
+    if(target<0||target>=4)return;
+    if(e->trackIndex){stopTrack(e,p);e->playing=1;}
+    e->queuedPattern=0;
+    if(e->playing&&target!=p->activePattern)e->queuedPattern=target+1;
+    else switchPattern(p,target);
+}
+void shapePattern(Project *p,int fill){
+    for(int b=0;b<p->bars;b++){
+        if(fill&&b!=p->bars-1)continue;
+        if(!(p->lock&1)){if(fill)p->grid[b][0]|=0x4000;else p->grid[b][0]&=0x0101;}
+        if(!(p->lock&2)){if(fill){p->grid[b][1]|=0xe800;p->accent[b][1]|=0x8800;}else p->grid[b][1]&=0x4444;}
+        if(!(p->lock&4)){
+            if(fill){p->grid[b][2]|=0x9000;p->bass[16*b+12]=5;p->bass[16*b+15]=7;}
+            else p->grid[b][2]&=0x0501;
+        }
+        if(!(p->lock&8)){if(fill){p->grid[b][3]|=0x4000;p->accent[b][3]|=0x4000;}else p->grid[b][3]&=0x0408;}
+    }
+}
+static unsigned next(unsigned *s){return *s=*s*1664525u+1013904223u;}
+static unsigned beatHash(unsigned value){
+    value^=value>>16;value*=0x7feb352du;value^=value>>15;value*=0x846ca68bu;
+    return value^(value>>16);
+}
+void compose(Project *p,int answer){
+    Composer *g=&p->composer[p->activePattern];
+    const int scope[]={15,4,3,8};
+    const int counts[3][4]={{3,4,3,1},{4,6,5,2},{4,9,7,3}};
+    for(int bar=0;bar<p->bars;bar++){
+        for(int order=0;order<4;order++){
+            int lane=(int[]){0,1,3,2}[order];
+            if(!(scope[g->scope]&(1<<lane))||(p->lock&(1<<lane)))continue;
+            uint16_t keep=g->pinned[bar][lane];
+            if(answer)keep|=0x0fff;
+            uint16_t hits=p->grid[bar][lane]&keep;
+            unsigned scores[16];
+            for(int i=0;i<16;i++){
+                // The same two-beat motif returns with a different phrase ending.
+                unsigned pulse=beatHash(g->seed+211*lane+17*(i%8));
+                unsigned detail=beatHash(pulse+31*bar+7*i);
+                int kick=(p->grid[bar][0]>>i)&1;
+                int chord=(p->grid[bar][3]>>i)&1;
+                int fixedBass=(p->lock&4)||!(scope[g->scope]&4)||(g->pinned[bar][2]&(1u<<i));
+                int bass=fixedBass&&((p->grid[bar][2]>>i)&1);
+                int base;
+                if(lane==0)base=i%4==0?115:12;
+                else if(lane==1)base=40*(i%4==2)+29*!kick+14*(i%2==0);
+                else if(lane==2)base=56*(i==0)+35*!kick+24*!chord+15*(i%2==0);
+                else base=25*!kick+35*!bass+20*(i%4==3);
+                scores[i]=base+(pulse%43)+(detail%(i>=12?39:13))+1;
+            }
+            int wanted=counts[g->feel][lane],placed=0;
+            if(answer)wanted=0;
+            if(answer){
+                for(int i=0;i<12;i++)wanted+=(hits>>i)&1;
+                wanted+=lane==1&&g->feel==2?2:1;
+            }
+            for(int i=0;i<16;i++)placed+=(hits>>i)&1;
+            while(placed<wanted){
+                int best=-1;
+                for(int i=0;i<16;i++)if(!((hits|keep)&(1u<<i))&&(best<0||scores[i]>scores[best]))best=i;
+                if(best<0)break;
+                hits|=1u<<best;placed++;
+            }
+            p->grid[bar][lane]=hits;p->accent[bar][lane]&=keep;
+            for(int i=0;i<16;i++)if(!(keep&(1u<<i))){
+                int at=16*bar+i;unsigned motif=beatHash(g->seed+i%8);
+                p->chop[lane][at]=0;
+                if(lane==1)p->percHit[p->activePattern][at]=0;
+                if(lane==2){
+                    int degree=i%4==0?1:(int[]){1,3,5,5,8}[motif%5];
+                    if(i>=12&&bar%2)degree=(int[]){3,5,7,8}[motif%4];
+                    p->bass[at]=degree;
+                    p->bassStyle[p->activePattern][at]=i%4==3&&degree>1?2:(i%2==0?1:0);
+                }
+                if((hits&(1u<<i))&&((i%4==0&&lane==0)||(i%8==2&&lane==1)||(i==0&&lane==2)))
+                    p->accent[bar][lane]|=1u<<i;
+            }
+        }
+    }
+}
+void pinEdit(Project *p,int bar,int lane,int step){
+    Composer *g=&p->composer[p->activePattern];
+    g->pinned[bar][lane]|=1u<<step;
+    if(g->follow)compose(p,0);
+}
+// Start each relative from the original so a fill never inherits the breakdown.
+void makeFamily(Project *p){
+    int starterForm=p->patternMask==1&&p->sectionCount==4;
+    for(int i=0;i<4&&starterForm;i++){
+        Section s=p->sections[i];
+        starterForm=s.pattern==0&&s.bars==2&&s.harmony==(i==2?2:0)&&s.mutes==starterMutes[i];
+    }
+    p->familyMade=1;
+    int original=p->activePattern;
+    for(int kind=1;kind<4;kind++){
+        int slot=(original+kind)%4;
+        switchPattern(p,slot);
+        for(int b=0;b<p->bars;b++)for(int l=0;l<4;l++){
+            if(p->lock&(1<<l))continue;
+            uint16_t keep=p->composer[slot].pinned[b][l];
+            for(int i=0;i<16;i++){
+                StepShape sh=p->shape[slot][l][16*b+i];
+                if(p->rule[slot][l][16*b+i]||sh.velocity||sh.repeats)keep|=1u<<i;
+            }
+            uint16_t old=p->grid[b][l],next=old;
+            if(kind==1){
+                // Keep the space around the surviving stabs and backbeat.
+                next&=(uint16_t[]){0x0101,0x4444,0x0101,0xffff}[l];
+                if(l==1)next&=0x0404;
+            }else if(kind==2&&l>0&&old){
+                // Reply to the last motif hit one or two sixteenths away.
+                int replied=0;
+                for(int i=14;i>=4;i--)if((old&(1<<i))&&!(keep&(1<<i))){
+                    int j=i+1;
+                    if((old|keep)&(1<<j))continue;
+                    next=(next&~(1<<i))|(1<<j);
+                    int from=16*b+i,to=16*b+j;
+                    p->chop[l][to]=p->chop[l][from];
+                    if(l==2){p->bass[to]=p->bass[from];p->bassStyle[slot][to]=p->bassStyle[slot][from];}
+                    if(l==1)p->percHit[slot][to]=p->percHit[slot][from];
+                    if(p->accent[b][l]&(1<<i))p->accent[b][l]|=1<<j;
+                    replied=1;break;
+                }
+                if(!replied){
+                    for(int i=15;i>=0;i--)if(old&(1<<i)){
+                        int j=(i+2)%16;
+                        if((old|keep)&(1<<j))continue;
+                        next|=1<<j;p->chop[l][16*b+j]=p->chop[l][16*b+i];
+                        if(l==2){p->bass[16*b+j]=p->bass[16*b+i];p->bassStyle[slot][16*b+j]=p->bassStyle[slot][16*b+i];}
+                        if(l==1)p->percHit[slot][16*b+j]=p->percHit[slot][16*b+i];
+                        break;
+                    }
+                }
+            }else if(kind==3&&b==p->bars-1){
+                next|=(uint16_t[]){0x4000,0xe000,0x8000,0}[l];
+                if(l==2&&!(keep&0x8000)&&!(old&0x8000))p->bass[16*b+15]=5;
+                if(l==1&&!(keep&0x8000)&&!(old&0x8000))p->shape[slot][1][16*b+15]=(StepShape){76,1};
+            }
+            p->grid[b][l]=(next&~keep)|(old&keep);
+        }
+        switchPattern(p,original);
+    }
+    if(starterForm)for(int i=0;i<4;i++)p->sections[i]=(Section){i,p->bars,0,0};
+}
+static int due(int code,int pass){
+    return code==0||code==1||(code==2?pass%2==0:pass%4==0);
+}
+void variation(Project *p,unsigned seed){
+    for(int b=0;b<p->bars;b++) for(int l=0;l<4;l++) if(!(p->lock&(1<<l))){
+        int step=next(&seed)>>28;
+        if(l==0 && step%4==0) step++;
+        p->grid[b][l]^=1u<<step;
+    }
+}
+void varySection(Engine *e,Project *p,int kind,unsigned seed){
+    int original=p->activePattern;
+    if(e->queuedPattern)switchPattern(p,e->queuedPattern-1);
+    if(kind==2)variation(p,seed);else shapePattern(p,kind==0);
+    if(p->activePattern!=original)switchPattern(p,original);
+}
+int loopFrames(const Project *p){return (int)(SR*240.0*p->bars/p->bpm+.5);}
+void resetEngine(Engine *e){memset(e,0,sizeof(*e));e->step=-1;e->playing=1;e->cut=.5f;}
+static Voice *start(Engine *e,int lane,Sample s,float delta,float gain){
+    int slot=e->alloc;float cheapest=1000;
+    for(int i=0;i<24;i++){
+        int j=(e->alloc+i)%24;Voice *old=&e->voice[j];
+        if(old->pos>=old->sample.frames||old->fade<=0){slot=j;break;}
+        // Prefer a quiet, nearly spent voice under load; keep kick and bass weight.
+        float left=1.f-(float)old->pos/old->sample.frames;
+        float cost=(.15f+left)*old->fade*old->gain*(old->mixLane==0||old->mixLane==2?2.f:1.f);
+        if(cost<cheapest){cheapest=cost;slot=j;}
+    }
+    Voice *v=&e->voice[slot];e->alloc=(slot+1)%24;
+    if(v->pos<v->sample.frames&&v->fade>0&&(v->lastLeft||v->lastRight)){
+        for(int i=0;i<32;i++){
+            float weight=(31-i)/31.f;int at=(e->stealPos+i)&31;
+            e->steal[v->drum][at][0]+=v->lastLeft*weight;
+            e->steal[v->drum][at][1]+=v->lastRight*weight;
+        }
+        e->stealLeft=32;
+    }
+    *v=(Voice){.sample=s,.delta=delta*s.rate/SR,.gain=gain,.fade=1,.lane=lane,.mixLane=-1,.mixL=-1,.mixR=-1};
+    return v;
+}
+void preview(Engine *e,Sample s){if(s.frames)start(e,4,s,1,.60f);}
+int effectiveBreath(const Engine *e,const Project *p){
+    if(!e->playing||e->step<0||!p->breathReplay||e->breathWrite==BREATH_WRITING)return p->breath;
+    return p->breathCurve[e->step*BREATH_POINTS+e->breathSub];
+}
+static void sampleBreath(Engine *e,Project *p){
+    if(e->breathWrite==BREATH_WRITING)p->breathCurve[e->step*BREATH_POINTS+e->breathSub]=p->breath;
+}
+static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence,int step,const PadNote *pad,float retrigGain){
+    if(lane==4){
+        if(e->own[4].frames){
+            if(p->level[4])e->hitSerial[4]++;
+            Voice *v=start(e,4,e->own[4],1,.78f);
+            v->mixLane=4;v->whisperLayers=!p->vocalFile[0]&&p->whisper==1&&v->sample.channels==2;
+            v->airMix=effectiveBreath(e,p)*.01f;
+        }
+        return;
+    }
+    static const int roots[]={0,5,7};
+    static const int intervals[][5]={{0,3,7,10,14},{0,3,7,10,14},{0,3,7,10,13}};
+    unsigned groove=(unsigned)(step+1)*2654435761u+lane*374761393u;
+    groove=(groove^(groove>>13))*1274126177u;
+    int feel=sequence&&lane!=0?p->feel:0;
+    int hit=pad?pad->drum:(sequence&&lane==1)?p->percHit[p->activePattern][step]:0;
+    int custom=!hit&&!(p->useFactory&(1<<lane))&&e->own[lane].frames>0;
+    int patch=hit?hit-1:p->source[lane];
+    Sample s=custom?e->own[lane]:lane==2&&patch>=6?extraBass[patch-6]:factory[patch][lane];
+    if(p->level[lane])e->hitSerial[lane]++;
+    float g=(float[]){.70,.43,.44,.24}[lane];
+    if(lane==1 && (step%4==3))g*=.64f;
+    int chord=lane==2?e->bassChord:harmony(e,p);
+    int note=(lane==2?36:60)+p->key+roots[chord];
+    int accented=pad?pad->accent:sequence&&!!(p->accent[step/16][lane]&(1u<<(step%16)));
+    if(accented)g*=1.42f;
+    if(sequence){
+        int velocity=p->shape[p->activePattern][lane][step].velocity;
+        g*=retrigGain*(velocity?velocity*.01f:1.f);
+    }
+    if(lane==0&&p->ducking&&p->level[0]&&(!e->soloMask||(e->soloMask&1)))e->duckTrigger=fminf(1,g/.70f)*p->level[0]*.01f;
+    if(lane==2){
+        static const int degrees[7]={0,2,3,5,7,8,10};
+        int pitch=pad?pad->degree:sequence?p->bass[step]:0;
+        if(pitch){
+            int degree=(int[]){0,3,4}[chord]+pitch-1;
+            note=36+p->key+12*(degree/7)+degrees[degree%7];
+        }else if(step%16==14)note+=7;
+    }
+    int root=custom?p->root[lane]:(lane==2?36:60);
+    int voices=lane==3?(p->ninth==1?5:3):1;
+    if(voices==5)g*=.72f;
+    for(int n=0;n<voices;n++){
+        int interval=intervals[chord][n];
+        if(lane==3&&p->ninth==2&&n==1)interval+=12;
+        float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
+        Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
+        if(lane==2){e->bassNote=note;e->bassVoice=(int)(v-e->voice);e->bassTargetRate=v->delta;}
+        if(lane==2&&!custom&&patch>=9){
+            v->acid=1;
+            v->acidEnv=accented?1.6f:1.f;
+        }
+        if(lane==2&&sequence){
+            int style=p->bassStyle[p->activePattern][step];
+            if(style==1)v->gateFrames=SR*6/p->bpm;
+            if(style==2&&e->previousBass&&e->previousBass!=note){
+                v->targetDelta=v->delta;v->delta*=exp2f((e->previousBass-note)/12.f);
+                v->glideFrames=SR*9/p->bpm;v->glideStep=(v->targetDelta-v->delta)/v->glideFrames;
+                if(p->level[2])e->slideSerial++;
+            }
+            e->previousBass=note;
+        }
+        if(sequence){
+            int send=p->rule[p->activePattern][lane][step]>>2;
+            v->stepEcho=send&&due(send,e->pass);
+        }
+        v->mixLane=lane;v->drum=lane<2;
+        v->wait=feel*((groove>>8)%109);
+        if(slice>=1&&slice<=4){v->pos=s.frames*(slice-1)/4;v->sample.frames=s.frames*slice/4;}
+    }
+}
+static void trigger(Engine *e,const Project *p,int lane,int slice,int sequence){
+    triggerAt(e,p,lane,slice,sequence,e->step,NULL,1);
+}
+// Monitor the tap immediately. During overdub the stored hit uses the nearest swung
+// subdivision; an early finger hit replaces its first sequencer attack only.
+int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth){
+    if(pad.lane>4||pad.degree>8||pad.drum>6||pad.slice>4)return -1;
+    int at=e->step<0?0:e->step,future=e->step<0;
+    if(writing&&e->playing&&e->step>=0){
+        double pair=SR*30.0/p->bpm,even=pair*p->swing*.01;
+        double duration=at%2?pair-even:even;
+        if(eighth){
+            double elapsed=(at%2?pair:even)-e->remaining;
+            int base=at&~1;
+            future=elapsed>=pair*.5;at=base+(future?2:0);
+        }else{
+            future=e->remaining<=duration*.5;if(future)at++;
+        }
+        at%=p->bars*16;
+    }
+    if(writing){
+        int bar=at/16,bit=1<<(at%16),l=pad.lane;
+        if(l<4){
+            p->grid[bar][l]|=bit;
+            if(pad.accent)p->accent[bar][l]|=bit;else p->accent[bar][l]&=~bit;
+            p->chop[l][at]=pad.slice;p->composer[p->activePattern].pinned[bar][l]|=bit;
+            if(l==1)p->percHit[p->activePattern][at]=pad.drum;
+            if(l==2){p->bass[at]=pad.degree;p->bassStyle[p->activePattern][at]=0;}
+        }else p->vocalGrid[bar]|=bit;
+        if(future&&e->playing){e->skipPad[l]=at+1;e->skipPattern[l]=p->activePattern;}
+    }
+    triggerAt(e,p,pad.lane,pad.slice,0,at,&pad,1);return at;
+}
+void playLane(Engine *e,const Project *p,int lane){trigger(e,p,lane,0,0);}
+void padHit(Engine *e,const Project *p,int lane,int slice){
+    if(!e->playing||!p->snap){trigger(e,p,lane,slice,0);return;}
+    e->pending|=1u<<lane;e->queuedSlice[lane]=slice;
+}
+void fireSiren(Engine *e,int mode){start(e,5,sirens[mode%3],1,.55f);}
+static void tick(Engine *e,Project *p){
+    if(e->trackIndex&&e->step>=0&&e->step%16==15){
+        if(++e->sectionBar>=p->sections[e->trackIndex-1].bars){
+            if(e->trackIndex>=p->sectionCount){stopTrack(e,p);return;}
+            switchPattern(p,p->sections[e->trackIndex++].pattern);
+            e->sectionBar=0;e->step=-1;
+        }
+    }
+    if(e->stage.mode&&(e->step<0||e->step%16==15)){stageBoundary(e,p);if(!e->playing)return;}
+    int mask=layerMutes(e,p);
+    int fresh=e->step<0;
+    e->step=(e->step+1)%(16*p->bars);
+    if(e->queuedPattern&&!(e->step%16)){
+        memset(e->skipPad,0,sizeof(e->skipPad));
+        switchPattern(p,e->queuedPattern-1);e->queuedPattern=0;e->step=0;fresh=1;
+        e->breathWrite=BREATH_IDLE;
+    }
+    if(e->step==0)e->pass=fresh?1:e->pass%4+1;
+    e->selectiveDelay=0;
+    for(int l=0;l<4&&!e->selectiveDelay;l++)for(int i=0;i<16*p->bars;i++)
+        if((p->rule[p->activePattern][l][i]>>2)&&(p->grid[i/16][l]&(1u<<(i%16)))){e->selectiveDelay=1;break;}
+    if(e->step==0){
+        if(e->breathWrite==BREATH_ARMED){e->breathWrite=BREATH_WRITING;p->breathReplay=1;}
+        else if(e->breathWrite==BREATH_WRITING)e->breathWrite=BREATH_IDLE;
+    }
+    e->breathSub=0;
+    sampleBreath(e,p);
+    if(!(e->step%16))e->bassChord=harmony(e,p);
+    if(e->writeMotion)p->motion[e->step]=p->filter;
+    for(int l=0;l<5;l++)if(e->skipPad[l]==e->step+1){
+        if(e->skipPattern[l]==p->activePattern)mask|=1<<l;
+        e->skipPad[l]=0;
+    }
+    e->rolling=0;
+    for(int l=0;l<4;l++){
+        if((mask&(1<<l))||!(p->grid[e->step/16][l]&(1u<<(e->step%16))))continue;
+        if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
+        trigger(e,p,l,p->chop[l][e->step],1);
+        int rolls=p->shape[p->activePattern][l][e->step].repeats;
+        if(rolls){e->rollParts[l]=rolls+1;e->rollLeft[l]=rolls;e->rolling|=1u<<l;}
+    }
+    if(e->pending&&(p->snap!=2||!(e->step%2))){
+        for(int l=0;l<5;l++)if(e->pending&(1u<<l))trigger(e,p,l,e->queuedSlice[l],0);
+        e->pending=0;
+    }
+    if(!(mask&16)&&(p->vocalGrid[e->step/16]&(1u<<(e->step%16))))playLane(e,p,4);
+    e->breathQuarter=SR*30.0/p->bpm*(e->step%2?100-p->swing:p->swing)/(100.*BREATH_POINTS);
+    e->remaining+=e->breathQuarter*BREATH_POINTS;
+}
+static double rollBoundary(Engine *e,const Project *p){
+    double next=0,duration=e->breathQuarter*BREATH_POINTS;
+    static const float level[]={1,.82f,.70f,.60f};
+    for(int lane=0;lane<4;lane++)if(e->rolling&(1u<<lane)){
+        double threshold=duration*e->rollLeft[lane]/e->rollParts[lane];
+        if(e->remaining<=threshold){
+            int index=e->rollParts[lane]-e->rollLeft[lane];
+            if(!(layerMutes(e,p)&(1<<lane)))
+                triggerAt(e,p,lane,p->chop[lane][e->step],1,e->step,NULL,level[index]);
+            if(!--e->rollLeft[lane]){e->rolling&=~(1u<<lane);continue;}
+            threshold=duration*e->rollLeft[lane]/e->rollParts[lane];
+        }
+        if(threshold>next)next=threshold;
+    }
+    return next;
+}
+static float sat(float v){return v/(1.f+.38f*fabsf(v));}
+static float maximum(float a,float b){return a>b?a:b;}
+static int16_t pcm(float v){
+    v=sat(v);return (int16_t)(31000*(v>1?1:v< -1?-1:v));
+}
+static float interpolate(const Voice *v,int at,int channel,float frac){
+    int stride=v->sample.channels,last=v->sample.frames-1;
+    const int16_t *data=v->sample.pcm+channel;
+    float b=data[at*stride];
+    if(frac==0)return b;
+    float a=data[(at?at-1:0)*stride],c=data[(at<last?at+1:last)*stride];
+    float d=data[(at+2<last?at+2:last)*stride];
+    return b+.5f*frac*(c-a+frac*(2*a-5*b+4*c-d+frac*(3*(b-c)+d-a)));
+}
+enum {SPAN=128};
+static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[][2],float *word,float *echoInput,int selection,int n){
+    if(v->pos>=v->sample.frames||v->fade<=0)return;
+    int skip=v->wait<n?v->wait:n;v->wait-=skip;
+    int first=v->sample.wordStart,last=v->sample.wordEnd;
+    const WordMap *map=v->sample.words;
+    if(word&&p->vocalFile[0]&&v->mixLane==4&&!map&&p->clipEchoEnd){
+        first=v->sample.frames*p->clipEchoStart/1000;last=v->sample.frames*p->clipEchoEnd/1000;
+    }
+    if(word&&map&&selection<map->count){
+        first=map->span[selection].start;last=map->span[selection].end;
+    }
+    int start=v->pos;
+    float offset=v->frac;
+    float gain=v->gain/32768;
+    float gl=1,gr=1;
+    if(v->mixLane>=0){
+        int l=v->mixLane;
+        float level=p->level[l]*.01f,pan=p->pan[l]*.02f;
+        gl=level*(pan>1?2-pan:1);gr=level*(pan<1?pan:1);
+    }
+    if(v->mixL<0){v->mixL=gl;v->mixR=gr;}
+    float lastL=0,lastR=0;
+    for(int i=skip;i<n;i++){
+        int advance=(int)offset,at=start+advance;
+        if(at>=v->sample.frames)break;
+        if(v->gateFrames>0&&!--v->gateFrames)v->gateFrames=-1;
+        if(muted||v->gateFrames<0)v->fade=maximum(0,v->fade-.01f);
+        float frac=offset-advance;
+        float left=interpolate(v,at,0,frac)*gain*v->fade;
+        float right=v->sample.channels==1?left:interpolate(v,at,1,frac)*gain*v->fade;
+        if(v->acid){
+            // Resonant state-variable low-pass. Bounds keep the filter stable.
+            float cutoff=.034f+(.12f+.055f*p->squelch)*v->acidEnv;
+            float damping=.95f-.18f*p->squelch;
+            v->acidLow+=cutoff*v->acidBand;
+            v->acidBand+=cutoff*(left-v->acidLow-damping*v->acidBand);
+            v->acidEnv*=.99945f;
+            left=right=1.18f*v->acidLow/(1.f+.8f*fabsf(v->acidLow));
+        }
+        if(v->whisperLayers){
+            // The two planes are synchronized articulation and air, mixed to mono.
+            v->airMix+=(breath-v->airMix)*.004f;
+            float air=v->airMix*(1.066667f+2.133333f*v->airMix);
+            left+=air*right;right=left;
+        }
+        v->mixL+=(gl-v->mixL)*.008f;v->mixR+=(gr-v->mixR)*.008f;
+        left*=v->mixL;right*=v->mixR;
+        if(v->stepEcho)echoInput[i]+=.5f*(left+right);
+        if(word&&at>=first&&at<last){
+            int edge=at-first;
+            if(edge>last-at)edge=last-at;
+            float gate=edge<32?edge/32.f:1.f;
+            word[i]+=.5f*(left+right)*gate;
+        }
+        lastL=left;lastR=right;bus[i][0]+=left;bus[i][1]+=right;offset+=v->delta;
+        if(v->glideFrames>0){v->delta+=v->glideStep;if(!--v->glideFrames)v->delta=v->targetDelta;}
+    }
+    v->lastLeft=lastL;v->lastRight=lastR;
+    int whole=(int)offset;v->pos=start+whole;v->frac=offset-whole;
+}
+void render(Engine *e,Project *p,int16_t *out,int frames){
+    int delay=(int)(SR*45.f/p->bpm+.5f);
+    float space=1-fabsf(p->morph-50.f)/50.f;
+    float steel=maximum(0,(p->morph-50.f)/50.f);
+    float send=.33f*space+.004f*p->delay+(e->throwD?.74f:0);
+    float room=.48f*space+.003f*p->room+(e->throwR?.75f:0);
+    float depth=p->ducking==2?.55f:p->ducking==1?.28f:0;
+    int ducking=depth>0||e->duckDepth>.001f;
+    float release=1-p->bpm/(SR*60.f*.23f);
+    e->peak[0]*=.88f; e->peak[1]*=.88f;e->echo*=.93f;
+    while(frames){
+        if(e->playing&&e->remaining<=0)tick(e,p);
+        int n=frames<SPAN?frames:SPAN;
+        if(e->playing){
+            double boundary=0;
+            if(e->breathWrite==BREATH_WRITING||p->breathReplay){
+                boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
+                while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
+                    e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
+                }
+                if(e->breathSub==BREATH_POINTS-1)boundary=0;
+            }
+            if(e->rolling){
+                double roll=rollBoundary(e,p);if(roll>boundary)boundary=roll;
+            }
+            int until=(int)ceil(e->remaining-boundary);
+            if(n>until)n=until;
+            e->remaining-=n;
+        }
+        float duckBus[SPAN][2]={0},tonal[SPAN][2]={0},kit[SPAN][2]={0},word[SPAN]={0},echoInput[SPAN]={0};
+        float breath=effectiveBreath(e,p)*.01f;
+        int muted=layerMutes(e,p);
+        for(int j=0;j<24;j++){
+            Voice *v=&e->voice[j];
+            float (*bus)[2]=v->drum?kit:ducking&&(v->mixLane==2||v->mixLane==3)?duckBus:tonal;
+            int silent=(v->lane<5&&(muted&(1<<v->lane)))||(e->soloMask&&v->mixLane>=0&&!(e->soloMask&(1u<<v->mixLane)));
+            addVoice(v,p,silent,breath,bus,p->lastEcho&&v->sample.wordEnd>0?word:NULL,echoInput,p->echoWord,n);
+        }
+        if(e->stealLeft){
+            int count=e->stealLeft<n?e->stealLeft:n;
+            for(int i=0;i<count;i++){
+                int at=e->stealPos;
+                for(int ch=0;ch<2;ch++){
+                    tonal[i][ch]+=e->steal[0][at][ch];kit[i][ch]+=e->steal[1][at][ch];
+                    e->steal[0][at][ch]=e->steal[1][at][ch]=0;
+                }
+                e->stealPos=(at+1)&31;
+            }
+            e->stealLeft-=count;
+        }
+        int fc=(p->motionOn&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
+        float target=.025f+.83f*(fc*.01f)*(fc*.01f);
+        for(int i=0;i<n;i++){
+        e->cut+=(target-e->cut)*.009f;
+        float *mix=tonal[i],*drums=kit[i];
+        if(ducking){
+            e->duckDepth+=.008f*(depth-e->duckDepth);
+            e->duckLevel+=.014f*(e->duckTrigger-e->duckLevel);e->duckTrigger*=release;
+            float gain=1-e->duckDepth*e->duckLevel;
+            mix[0]+=duckBus[i][0]*gain;mix[1]+=duckBus[i][1]*gain;
+        }
+        for(int ch=0;ch<2;ch++){
+            float d=drums[ch];
+            if(steel>0){
+                float level=fabsf(d);e->drumLevel[ch]+=.012f*(level-e->drumLevel[ch]);
+                float attack=maximum(0,level-e->drumLevel[ch]);
+                float driven=d*(1+5*steel+2*attack);
+                d+=(driven/(1+fabsf(driven))-d)*steel*.8f;
+            }
+            mix[ch]+=d;
+        }
+        float dry=(mix[0]+mix[1])*.5f;
+        int tap=(e->dp+SR-delay)%SR;
+        for(int ch=0;ch<2;ch++)e->dark[ch]+=(e->delay[ch][tap]-e->dark[ch])*(.22f-.08f*space);
+        float feedback=p->lastEcho?p->feedback*.01f:.53f+.13f*space;
+        float input=p->lastEcho?word[i]*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send);
+        input+=echoInput[i]*(.85f+.25f*send);
+        e->delay[0][e->dp]=sat(input+feedback*e->dark[1]);
+        e->delay[1][e->dp]=sat(input*.12f+feedback*e->dark[0]);
+        float d=(e->dark[0]+e->dark[1])*.5f;
+        if(++e->dp==SR)e->dp=0;
+        float a=e->roomA[e->ra],b=e->roomB[e->rb],c=e->roomC[e->rc];
+        float excite=((p->lastEcho?0:dry*.7f)+d*.3f)*room;
+        e->roomA[e->ra]=excite+.67f*b;e->roomB[e->rb]=excite+.63f*c;e->roomC[e->rc]=excite-.61f*a;
+        if(++e->ra==1949)e->ra=0;
+        if(++e->rb==2659)e->rb=0;
+        if(++e->rc==3163)e->rc=0;
+        float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
+        e->echo=maximum(e->echo,fabsf(d));
+        for(int ch=0;ch<2;ch++){
+            e->low[ch]+=(mix[ch]+fx[ch]-e->low[ch])*e->cut;
+            out[2*i+ch]=pcm(e->low[ch]);e->peak[ch]=maximum(e->peak[ch],fabsf(out[2*i+ch]/32768.f));
+        }
+        }
+        out+=2*n;frames-=n;
+    }
+}
+

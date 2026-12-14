@@ -1,0 +1,7 @@
+#pragma once
+#include "audio.h"
+enum {SONG_SLOTS=32,SONG_PAGE_SIZE=8,QUICK_STARTS=4};
+extern const char *const quickNames[QUICK_STARTS];
+extern const char *const quickDescriptions[QUICK_STARTS];
+void quickStart(Project *p,int style);
+void arrangeFamily(Project *p);

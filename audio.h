@@ -1,0 +1,106 @@
+#pragma once
+#include <stdint.h>
+#include <stdio.h>
+#define SR 32728
+#define STEPS 64
+#define BREATH_POINTS 4
+enum {BREATH_IDLE,BREATH_ARMED,BREATH_WRITING};
+#define PATHLEN 128
+#define TAIL (SR*2)
+typedef struct {
+    uint16_t grid[4][4],accent[4][4],vocalGrid[4];
+    uint8_t chop[4][STEPS],bass[STEPS],bars,chord;
+} Pattern;
+typedef struct {uint8_t pattern,bars,harmony,mutes;} Section;
+typedef struct {uint8_t velocity,repeats;} StepShape;
+typedef struct {
+    uint32_t seed;
+    uint16_t pinned[4][4];
+    uint8_t feel,scope,follow;
+} Composer;
+typedef struct {
+    uint16_t grid[4][4];
+    uint8_t bpm,bars,swing,kit,key,chord,mute,lock,filter,delay,room;
+    uint8_t motionOn,motion[STEPS],root[4];
+    char file[4][PATHLEN];
+    char phrase[81];uint8_t whisper;uint16_t vocalGrid[4];
+    uint8_t chop[4][64],snap,feel,siren,morph,ninth,speaker,breath;
+    uint8_t breathReplay,breathCurve[STEPS*BREATH_POINTS];
+    uint8_t lastEcho;
+    uint16_t echoWord;uint8_t feedback;
+    uint16_t accent[4][4];uint8_t bass[STEPS],activePattern,patternMask;
+    Pattern patterns[4];char songName[20];uint32_t revision;
+    Section sections[16];uint8_t sectionCount,level[5],pan[5];
+    _Alignas(4) uint8_t source[4];uint8_t useFactory,percHit[4][STEPS],bassStyle[4][STEPS],squelch,palette,character;
+    Composer composer[4];
+    uint8_t rule[4][4][STEPS],familyMade;
+    _Alignas(4) char vocalFile[PATHLEN];
+    _Alignas(4) StepShape shape[4][4][STEPS];
+    uint16_t clipEchoStart,clipEchoEnd;
+    _Alignas(4) uint8_t ducking;
+} Project;
+#define LAST_WORD UINT16_MAX
+typedef struct {int start,end;char label[81];} WordSpan;
+typedef struct {int count;WordSpan span[];} WordMap;
+typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;const WordMap *words;} Sample;
+extern const Sample factory[6][4];
+typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho;float lastLeft,lastRight;} Voice;
+enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
+typedef struct {
+    Section current,next,form[16];int mode,origin,count,bars;
+} Stage;
+typedef struct {uint8_t lane,degree,drum,slice,accent;} PadNote;
+typedef struct {
+    uint8_t skipPad[5],skipPattern[5],rollParts[4],rollLeft[4];
+    unsigned rolling,soloMask;float duckTrigger,duckLevel,duckDepth;
+    Stage stage;
+    Voice voice[24];int alloc,stealPos,stealLeft;float steal[2][32][2];
+    float delay[2][SR],roomA[1949],roomB[2659],roomC[3163];
+    int dp,ra,rb,rc; float dark[2],drumLevel[2],low[2],cut,peak[2],echo;
+    int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
+    double remaining,breathQuarter;
+    int breathWrite,breathSub;
+    unsigned noise;
+    Sample own[5];unsigned pending;uint8_t queuedSlice[5];
+} Engine;
+void arrangeDefaults(Project *p);
+void enterStage(Engine *e,Project *p);
+void leaveStage(Engine *e,Project *p);
+void armStage(Engine *e);
+int keepStage(Engine *e,Project *p);
+void startTrack(Engine *e,Project *p);
+void stopTrack(Engine *e,Project *p);
+int trackBars(const Project *p);
+typedef int (*RenderProgress)(void *context,int done,int total);
+int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
+int exportTrack(const char *dir,Project p,const Sample own[5],char *name);
+void starter(Project *p);
+void switchPattern(Project *p,int target);
+void launchPattern(Engine *e,Project *p,int target);
+void varySection(Engine *e,Project *p,int kind,unsigned seed);
+void shapePattern(Project *p,int fill);
+void compose(Project *p,int answer);
+void pinEdit(Project *p,int bar,int lane,int step);
+void makeFamily(Project *p);
+void variation(Project *p,unsigned seed);
+int loopFrames(const Project *p);
+void resetEngine(Engine *e);
+int makeSpeech(const char *phrase,int speaker,int mode,Sample *s);
+int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth);
+void padHit(Engine *e,const Project *p,int lane,int slice);
+void fireSiren(Engine *e,int mode);
+void playLane(Engine *e,const Project *p,int lane);
+void preview(Engine *e,Sample s);
+int effectiveBreath(const Engine *e,const Project *p);
+void render(Engine *e,Project *p,int16_t *out,int frames);
+int patternPasses(const Project *p);
+int exportPattern(const char *dir,Project p,const Sample own[5],int cycle,char *name,RenderProgress progress,void *context);
+int exportLoop(const char *dir,Project p,const Sample own[5],char *name);
+void songSlug(char out[20],const char *title);
+int writeMicClip(const char *dir,const int16_t *pcm,int frames,char name[48]);
+int writeSongTake(const char *dir,const char *title,int bpm,const int16_t *pcm,int frames,char *name);
+int writeTake(const char *dir,int bpm,const int16_t *pcm,int frames,char *name);
+int loadWav(const char *path,Sample *s);
+int saveProject(const char *dir,const Project *p);
+int readProject(const char *dir,Project *p);
+

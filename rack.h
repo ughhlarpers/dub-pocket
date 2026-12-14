@@ -1,0 +1,27 @@
+#pragma once
+#include "audio.h"
+#include "micclip.h"
+#include "clipview.h"
+#include "album.h"
+enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH};
+static inline int hasBarButtons(int page){
+    return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
+}
+typedef struct {
+    const WordMap *words;int wordPage,brush,bassBrush;uint8_t flash[5],pitch[64];
+    char songs[SONG_PAGE_SIZE][20];int shelf;
+    unsigned soloMask;int mixPct,mixPeak,queueEmpty,bufferMs,bufferPeak,maxVoices;
+    char packNames[4][20];int packCount,packSelected,packPage;
+    ClipView clipView;int clipEdge;
+    int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight;
+    Stage stage;AlbumPlan album;char albumNames[8][20];
+    int albumSlot,albumPage,albumSelected,albumSeconds,albumJob,jobTrack,jobPercent,jobTracks;int selected,trackIndex,sectionBar;int song,gridMode,degree,queued,ruleLane,ruleStep,pass;
+    Project p; int breathWrite,airValue,slice,stamp;int page,bar,step,playing,recording,seconds,writing,lane,undo,motionWrite;
+    float peak[2],echo[64];
+    char file[PATHLEN],status[52];
+    int takeState,micLane,micRecording,micFrames,micFirst,micLast,micEdge,micLevel;uint8_t micPeaks[MIC_BINS];
+} Panel;
+void drawTop(uint8_t *fb,const Panel *v);
+void drawBottom(uint8_t *fb,const Panel *v);
+extern const char *kits[6],*chords[3],*notes[12],*lanes[4];
+
