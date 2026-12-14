@@ -87,6 +87,7 @@ static void checkpoint(void){
     history[histories++]=project;changed();
 }
 static void audioWake(void *arg){(void)arg;LightEvent_Signal(&refill);}
+static void mixCueBlock(int16_t *out,int count);
 static void stream(void *arg){
     (void)arg;int slot=0,primed=0,wasEmpty=0;
     for(;;){
@@ -103,7 +104,7 @@ static void stream(void *arg){
         }else primed++;
         int16_t *out=buffers+slot*2*BLOCK;u64 mixStart=svcGetSystemTick();
         checkRecorderRoom(&tape,&synth,&project,BLOCK);
-        render(&synth,&project,out,BLOCK);
+        mixCueBlock(out,BLOCK);
         feedRecorder(&tape,out,BLOCK);
         u64 ticks=svcGetSystemTick()-mixStart;
         mixPct=(int)(100*ticks/(SYSCLOCK_ARM11*(u64)BLOCK/SR));if(mixPct>mixPeak)mixPeak=mixPct;
@@ -168,7 +169,12 @@ static void record(void){
         LightLock_Lock(&lock);stopRecorder(&tape,&synth,&project);LightLock_Unlock(&lock);
         tell("Saving take and two-second tail");return;
     }
-    if(beginRecorder(&tape,EXPORTS,project.songName,project.bpm))tell("Recording / Select or Save take to finish");
+    char title[sizeof project.songName];
+    LightLock_Lock(&lock);
+    memcpy(title,project.songName,sizeof title);
+    int bpm=project.bpm;
+    LightLock_Unlock(&lock);
+    if(beginRecorder(&tape,EXPORTS,title,bpm))tell("Recording / Select or Save take to finish");
     else tell("Recording unavailable / check SD space");
 }
 static void recoverTake(void){
@@ -210,6 +216,8 @@ static int loadFile(const char *name,Sample *s){
     if(!*name)return 1;
     char path[320];snprintf(path,sizeof(path),"%s/%s",SAMPLES_DIR,name);return loadWav(path,s);
 }
+static void transport(void);
+#include "cue.inc"
 static void restore(Project target){
     Sample replacements[4]={0},vocal={0};int bad=0;
     int newPhrase=strcmp(target.vocalFile,project.vocalFile)||strcmp(target.phrase,project.phrase)||target.whisper!=project.whisper||target.speaker!=project.speaker||!synth.own[4].pcm;
@@ -591,6 +599,16 @@ static void padAction(int x,int y){
 #include "studio_control.inc"
 
 static void touch(int x,int y){
+    if(page==CUE_PAGE){cueTouch(x,y);return;}
+    if(page==DJ_PAGE&&y>=212&&x>=160&&x<240){
+        if(writer||voiceWorker||takePending){tell("Finish the audio job before cueing");return;}
+        LightLock_Lock(&lock);
+        int busy=synth.trackIndex||synth.queuedPattern||synth.writeMotion||synth.breathWrite;
+        LightLock_Unlock(&lock);
+        if(busy){tell("Finish arrangement or motion before cueing");return;}
+        if(!save())return;
+        shelf=songSlot/8;page=CUE_PAGE;tell("Tap a saved song to preload it");return;
+    }
     if(page==STUDIO_PAGE&&y>=183&&y<210&&x>=210){page=QUICK_START;return;}
     if(page==STAGE_PAGE){
         if(y>=212&&x>=200){record();return;}
@@ -1019,7 +1037,7 @@ int main(void){
         hidScanInput();u32 down=hidKeysDown(),held=hidKeysHeld();
         if(down&KEY_START)break;
         reap(0);finishVoice(0);
-        finishRecorder(0);
+        finishRecorder(0);finishCue(0);
         if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);morphDrag=page==FX&&t.py>=25&&t.py<60;breathDrag=page==VOICE&&!project.vocalFile[0]&&project.whisper==1&&t.py>=105&&t.py<137;feedbackDrag=page==WORD_ECHO&&t.py>=148&&t.py<189;
             if(page==MIXER&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
             else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
@@ -1102,11 +1120,12 @@ int main(void){
             if(project.breath!=value){project.breath=value;changed();}
             LightLock_Unlock(&lock);
         }else breathDrag=0;
+        if(page==CUE_PAGE)down&=~(KEY_X|KEY_Y|KEY_ZL|KEY_ZR|KEY_CSTICK_DOWN);
         if((down&KEY_Y)&&page!=STAGE_PAGE){padWrite=0;if(page==ALBUM_PAGE||page==ALBUM_PICK)undoAlbum();else undo();}
         if(down&KEY_SELECT)record();
         circlePosition cp;hidCircleRead(&cp);
         LightLock_Lock(&lock);
-        if(down&KEY_A)transport();
+        if((down&KEY_A)&&!cue.armed)transport();
         if(down&KEY_X){if(page==STAGE_PAGE){if(synth.stage.mode!=STAGE_READY)armStage(&synth);}
             else if(page==PADS)padAccent=!padAccent;else vary();}
         int repeatReady=(page==XY_PAGE||page==DJ_PAGE)&&synth.playing;
@@ -1139,7 +1158,7 @@ int main(void){
         if(down&KEY_CSTICK_UP)fireSiren(&synth,project.siren);
         if(page==STAGE_PAGE&&(down&(KEY_ZL|KEY_ZR)))synth.stage.next.harmony=(synth.stage.next.harmony+(down&KEY_ZL?3:1))%4;
         else if(down&(KEY_ZL|KEY_ZR)){checkpoint();project.chordCycleOn=0;project.chord=(project.chord+(down&KEY_ZL?2:1))%3;playLane(&synth,&project,3);}
-        if(abs(cp.dy)>22||(page==GRID&&abs(cp.dx)>22)){
+        if(page!=CUE_PAGE&&(abs(cp.dy)>22||(page==GRID&&abs(cp.dx)>22))){
             if(!padActive){checkpoint();padActive=1;}
             if(abs(cp.dy)>22)setTone(0,limit(effectiveTone(0)+(cp.dy>0?1:-1)*(abs(cp.dy)>95?3:1),0,100));
             if(page==GRID&&abs(cp.dx)>22)setTone(1,limit(effectiveTone(1)+(cp.dx>0?1:-1)*(abs(cp.dx)>95?3:1),0,100));
@@ -1161,7 +1180,9 @@ int main(void){
         panel.xyMorph=readXY?project.padMorph[synth.step]:project.morph;panel.xyRoom=readXY?project.padRoom[synth.step]:project.room;
         panel.padLane=padLane;panel.padIndex=padIndex;panel.padLight=padLight;if(padLight)padLight--;
         panel.soloMask=synth.soloMask;panel.stage=synth.stage;panel.queued=synth.queuedPattern;panel.song=songSlot;panel.ruleLane=ruleLane;panel.ruleStep=ruleStep;panel.pass=synth.pass;panel.gridMode=gridMode;panel.degree=bassDegree;
-        panel.shelf=page==ALBUM_PICK?pickShelf:page==LIBRARY?shelf:songSlot/8;memcpy(panel.songs,&songNames[8*panel.shelf],sizeof(panel.songs));panel.words=synth.own[4].words;
+        panel.cueSlot=cue.selected;panel.cueReady=cue.ready;panel.cueBpm=cue.ready?cue.next.bpm:0;
+        panel.cueArmed=cue.armed;panel.cueEcho=cue.echo;
+        panel.shelf=page==ALBUM_PICK?pickShelf:(page==LIBRARY||page==CUE_PAGE)?shelf:songSlot/8;memcpy(panel.songs,&songNames[8*panel.shelf],sizeof(panel.songs));panel.words=synth.own[4].words;
         if(panel.words&&panel.words->count)wordPage=limit(wordPage,0,(panel.words->count-1)/6);
         panel.selected=limit(selected,0,project.sectionCount-1);panel.trackIndex=synth.trackIndex;panel.sectionBar=synth.sectionBar;static unsigned lastHit[5];
         for(int l=0;l<5;l++){
@@ -1228,7 +1249,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(dirty&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(dirty&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     closeMicrophone(&micClip);
@@ -1238,6 +1259,7 @@ int main(void){
     finishRecorder(1);
     if(atomic_load(&tape.state)==TAKE_RETRY&&retryRecorder(&tape))finishRecorder(1);
     freeRecorder(&tape);
+    finishCue(1);freeCueSamples(cue.incoming);
     finishVoice(1);save();
 cleanup:
     ndspSetCallback(NULL,NULL);ndspChnWaveBufClear(0);ndspExit();linearFree(buffers);gfxExit();return 0;

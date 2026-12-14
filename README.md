@@ -10,6 +10,10 @@ An offline groovebox for **New Nintendo 3DS and New Nintendo 3DS XL**. Tap a ste
 
 [See the stages in motion](docs/stage-movement.gif) · [Listen to Orchid Room](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Orchid-Room.wav) · [Compare the studio sound palettes](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Studio-palette-comparison.wav) · [Watch Pocket Garage live](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Pocket-Garage-live.mp4)
 
+## Play a continuous set
+
+Open **FX → DJ deck → Cue song** during a loop. Choose another saved song, then launch it on the next bar. Keep the current delay ringing or throw the last beat into it. SELECT captures both sides of the transition in a single stereo WAV.
+
 ## Make it yours
 
 - **Kit → Look** is a playable two-screen gallery. Pick Rain Chimes, Night Orchid, Tide Pool or Tape Works, then tap the five instrument pads to play individual parts and set their mechanisms in motion. You can try them while the transport is stopped. [Watch the pixel stages move](docs/stage-movement.gif)

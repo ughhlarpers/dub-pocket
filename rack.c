@@ -235,6 +235,26 @@ void drawBottom(uint8_t *fb,const Panel *v){
             const char *action=st->mode==STAGE_ARMED?"Cancel arm":st->mode==STAGE_WRITE?"Finish on next bar":st->mode==STAGE_FINISH?"Ending this bar":"Write arrangement";
             button(s,0,178,320,32,action,st->mode==STAGE_WRITE||st->mode==STAGE_FINISH);
         }
+    }else if(v->page==CUE_PAGE){
+        button(s,0,23,85,27,"< DJ FX",0);
+        snprintf(b,sizeof b,"Shelf %d / 4",v->shelf+1);type(s,96,33,b,TXT,1);
+        button(s,180,23,70,27,"<",0);button(s,250,23,70,27,">",0);
+        for(int i=0;i<8;i++){
+            int slot=8*v->shelf+i;
+            const char *mark=slot==v->song?"ON":slot==v->cueSlot?">>":"  ";
+            snprintf(b,sizeof b,"%s %.19s",mark,v->songs[i][0]?v->songs[i]:"-");
+            button(s,i%2*160,52+i/2*27,160,27,b,slot==v->cueSlot);
+        }
+        if(v->cueArmed)button(s,0,169,320,41,"Next bar / Cancel launch",1);
+        else{
+            button(s,0,169,120,41,v->cueEcho?"Echo throw":"Straight cut",v->cueEcho);
+            if(v->cueReady)snprintf(b,sizeof b,"Launch / %d > %d BPM",v->p.bpm,v->cueBpm);
+            else strcpy(b,v->cueSlot>=0?"Loading...":"Pick a saved song");
+            button(s,120,169,200,41,b,v->cueReady);
+        }
+        button(s,0,212,80,28,v->playing?"Stop":"Play",v->playing);
+        button(s,80,212,240,28,v->recording?"Save take":"Record take",v->recording);
+        return;
     }else if(v->page==LIBRARY){
         button(s,0,23,85,27,"< Songs",0);snprintf(b,sizeof b,"Shelf %d / 4",v->shelf+1);type(s,96,33,b,TXT,1);
         button(s,180,23,70,27,"<",0);button(s,250,23,70,27,">",0);
@@ -524,6 +544,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     button(s,0,212,80,28,transport,v->playing);
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
+    if(v->page==DJ_PAGE)left="Cue song";
     if(v->page==KIT)left="Sound edit";
     if(v->page==PATTERN)left="Chord path";
     if(hasBarButtons(v->page)){left="< Bar";right="Bar >";}

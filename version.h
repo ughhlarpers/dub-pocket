@@ -1,2 +1,2 @@
 #pragma once
-#define DUB_POCKET_VERSION "0.8.2"
+#define DUB_POCKET_VERSION "0.9.0"

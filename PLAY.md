@@ -1,4 +1,4 @@
-# Dub Pocket 0.8.2 · New Nintendo 3DS / XL
+# Dub Pocket 0.9.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -13,6 +13,14 @@
 On **Grid**, the two dials beside the step tools are **CUT** (filter cutoff) and **RES** (resonance). Touch a dial and drag up or right to raise it, down or left to lower it. You can cross the grid while dragging. The Circle Pad does both at once: up/down for cutoff and right/left for resonance. Raising resonance emphasizes the cutoff frequency on the bass and chords while the drum hits stay present.
 
 Tap **Write** on the grid, play a sweep, then tap **Write** again to loop both gestures. The saved movement follows the sequence through playback and export. Moving the cutoff manually takes control back from the recorded sweep. You can re-enable it in **FX → Replay motion**. **Home**, **Lift** and **Tension** on Grid switch a cycling song to a held chord. Re-enable its stored progression in **Pattern → Chord path**.
+
+## Switch songs during a take
+
+Start a pattern, then open **FX → DJ deck → Cue song**. The current song is saved on entry. Choose a second saved song from any shelf. Its samples and vocal load in the background. The launch button shows both tempos when the cue is ready. Missing files leave the playing song in place.
+
+Press **SELECT** to record the set. Choose **Echo throw** to feed the last part of the outgoing beat into the current delay, or **Straight cut** to skip that extra send. Tap **Launch**. The new loop starts on the next bar at its own saved tempo. Existing effect tails continue. Tap **Cancel launch** before the boundary to keep the cue ready. For a full beat of echo, launch at least one beat ahead. The new loop starts on its saved pattern. Finish Arrange playback before entering Cue song.
+
+Press SELECT again to finish a single stereo take. The WAV name uses the first song and its starting tempo. A live transition changes the tempo inside that file. The editable songs keep their own tempos.
 
 ## Perform a DJ transition
 
