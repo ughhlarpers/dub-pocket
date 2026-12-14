@@ -1,4 +1,4 @@
-# Dub Pocket 0.8.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.8.1 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,20 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the three supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Shape the groove while playing
+
+On **Grid**, the two dials beside the step tools are **CUT** (filter cutoff) and **RES** (resonance). Touch a dial and drag up or right to raise it, down or left to lower it. You can cross the grid while dragging. The Circle Pad does both at once: up/down for cutoff and right/left for resonance. Raising resonance emphasizes the cutoff frequency on the bass and chords while the drum hits stay present.
+
+Tap **Write** on the grid, play a sweep, then tap **Write** again to loop both gestures. The saved movement follows the sequence through playback and export. Moving the cutoff manually takes control back from the recorded sweep. You can re-enable it in **FX → Replay motion**. **Home**, **Lift** and **Tension** on Grid switch a cycling song to a held chord. Re-enable its stored progression in **Pattern → Chord path**.
+
+## Perform a DJ transition
+
+Open **FX → DJ deck**. Select **Clean**, **Tape** or **Space** and a time in beats. Clean keeps the repeats distinct, Tape darkens them and Space uses multiple stereo taps. The **Feedback** strip sets how long repeats last in Clean, Tape and Space. Feedback stays bounded internally at 80%. **Classic** recalls the original morph-dependent delay, or the selected-word feedback when word echo is active.
+
+Hold **L** or **Hold echo** to send the mix into the return. Release it to let the repeats decay. For an echo-out, let a beat play on the deck, then hold **R** or **Echo out**. It catches the preceding quarter note and takes the dry mix out while the echo rings. Release to bring the song back at its current position.
+
+Select **Roll** or **Reverse**. Hold one of the four subdivision pads or use the D-pad. Roll repeats for as long as you hold it. Reverse plays that slice backward once. Early release returns to the current beat. **SELECT** records the performance, including the slip and echo-out gestures, into a stereo take. Ordinary exports include the saved echo settings and programmed throws.
 
 ## Make something beyond the starter groove
 
@@ -160,7 +174,6 @@ Edits autosave after a short idle period. Use **Save project** for an explicit s
 ## First hardware check
 
 With headphones on and a groove playing, press SELECT, record a short phrase in **Record → Mic sampler**, tap **Save + use** with Voice selected, press B and hold L, then press SELECT again. Listen for the phrase and its tail in the new Take WAV. This checks real microphone sound, pad response and SD recording in one short pass.
-
 
 ## Recorder and editor roadmap
 

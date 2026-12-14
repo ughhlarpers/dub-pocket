@@ -3,7 +3,7 @@
 #include "micclip.h"
 #include "clipview.h"
 #include "album.h"
-enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE};
+enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE};
 static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
@@ -13,6 +13,7 @@ typedef struct {
     unsigned soloMask;int mixPct,mixPeak,queueEmpty,bufferMs,bufferPeak,maxVoices;
     char packNames[4][20];int packCount,packSelected,packPage;
     ClipView clipView;int clipEdge;
+    int filterNow,resNow,soundingDegree,djThrow,djOut;
     int freshMode,repeatDivision,chordSlot,chordBar,studioLane,xyWrite,xyMorph,xyRoom;
     int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight;
     Stage stage;AlbumPlan album;char albumNames[8][20];

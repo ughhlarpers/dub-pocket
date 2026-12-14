@@ -150,6 +150,34 @@ static void checkLegacy11(void){
     assert(!saveProject(".",&q));remove("session1.dp");
     puts("PASS prior mic projects migrate, unreadable slots protected against write");
 }
+static void checkStudioProjects(void){
+    Project initial,first,second,reopened;
+    quickStart(&initial,5);
+    first=initial;second=initial;
+    freshPressing(&first,1951);freshPressing(&second,1951);
+    assert(!memcmp(&first,&second,sizeof(first)));
+    freshPressing(&second,1946);
+    assert(memcmp(first.shape,second.shape,sizeof(first.shape)));
+    assert(!memcmp(first.sections,initial.sections,sizeof(first.sections)));
+    for(int pat=0;pat<4;pat++){
+        switchPattern(&first,pat);switchPattern(&initial,pat);
+        for(int bar=0;bar<first.bars;bar++)assert(first.grid[bar][0]==initial.grid[bar][0]);
+    }
+    /* DP14 ended just before the aligned resonance extension. */
+    size_t old=offsetof(Project,resonance);
+    uint32_t checksum=2166136261u,seq=11;
+    for(size_t i=0;i<old;i++)checksum=(checksum^((const uint8_t*)&first)[i])*16777619u;
+    FILE *file=fopen("session0.dp","wb");assert(file);
+    assert(fwrite("DP14",1,4,file)==4&&fwrite(&seq,4,1,file)==1&&fwrite(&checksum,4,1,file)==1);
+    assert(fwrite(&first,1,old,file)==old);fclose(file);
+    assert(readProject(".",&reopened)&&!memcmp(&reopened,&first,old));
+    assert(!reopened.resonance&&!reopened.resMotionOn&&!reopened.djEchoMode&&!reopened.djSlip);
+    reopened.resonance=83;reopened.resMotionOn=1;reopened.motionRes[7]=45;
+    reopened.djEchoMode=3;reopened.djBeat=2;reopened.djSlip=1;
+    assert(saveProject(".",&reopened)&&readProject(".",&second)&&!memcmp(&reopened,&second,sizeof(second)));
+    remove("session0.dp");remove("session1.dp");
+    puts("PASS repeatable fresh mixes preserve kicks and form; DP14 migration and DJ deck settings round trip");
+}
 static void checkCaptureStorage(void){
     TakeFile t;char saved[48];
     for(int i=0;i<2048;i++)block[i]=(int16_t)(i*11);
@@ -215,7 +243,8 @@ static void checkAlbums(void){
 }
 #include "studio_checks.h"
 int main(int argc,char **argv){
-    checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();
+    checkStudioProjects();
+    checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();checkResonance();checkReverseSlip();checkDJEcho();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();
     checkFamilyForm();
     checkPacks();checkDuckAndSolo();checkPadWriting();checkRepeats();checkClipEcho();checkLegacy11();

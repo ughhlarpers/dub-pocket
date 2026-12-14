@@ -55,3 +55,30 @@ static void harmonyBottom(Screen s,const Panel *v){
     const char *presets[]={"Float","Climb","Return"};
     for(int i=0;i<3;i++){int x=(i*320+2)/3;button(s,x,178,((i+1)*320+2)/3-x,31,presets[i],0);}
 }
+static void gridDial(Screen s,int x,const char *name,int value,int tint){
+    static const int8_t marks[11][2]={{-4,4},{-5,2},{-5,-1},{-4,-3},{-2,-5},{0,-5},{2,-5},{4,-3},{5,-1},{5,2},{4,4}};
+    rect(s,x+1,24,39,23,WELL);ellipsePx(s,x+11,35,8,8,MID);ellipsePx(s,x+11,34,6,6,BG);
+    int index=(value+5)/10;linePx(s,x+11,34,x+11+marks[index][0],34+marks[index][1],tint);
+    type(s,x+21,26,name,DIM,1);char label[5];snprintf(label,sizeof label,"%d",value);type(s,x+21,37,label,TXT,1);
+}
+static void djBottom(Screen s,const Panel *v){
+    const Project *p=&v->p;
+    button(s,0,23,65,27,"< FX",0);button(s,65,23,77,27,"Roll",!p->djSlip);
+    button(s,142,23,78,27,"Reverse",p->djSlip);button(s,220,23,100,27,"XY pad >",0);
+    const char *modes[]={"Classic","Clean","Tape","Space"};
+    const char *beats[]={"3/4 beat","1 beat","1/2 beat","1/3 beat"};
+    const char *rolls[]={"1/4","1/8","1/16","1/8T"};
+    for(int i=0;i<4;i++){
+        button(s,i*80,53,80,30,modes[i],p->djEchoMode==i);
+        button(s,i*80,88,80,27,beats[i],p->djBeat==i);
+    }
+    char label[26];snprintf(label,sizeof label,"FEEDBACK %d",p->feedback);
+    rect(s,2,119,316,27,WELL);type(s,6,129,label,TXT,1);
+    rect(s,86,131,223,3,MID);rect(s,86,131,1+222*p->feedback/85,3,MINT);
+    rect(s,85+222*p->feedback/85,125,3,15,AMB);
+    button(s,0,150,160,30,"Hold echo / L",v->djThrow);button(s,160,150,160,30,"Echo out / R",v->djOut);
+    for(int i=0;i<4;i++){
+        snprintf(label,sizeof label,"%s %s",p->djSlip?"Rev":"Roll",rolls[i]);
+        button(s,i*80,182,80,28,label,v->repeatDivision==i+1);
+    }
+}

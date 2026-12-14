@@ -96,8 +96,9 @@ static int slot(const char *dir,int i,Save *s){
     int v11=!memcmp(s->magic,"DP11",4);
     int v12=!memcmp(s->magic,"DP12",4);
     int v13=!memcmp(s->magic,"DP13",4);
-    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):sizeof(Project);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&memcmp(s->magic,"DP14",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    int v14=!memcmp(s->magic,"DP14",4);
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):sizeof(Project);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&memcmp(s->magic,"DP15",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
     if(legacy||v2||v3||v4||v5){
         memset((char*)&s->p+offsetof(Project,accent),0,sizeof(Project)-offsetof(Project,accent));
@@ -115,6 +116,9 @@ static int slot(const char *dir,int i,Save *s){
         if(s->p.source[j]>=(j==2?11:6))return 0;
         for(int i=0;i<STEPS;i++)if(s->p.percHit[j][i]>6||s->p.bassStyle[j][i]>2)return 0;
     }
+    if(s->p.djEchoMode>3||s->p.djBeat>3||s->p.djSlip>1)return 0;
+    if(s->p.resonance>100||s->p.resMotionOn>1)return 0;
+    for(int i=0;i<STEPS;i++)if(s->p.motionRes[i]>100)return 0;
     if(s->p.chordCycleOn>1||s->p.padMotionStored>1)return 0;
     for(int b=0;b<4;b++)if(s->p.chordPath[b]>6)return 0;
     if(s->p.padMotionOn>1)return 0;
@@ -177,7 +181,7 @@ int saveProject(const char *dir,const Project *p){
             if(stat(previous,&st)==0||errno!=ENOENT)return 0;
         }
     }
-    s.seq++;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP14",4);
+    s.seq++;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP15",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
     int ok=fwrite(&s,sizeof(s),1,f)==1;return fclose(f)==0&&ok;

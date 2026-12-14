@@ -66,3 +66,53 @@ static void harmonyAction(int x,int y){
         project.chordCycleOn=1;auditionDegree(&synth,&project,project.chordPath[chordSlot]);
     }
 }
+static int effectiveTone(int resonance){
+    const int step=synth.step;
+    if(project.motionOn&&!synth.writeMotion&&step>=0&&step<STEPS){
+        if(!resonance)return project.motion[step];
+        if(project.resMotionOn)return project.motionRes[step];
+    }
+    return resonance?project.resonance:project.filter;
+}
+static void setTone(int resonance,int value){
+    if(!synth.writeMotion){
+        if(resonance)project.resMotionOn=0;
+        else if(project.motionOn){
+            project.resonance=effectiveTone(1);project.motionOn=0;
+        }
+    }
+    if(resonance)project.resonance=value;else project.filter=value;
+    if(synth.writeMotion&&synth.step>=0&&synth.step<STEPS){
+        project.motion[synth.step]=project.filter;project.motionRes[synth.step]=project.resonance;
+    }
+    changed();
+}
+static void toggleToneWrite(void){
+    if(!synth.writeMotion&&!synth.playing){tell("Press Play before writing tone");return;}
+    checkpoint();
+    if(!synth.writeMotion){
+        int cutoff=effectiveTone(0),res=effectiveTone(1);
+        if(!project.motionOn)memset(project.motion,cutoff,STEPS);
+        if(!project.resMotionOn)memset(project.motionRes,res,STEPS);
+        project.filter=cutoff;project.resonance=res;
+    }
+    synth.writeMotion=!synth.writeMotion;project.motionOn=1;project.resMotionOn=1;
+    tell(synth.writeMotion?"Writing cutoff + resonance":"Replaying cutoff + resonance");
+}
+static void djAction(int x,int y){
+    if(y>=23&&y<50){
+        if(x<65){page=FX;return;}
+        if(x>=220){page=XY_PAGE;return;}
+        checkpoint();project.djSlip=x>=142;
+    }else if(y>=53&&y<83){
+        checkpoint();project.djEchoMode=limit(x/80,0,3);
+    }else if(y>=88&&y<115){
+        checkpoint();project.djBeat=limit(x/80,0,3);
+    }else if(y>=119&&y<146&&x>=82){
+        checkpoint();deckFeedback=1;project.feedback=limit((x-86)*85/222,0,85);
+    }else if(y>=150&&y<180){
+        deckHold=x<160?1:6;
+    }else if(y>=182&&y<210){
+        deckHold=2+limit(x/80,0,3);
+    }
+}

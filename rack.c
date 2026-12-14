@@ -54,6 +54,7 @@ static void button(Screen s,int x,int y,int w,int h,const char *t,int active){
 }
 #include "theatre.inc"
 
+static void degreeLabel(char text[9],int key,int degree);
 void drawTop(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette%4];Screen s={fb,400};char text[64];
     int bar=v->step<0?0:v->step/16;
@@ -62,7 +63,9 @@ void drawTop(uint8_t *fb,const Panel *v){
     if(v->soloMask)mask=31&~v->soloMask;
     rect(s,0,0,400,32,BG);rect(s,0,153,400,87,BG);
     rect(s,0,0,4,32,MINT);type(s,10,4,v->p.songName,TXT,2);
-    snprintf(text,sizeof text,"%s MIN / %s   %c / BAR %d OF %d",notes[v->p.key],chords[harmony?harmony-1:v->p.chord],65+v->p.activePattern,bar+1,v->p.bars);
+    char cycleChord[9];degreeLabel(cycleChord,v->p.key,v->soundingDegree);
+    const char *sounding=v->p.chordCycleOn&&!harmony?cycleChord:chords[harmony?harmony-1:v->p.chord];
+    snprintf(text,sizeof text,"%s MIN / %s   %c / BAR %d OF %d",notes[v->p.key],sounding,65+v->p.activePattern,bar+1,v->p.bars);
     type(s,10,22,text,DIM,1);
     snprintf(text,sizeof text,"%d BPM",v->p.bpm);type(s,269,7,text,AMB,1);
     rect(s,329,4,64,14,v->recording?RED:WELL);type(s,337,8,v->recording?"REC":v->playing?"PLAY":"STOP",v->recording?BG:MINT,1);
@@ -118,12 +121,15 @@ void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
-    if(v->page==HARMONY_PAGE){harmonyBottom(s,v);
+    if(v->page==DJ_PAGE){djBottom(s,v);
+    }else if(v->page==HARMONY_PAGE){harmonyBottom(s,v);
     }else if(v->page==STUDIO_PAGE||v->page==XY_PAGE){studioBottom(s,v);
     }else if(v->page==GRID){
-        const char *modes[]={"Hits","Notes","Accents","Rules"};
-        for(int i=0;i<4;i++)button(s,i*55,23,55,25,modes[i],i==v->gridMode);
-        snprintf(b,sizeof b,"Song %d / %c >",v->song+1,65+v->p.activePattern);button(s,222,23,98,25,b,0);
+        const char *modes[]={"Hits","Notes","Acc","Rules"};
+        for(int i=0;i<4;i++)button(s,i*36,23,36,25,modes[i],i==v->gridMode);
+        gridDial(s,144,"CUT",v->filterNow,MINT);gridDial(s,185,"RES",v->resNow,AMB);
+        button(s,226,23,35,25,"Write",v->motionWrite);
+        snprintf(b,sizeof b,"Song %c >",65+v->p.activePattern);button(s,261,23,59,25,b,0);
         snprintf(b,sizeof b,"%d/%d",v->bar+1,v->p.bars);type(s,4,50,b,DIM,1);
         for(int i=0;i<4;i++){snprintf(b,sizeof b,"%d",1+i*4);type(s,48+i*68,50,b,DIM,1);}
         for(int l=0;l<4;l++){
@@ -145,7 +151,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"Hit / %s",cycles[rule&3]);button(s,0,182,130,28,b,0);
             snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,130,182,130,28,b,rule>>2);button(s,260,182,60,28,"Edit >",0);
         }else if(v->gridMode==1){for(int i=0;i<8;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*40,182,40,28,b,v->degree==i+1);}}
-        else for(int i=0;i<3;i++)button(s,i*106,182,106,28,chords[i],v->p.chord==i);
+        else for(int i=0;i<3;i++)button(s,i*106,182,106,28,chords[i],!v->p.chordCycleOn&&v->p.chord==i);
     }else if(v->page==SONGS){
         snprintf(b,sizeof b,"SONG %d / %.13s",v->song+1,v->p.songName);type(s,5,28,b,TXT,1);
         button(s,164,23,82,20,"Library >",0);button(s,246,23,74,20,"Rename",0);
@@ -320,8 +326,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
             int x=i%2*160,y=51+i/2*78;paint=scenery[i];
             rect(s,x+2,y+1,156,70,i==v->p.palette?MINT:MID);
             rect(s,x+4,y+3,152,66,paint[1]);
-            if(i==1){sprig(s,x+152,y+4,x+104,y+23,3,4);sprig(s,x+104,y+23,x+56,y+26,2,4);
-                leaf(s,x+104,y+24,1,1,15);bloom(s,x+63,y+30,2,1);bloom(s,x+114,y+19,1,1);}
+            if(i==1){sprig(s,x+13,y+39,x+83,y+15,2,4);sprig(s,x+83,y+15,x+143,y+22,2,4);
+                artSprite(s,x+58,y+26,blossoms[0][0],orchidInk);artSprite(s,x+93,y+24,blossoms[4][0],orchidInk);
+                artSprite(s,x+128,y+20,budArt,orchidInk);}
             else if(i==2){ellipsePx(s,x+57,y+30,13,13,paint[6]);ellipsePx(s,x+57,y+29,11,11,paint[2]);
                 glint(s,x+52,y+21,paint[8]);ellipsePx(s,x+85,y+19,6,6,paint[4]);ellipsePx(s,x+85,y+19,5,5,paint[1]);}
             else if(i==3){for(int k=0;k<2;k++){
@@ -330,7 +337,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
                 linePx(s,x+37,y+34,x+44,y+43,paint[5]);rect(s,x+44,y+43,67,1,paint[6]);
                 linePx(s,x+111,y+43,x+118,y+34,paint[5]);}
             else{for(int k=0;k<3;k++){int bx=x+40+k*37,by=y+21+(k==1?0:8);
-                marble(s,bx,by,6+k*2,i==3);rect(s,bx-11,y+41,22,2,paint[5]);}}
+                linePx(s,bx-12,y+45,bx+11,y+37,wood[k][3]);linePx(s,bx-12,y+46,bx+11,y+38,wood[k][4]);
+                marble(s,bx,by,6+k*2,0);}}
             type(s,x+10,y+55,names[i],paint[8],1);
             if(i==v->p.palette)rect(s,x+141,y+55,6,6,MINT);
         }
@@ -381,7 +389,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Delay send  %d",v->p.delay);button(s,0,63,160,31,b,0);
         snprintf(b,sizeof b,"Room send   %d",v->p.room);button(s,160,63,160,31,b,0);
         button(s,0,96,160,31,"Write motion",v->motionWrite);button(s,160,96,160,31,"Replay motion",v->p.motionOn);
-        button(s,160,130,160,30,"Live XY pad >",0);button(s,0,130,160,30,((const char*[]){"Chord voice / Triad","Chord voice / Ninth","Chord voice / Open"})[v->p.ninth],v->p.ninth);
+        button(s,138,130,89,30,"XY pad >",0);button(s,227,130,93,30,"DJ deck >",0);button(s,0,130,138,30,((const char*[]){"Chord voice / Triad","Chord voice / Ninth","Chord voice / Open"})[v->p.ninth],v->p.ninth);
         type(s,6,166,"DUB SIRENS    /    C-STICK UP TO FIRE",DIM,1);
         for(int i=0;i<3;i++)button(s,i*106,178,106,32,((const char*[]){"Rise","Dive","Alarm"})[i],v->p.siren==i);
     }else if(v->page==HEALTH){

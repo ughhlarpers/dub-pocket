@@ -131,3 +131,170 @@ static void checkBeatRepeat(void){
     free(history);
     puts("PASS all four postmix repeat windows including triplets, capture over ring wrap, dry bypass and crossfaded release");
 }
+
+static void checkResonance(void){
+    // Four coherent FFT bins. Their amplitude ratios distinguish a resonant
+    // band from a volume change or a uniform brightening of the master.
+    enum {N=8192};
+    static int16_t tone[N*3];
+    const int bins[3]={31,600,1850};
+    const double tau=6.283185307179586;
+    for(int j=0;j<N*3;j++){
+        double mix=0;
+        for(int k=0;k<3;k++)mix+=sin(tau*bins[k]*(j%N)/N);
+        tone[j]=(int16_t)(mix*1100);
+    }
+    Project p;starter(&p);p.filter=50;p.morph=0;p.room=p.delay=0;p.lastEcho=1;
+    double measured[2][3]={0};
+    for(int pass=0;pass<2;pass++){
+        p.resonance=pass?100:10;
+        resetEngine(&a);a.playing=0;
+        a.own[2]=(Sample){tone,N*3,SR,1,0,0,NULL};playLane(&a,&p,2);
+        run(&a,&p,N);
+        double re[3]={0},im[3]={0};
+        for(int at=0;at<N;at+=512){
+            render(&a,&p,block,512);
+            for(int i=0;i<512;i++)for(int k=0;k<3;k++){
+                double phase=tau*bins[k]*(at+i)/N;
+                re[k]+=block[i*2]*cos(phase);im[k]+=block[i*2]*sin(phase);
+            }
+        }
+        for(int k=0;k<3;k++)measured[pass][k]=hypot(re[k],im[k])/(N*.5);
+        assert(isfinite(a.resLow[0])&&isfinite(a.resBand[0]));
+    }
+    double low=measured[1][0]/measured[0][0],near=measured[1][1]/measured[0][1];
+    assert(near>low*3.2&&measured[1][2]<measured[1][1]*.12);
+    // After settling, a dry drum follows the identical path at either end of the sweep.
+    Project q=p;p.filter=1;q.filter=100;resetEngine(&a);resetEngine(&b);a.playing=b.playing=0;
+    run(&a,&p,SR/2);run(&b,&q,SR/2);playLane(&a,&p,0);playLane(&b,&q,0);
+    for(int j=0;j<8;j++){
+        render(&a,&p,block,512);render(&b,&q,other,512);
+        assert(!memcmp(block,other,512*4));
+    }
+    // Step changes at extreme settings remain stable, including after bypass.
+    quickStart(&p,7);p.bpm=160;
+    resetEngine(&a);
+    for(int j=0;j<600;j++){
+        p.filter=j&1?0:100;p.resonance=j%3?100:0;
+        render(&a,&p,block,257);
+        for(int ch=0;ch<2;ch++)assert(isfinite(a.resLow[ch])&&isfinite(a.resBand[ch])&&fabs(a.resLow[ch])<16&&fabs(a.resBand[ch])<16);
+    }
+    p.resonance=0;render(&a,&p,block,1);assert(a.resWet>0&&a.resWet<1);
+    run(&a,&p,6000);assert(a.resWet==0);
+    // Record and replay both axes with the release/re-engagement inside the phrase.
+    starter(&p);p.bpm=132;p.swing=60;p.bars=1;p.motionOn=p.resMotionOn=1;q=p;
+    for(int i=0;i<16;i++){p.motion[i]=10+(i*17)%90;p.motionRes[i]=i<4?0:(17*i)%101;}
+    resetEngine(&a);resetEngine(&b);b.writeMotion=1;
+    for(int i=0;i<32;i++){
+        int step=i%16;
+        q.filter=p.motion[step];q.resonance=p.motionRes[step];double pair=SR*30./p.bpm;
+        int n=(int)ceil(pair*((i+1)/2+((i+1)%2)*p.swing*.01))-(int)ceil(pair*(i/2+(i%2)*p.swing*.01));
+        while(n){int count=n>493?493:n;render(&a,&p,block,count);render(&b,&q,other,count);assert(!memcmp(block,other,count*4));n-=count;}
+        assert(q.motion[step]==q.filter&&q.resMotionOn&&q.motionRes[step]==q.resonance);
+    }
+    printf("PASS resonant frequency selectivity (%.2fx peak/bass change), dry drums, extreme sweeps, smooth bypass and sample-accurate dual motion\n",near/low);
+}
+
+static void checkReverseSlip(void){
+    Project p;starter(&p);p.bpm=120;
+    const int warm=REPEAT_HISTORY+711;
+    int16_t *history=malloc((size_t)warm*4);assert(history);
+    for(int index=1;index<=4;index++){
+        int unit=p.bpm*((int[]){0,1,2,4,3})[index];
+        int period=(SR*60+unit/2)/unit;
+        resetEngine(&a);resetEngine(&b);setRepeatReady(&a,1);setRepeatMode(&a,1);
+        for(int at=0;at<warm;){
+            int n=warm-at;if(n>998)n=998;
+            render(&a,&p,history+2*at,n);render(&b,&p,block,n);at+=n;
+        }
+        setBeatRepeat(&a,index);
+        int end=period*2;
+        for(int at=0;at<end;){
+            int n=end-at;if(n>955)n=955;
+            render(&a,&p,block,n);render(&b,&p,other,n);
+            for(int j=0;j<n;j++){
+                int sent=at+j;
+                if(sent>=REPEAT_EDGE&&sent<period-REPEAT_EDGE){
+                    int ref=warm-1-sent;
+                    assert(block[2*j]==history[2*ref]&&block[2*j+1]==history[2*ref+1]);
+                }
+                if(sent>=period)assert(block[2*j]==other[2*j]&&block[2*j+1]==other[2*j+1]);
+            }
+            at+=n;
+        }
+        assert(!a.repeatLength&&a.repeatSpent&&a.repeatDivision==index);
+        setBeatRepeat(&a,0);setBeatRepeat(&a,index);render(&a,&p,block,512);render(&b,&p,other,512);
+        assert(a.repeatLength==period);
+        setBeatRepeat(&a,0);render(&a,&p,block,512);render(&b,&p,other,512);
+        assert(!memcmp(block+2*REPEAT_EDGE,other+2*REPEAT_EDGE,(512-REPEAT_EDGE)*4));
+    }
+    free(history);
+    puts("PASS reverse slip follows exact captured stereo frames at all four divisions, returns once while held and releases early into the advancing song");
+}
+
+static double echoWindow(const int16_t *sound,int start,int length){
+    double energy=0;
+    for(int i=0;i<2*length;i++){double v=sound[start*2+i];energy+=v*v;}
+    return energy;
+}
+static void checkDJEcho(void){
+    Project p;starter(&p);p.bpm=126;p.morph=p.room=p.delay=0;p.filter=100;p.lastEcho=1;p.feedback=100;
+    static const int16_t hit[]={20000,-5000,0,0,0,0};
+    const Sample click={hit,3,SR,2,0,0,NULL};
+    int length=8*SR;int16_t *record=malloc((size_t)length*4);assert(record);
+    double purity[3]={0};
+    for(int mode=1;mode<=3;mode++)for(int beat=0;beat<4;beat++){
+        p.djEchoMode=mode;p.djBeat=beat;
+        int period=(int)(SR*((float[]){45,60,30,20})[beat]/p.bpm+.5f);
+        resetEngine(&a);a.playing=0;a.throwD=1;run(&a,&p,512);preview(&a,click);
+        int total=period*8+128;
+        render(&a,&p,record,16);a.throwD=0;
+        render(&a,&p,record+32,total-16);
+        double first=echoWindow(record,period,96);
+        assert(first>1000);
+        if(mode!=3){
+            assert(echoWindow(record,period-150,140)<1);
+            assert(echoWindow(record,period/2,100)<1);
+        }else{
+            assert(echoWindow(record,period/2,95)>1000);
+            assert(echoWindow(record,period*3/4,95)>1000);
+        }
+        assert(echoWindow(record,period*8,96)<first*.22);
+        if(!beat){int peak=0;
+            for(int i=period*2;i<period*2+192;i++)if(abs(record[i])>peak)peak=abs(record[i]);
+            purity[mode-1]=peak*peak/first;
+        }
+        // With the shoulder up, a drum misses the delay even in word-only mode.
+        resetEngine(&a);a.playing=0;run(&a,&p,512);a.own[0]=click;playLane(&a,&p,0);
+        render(&a,&p,record,period+150);assert(!echoWindow(record,period-5,120));
+    }
+    assert(purity[0]>purity[1]*1.9);
+    // Change a running tap from a positive impulse train to a negative one.
+    p.djEchoMode=1;p.djBeat=1;resetEngine(&a);a.playing=0;run(&a,&p,512);
+    int old=a.echoDelay, newer=(int)(SR*30.f/p.bpm+.5f);
+    for(int j=0;j<200;j++)for(int ch=0;ch<2;ch++){
+        a.delay[ch][(a.dp+SR-old+j)%SR]=.40f;
+        a.delay[ch][(a.dp+SR-newer+j)%SR]=-.40f;
+    }
+    p.djBeat=2;render(&a,&p,block,1);assert(a.echoRetime&&a.dark[0]>.39f);
+    run(&a,&p,180);assert(!a.echoRetime&&a.dark[0]<-.39f);
+    // Echo Out takes one actual stereo beat, then silences dry while the
+    // underlying sequence advances; releasing it joins the same song position.
+    p.bpm=120;p.djBeat=1;p.feedback=0;
+    resetEngine(&a);resetEngine(&b);setRepeatReady(&a,1);assert(!setEchoOut(&a,&p,1));
+    run(&a,&p,SR);run(&b,&p,SR);
+    assert(setEchoOut(&a,&p,1)&&a.echoOutLeft==SR/2);
+    double heard=0;int end=SR*2;
+    for(int at=0;at<end;){
+        int n=end-at;if(n>512)n=512;
+        render(&a,&p,block,n);render(&b,&p,other,n);
+        if(at<SR/2)heard+=echoWindow(block,0,n);
+        if(at>SR*3/2)assert(echoWindow(block,0,n)==0);
+        at+=n;
+    }
+    assert(heard>1.e7&&a.step==b.step&&a.echoOutActive&&a.echoOutWet==64&&!a.echoOutLeft);
+    setEchoOut(&a,&p,0);render(&a,&p,block,1024);render(&b,&p,other,1024);
+    assert(!a.echoOutWet&&!memcmp(block+400,other+400,(1024-200)*4));
+    free(record);
+    puts("PASS all twelve DJ echo impulse responses, bounded decay, multihead timing, tape damping, musical retime, isolated drums, full-beat Echo Out and dry return");
+}

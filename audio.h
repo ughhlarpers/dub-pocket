@@ -41,6 +41,9 @@ typedef struct {
     _Alignas(4) uint8_t timbre[4],softness[4],damping[4],shortening[4];
     uint8_t padMotionOn,padMorph[STEPS],padRoom[STEPS],padMotionStored;
     uint8_t chordCycleOn,chordPath[4];
+    _Alignas(4) uint8_t resonance;
+    uint8_t resMotionOn,motionRes[STEPS];
+    uint8_t djEchoMode,djBeat,djSlip;
 } Project;
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -59,12 +62,17 @@ typedef struct {
     int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];
     int repeatReady,repeatDivision,repeatPlaying,repeatAt,repeatValid;
     int repeatLength,repeatPre,repeatPhase,repeatWet;
+    int repeatMode,repeatPlayingMode,repeatSpent;
+    int echoOutActive,echoOutWet,echoOutAt,echoOutLeft;
+    int echoDelay,echoPreviousDelay,echoRetime,echoWasCustom;
+    float echoThrow,echoColor[2],echoDC[2],echoStyle[3];
     uint8_t skipPad[5],skipPattern[5],rollParts[4],rollLeft[4];
     unsigned rolling,soloMask;float duckTrigger,duckLevel,duckDepth;
     Stage stage;
     Voice voice[24];int alloc,stealPos,stealLeft;float steal[2][32][2];
     float delay[2][SR],roomA[1949],roomB[2659],roomC[3163];
     int dp,ra,rb,rc; float dark[2],drumLevel[2],low[2],cut,peak[2],echo;
+    float resBand[2],resLow[2],resG,resDamping,resTrim,resWet;
     int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
     double remaining,breathQuarter;
     int breathWrite,breathSub;
@@ -108,6 +116,8 @@ void playLane(Engine *e,const Project *p,int lane);
 void auditionDegree(Engine *e,const Project *p,int degree);
 void setRepeatReady(Engine *e,int active);
 void setBeatRepeat(Engine *e,int division);
+void setRepeatMode(Engine *e,int reverse);
+int setEchoOut(Engine *e,const Project *p,int held);
 void preview(Engine *e,Sample s);
 int effectiveBreath(const Engine *e,const Project *p);
 void render(Engine *e,Project *p,int16_t *out,int frames);

@@ -25,7 +25,7 @@ References
 
 
 
-The saved-project reader supports DP01 through DP14. The sample engine runs at 32,728 Hz and feeds three 256-frame stereo NDSP buffers. Live takes use a separate SD thread and an eight-second ring. The audio check page reports timing on the device running the program. Emulator measurements do not establish physical console performance.
+The saved-project reader supports DP01 through DP15. The sample engine runs at 32,728 Hz and feeds three 256-frame stereo NDSP buffers. Live takes use a separate SD thread and an eight-second ring. The audio check page reports timing on the device running the program. Emulator measurements do not establish physical console performance.
 
 The microphone uses libctru MICU in signed PCM mode. The Stage performance recorder was inspired by JIANT’s live-song workflow. Step repeats, velocity and kick ducking draw on the performance controls documented by FM Stud1o. These are original implementations for this instrument.
 
@@ -33,8 +33,15 @@ The microphone uses libctru MICU in signed PCM mode. The Stage performance recor
 - [JIANT for M-VAVE FM-1](https://github.com/workeffortwaste/JIANT)
 - [FM Stud1o for M-VAVE FM-1](https://github.com/MPASTEAU/FM-Stud1o-FM-1-Firmware)
 
+The grid's hands-on motion recording takes a cue from the Pocket Operator's Write control. The DJ deck pairs a temporary full-mix send with an echo tail and a transport that keeps running through live slips. The sound algorithms, panel art and interaction code are original to Dub Pocket.
+
+- [Pocket Operator PO-12 guide](https://teenage.engineering/guides/po-12/en)
+- [AlphaTheta Chordcat](https://www.alphatheta.com/en/product/production/chordcat/gray/)
+- [KORG drumlogue](https://www.korg.com/us/products/drums/drumlogue/)
+- [KORG M01D](https://www.korg.com/uk/products/synthesizers/korg_m01d/index.php)
+
 ## Make a copyable SD layout
 
-After a native build, run `python package_sd.py` to write the install ZIP under `build/`. It contains the three editable song packs, the PC transfer tool and the player guide. Use `python studio_guide.py build/Studio-guide.html` to generate the offline illustrated player guide, then pass `--studio-guide build/Studio-guide.html` to the packager. The guide generator accepts optional `--song` and `--comparison` WAVs for offline listening.
+After a native build, run `python package_sd.py` to write the install ZIP under `build/`. It contains the three editable song packs, the PC transfer tool and the player guide. Use `python studio_guide.py build/Studio-guide.html` to generate the offline illustrated player guide, then pass `--studio-guide build/Studio-guide.html` to the packager. The guide generator accepts optional `--song`, `--comparison` and `--filter-demo` WAVs plus a `--video` MP4 for offline playback.
 
 GitHub Actions runs the host checks and builds a separate SD package with a pinned devkitPro Docker image. The downloadable CI artifact corresponds to that revision. Versioned player builds are under Releases.

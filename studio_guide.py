@@ -10,6 +10,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", type=Path)
 parser.add_argument("--comparison", type=Path)
 parser.add_argument("--song", type=Path)
+parser.add_argument("--filter-demo", type=Path)
+parser.add_argument("--video", type=Path)
 args = parser.parse_args()
 
 def embedded(file, mime):
@@ -35,9 +37,15 @@ details{{border-bottom:1px solid #534356;padding:.6rem 0}}summary{{font-size:1.1
 </style><main><small>NEW NINTENDO 3DS / XL</small><h1>Dub Pocket</h1><p>Studio guide · {version}</p>
 <figure><img src="{embedded(root/'docs'/'four-stages.png','image/png')}" alt="The four pixel performance stages on the New Nintendo 3DS screens."></figure>
 <details><summary>Play stage animation</summary><img loading="lazy" src="{embedded(root/'docs'/'stage-movement.gif','image/gif')}" alt="The performance stage responding to the groove."></details>"""]
-for file, name in ((args.comparison, "Studio palette comparison"), (args.song, "Orchid Room")):
+grid_image = embedded(root / "docs" / "grid-filter.png", "image/png")
+parts.append(f'<details><summary>Grid filter controls</summary><img loading="lazy" src="{grid_image}" alt="The cutoff and resonance dials on the touch grid."></details>')
+for file, name in ((args.comparison, "Studio palette comparison"), (args.filter_demo, "Cutoff and resonance comparison"), (args.song, "Orchid Room")):
     if file:
         parts.append(f'<figure><figcaption>{name}</figcaption><audio controls preload="none" src="{embedded(file,"audio/wav")}"></audio></figure>')
+if args.video:
+    poster = embedded(root / "docs" / "night-orchid.png", "image/png")
+    movie = embedded(args.video, "video/mp4")
+    parts.append(f'<figure><figcaption>Night Orchid live DJ set</figcaption><video style="max-width:100%;height:auto" controls preload="none" playsinline poster="{poster}" src="{movie}"></video></figure>')
 section = False
 for line in (root / "PLAY.md").read_text(encoding="utf8").splitlines():
     line = line.strip()

@@ -490,7 +490,10 @@ static void tick(Engine *e,Project *p){
         e->cycleDegree=p->chordPath[e->chordBar]<=6?p->chordPath[e->chordBar]:0;
         e->bassChord=harmony(e,p);
     }
-    if(e->writeMotion)p->motion[e->step]=p->filter;
+    if(e->writeMotion){
+        p->motion[e->step]=p->filter;p->resMotionOn=1;
+        p->motionRes[e->step]=p->resonance>100?100:p->resonance;
+    }
     for(int l=0;l<5;l++)if(e->skipPad[l]==e->step+1){
         if(e->skipPattern[l]==p->activePattern)mask|=1<<l;
         e->skipPad[l]=0;
@@ -624,9 +627,27 @@ void setRepeatReady(Engine *e,int active){
     active=!!active;
     if(active==e->repeatReady)return;
     e->repeatReady=active;e->repeatDivision=0;e->repeatValid=0;e->repeatAt=0;
+    e->repeatSpent=0;if(!active)e->echoOutActive=0;
 }
 void setBeatRepeat(Engine *e,int division){
-    e->repeatDivision=e->repeatReady&&division>=1&&division<=4?division:0;
+    int next=e->repeatReady&&division>=1&&division<=4?division:0;
+    if(e->repeatDivision!=next)e->repeatSpent=0;
+    e->repeatDivision=next;
+}
+void setRepeatMode(Engine *e,int reverse){
+    int next=!!reverse;
+    if(next!=e->repeatMode)e->repeatSpent=0;
+    e->repeatMode=next;
+}
+int setEchoOut(Engine *e,const Project *p,int held){
+    if(!held){e->echoOutActive=0;return 1;}
+    if(e->echoOutActive)return 1;
+    int length=(SR*60+p->bpm/2)/p->bpm;
+    if(!e->repeatReady||length>e->repeatValid)return 0;
+    e->echoOutActive=1;
+    e->echoOutAt=(e->repeatAt-length)&(REPEAT_HISTORY-1);
+    e->echoOutLeft=length;
+    return 1;
 }
 static void captureRepeat(Engine *e,int bpm){
     static const int subdivisions[]={1,1,2,4,3};
@@ -642,10 +663,11 @@ static void captureRepeat(Engine *e,int bpm){
     memcpy(e->repeatLoop,e->repeatHistory+index,first*sizeof(e->repeatLoop[0]));
     if(first<count)memcpy(e->repeatLoop+first,e->repeatHistory,(count-first)*sizeof(e->repeatLoop[0]));
     e->repeatPre=pre;e->repeatLength=period;e->repeatPhase=0;e->repeatWet=0;
-    e->repeatPlaying=e->repeatDivision;
+    e->repeatPlaying=e->repeatDivision;e->repeatPlayingMode=e->repeatMode;
+    if(e->repeatMode)e->repeatSpent=1;
 }
 static void repeatBlock(Engine *e,int bpm,int16_t *out,int frames){
-    if(!e->repeatLength&&e->repeatDivision)captureRepeat(e,bpm);
+    if(!e->repeatLength&&e->repeatDivision&&!e->repeatSpent)captureRepeat(e,bpm);
     if(e->repeatReady){
         int first=REPEAT_HISTORY-e->repeatAt;if(first>frames)first=frames;
         memcpy(e->repeatHistory+e->repeatAt,out,first*sizeof(e->repeatHistory[0]));
@@ -655,15 +677,15 @@ static void repeatBlock(Engine *e,int bpm,int16_t *out,int frames){
     }
     if(!e->repeatLength)return;
     int length=e->repeatLength,pre=e->repeatPre;
-    int holding=e->repeatReady&&e->repeatPlaying==e->repeatDivision;
+    int holding=e->repeatReady&&e->repeatPlaying==e->repeatDivision&&e->repeatPlayingMode==e->repeatMode;
     for(int i=0;i<frames;i++){
         int phase=e->repeatPhase;
-        if(holding){if(e->repeatWet<REPEAT_EDGE)e->repeatWet++;}
+        if(holding&&(!e->repeatPlayingMode||phase<length-REPEAT_EDGE)){if(e->repeatWet<REPEAT_EDGE)e->repeatWet++;}
         else if(--e->repeatWet<=0){e->repeatWet=e->repeatPlaying=e->repeatLength=0;break;}
         int join=phase-(length-REPEAT_EDGE);
         for(int ch=0;ch<2;ch++){
-            int wet=e->repeatLoop[pre+phase][ch];
-            if(join>=0){
+            int wet=e->repeatLoop[pre+(e->repeatPlayingMode?length-1-phase:phase)][ch];
+            if(join>=0&&!e->repeatPlayingMode){
                 // Cross into the captured pre-roll so the downbeat stays at its exact period.
                 int arriving=pre+join-REPEAT_EDGE;if(arriving<0)arriving=0;
                 wet+=(e->repeatLoop[arriving][ch]-wet)*(join+1)/REPEAT_EDGE;
@@ -674,8 +696,86 @@ static void repeatBlock(Engine *e,int bpm,int16_t *out,int frames){
         if(++e->repeatPhase==length)e->repeatPhase=0;
     }
 }
+/* A topology-preserving state-variable low-pass. One coefficient set serves
+ * both channels. The integrator states stay separate for stereo material. */
+static void resonantBus(Engine *e,float bus[2],float g,float damping,float trim,float wet){
+    float a1=1.f/(1.f+g*(g+damping));
+    float a2=g*a1,a3=g*a2;
+    for(int ch=0;ch<2;ch++){
+        float v3=bus[ch]-e->resLow[ch];
+        float band=a1*e->resBand[ch]+a2*v3;
+        float low=e->resLow[ch]+a2*e->resBand[ch]+a3*v3;
+        e->resBand[ch]=2.f*band-e->resBand[ch];
+        e->resLow[ch]=2.f*low-e->resLow[ch];
+        // Softly limit elevated filter peaks while preserving low-level dynamics.
+        float shaped=low*trim;
+        shaped/=1.f+.18f*fabsf(shaped);
+        bus[ch]+=(shaped-bus[ch])*wet;
+    }
+}
+enum {ECHO_RAMP=160};
+static int echoIndex(int write,int back){
+    int at=write-back;return at<0?at+SR:at;
+}
+static void readEchoHead(const Engine *e,int numerator,int denominator,float head[2]){
+    int at=echoIndex(e->dp,e->echoDelay*numerator/denominator);
+    head[0]=e->delay[0][at];head[1]=e->delay[1][at];
+    if(e->echoRetime){
+        int prev=echoIndex(e->dp,e->echoPreviousDelay*numerator/denominator);
+        float fade=e->echoRetime*(1.f/ECHO_RAMP);
+        for(int ch=0;ch<2;ch++)head[ch]+=fade*(e->delay[ch][prev]-head[ch]);
+    }
+}
+static float rampEcho(float current,float target){
+    return current<target?fminf(target,current+1.f/ECHO_RAMP):fmaxf(target,current-1.f/ECHO_RAMP);
+}
+/* Preserve the original delay as the neutral route. Each alternative uses the
+ * same two delay lines, so changing echo style can keep the existing repeats. */
+static void colorEcho(Engine *e,const Project *p,const float head[2],const float mix[2],
+                      float word,float hit,float send,float space,const float capture[2],float live){
+    float half[2]={0},three[2]={0};
+    for(int k=0;k<3;k++)e->echoStyle[k]=rampEcho(e->echoStyle[k],p->djEchoMode==k+1);
+    float clean=e->echoStyle[0],tape=e->echoStyle[1],wide=e->echoStyle[2];
+    float classic=fmaxf(0,1.f-clean-tape-wide);
+    if(wide){readEchoHead(e,1,2,half);readEchoHead(e,3,4,three);}
+    float oldFeedback=p->lastEcho?p->feedback*.01f:.53f+.13f*space;
+    float feedback=fminf(.80f,p->feedback*.01f);
+    float dry=.5f*(mix[0]+mix[1]);
+    float oldInput=(p->lastEcho?word*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send))+hit*(.85f+.25f*send);
+    float global=(!e->selectiveDelay&&!p->lastEcho?p->delay*.006f:0)+.88f*e->echoThrow;
+    float programmed=(p->lastEcho?word*(.92f+.3f*send):0)+hit*(.85f+.25f*send);
+    float oldDark[2],tapeTap[2];
+    for(int ch=0;ch<2;ch++){
+        oldDark[ch]=e->dark[ch]+(head[ch]-e->dark[ch])*(.22f-.08f*space);
+        e->echoColor[ch]+=.13f*(head[ch]-e->echoColor[ch]);
+        e->echoDC[ch]+=.0045f*(e->echoColor[ch]-e->echoDC[ch]);
+        tapeTap[ch]=e->echoColor[ch]-e->echoDC[ch];
+    }
+    for(int ch=0;ch<2;ch++){
+        int other=1-ch;
+        float in=(global*mix[ch]+programmed)*live+capture[ch];
+        float old=sat((ch?.12f:1.f)*oldInput*live+capture[ch]+oldFeedback*oldDark[other]);
+        float direct=in+feedback*head[other];
+        direct/=1.f+.13f*fabsf(direct);
+        float magnetic=in*1.14f+feedback*(.76f*tapeTap[other]+.24f*tapeTap[ch]);
+        magnetic/=1.f+.64f*fabsf(magnetic);
+        float spaced=sat(in+feedback*(.73f*head[other]+.27f*head[ch]));
+        e->delay[ch][e->dp]=classic*old+clean*direct+tape*magnetic+wide*spaced;
+        float side=ch?.15f*half[0]+.52f*three[0]:.53f*half[1]+.12f*three[1];
+        e->dark[ch]=classic*oldDark[ch]+clean*head[ch]+tape*tapeTap[ch]+wide*(.68f*head[ch]+side);
+    }
+}
 void render(Engine *e,Project *p,int16_t *out,int frames){
-    int delay=(int)(SR*45.f/p->bpm+.5f);
+    static const float beatTime[]={45.f,60.f,30.f,20.f};
+    int delay=(int)(SR*beatTime[p->djBeat<4?p->djBeat:0]/p->bpm+.5f);
+    if(delay>=SR)delay=SR-1;
+    int custom=p->djEchoMode||p->djBeat;
+    if(!e->echoDelay)e->echoDelay=delay;
+    if(delay!=e->echoDelay){
+        e->echoPreviousDelay=e->echoDelay;e->echoDelay=delay;
+        e->echoRetime=custom||e->echoWasCustom?ECHO_RAMP:0;
+    }
+    e->echoWasCustom=custom;
     float depth=p->ducking==2?.55f:p->ducking==1?.28f:0;
     int ducking=depth>0||e->duckDepth>.001f;
     float release=1-p->bpm/(SR*60.f*.23f);
@@ -731,8 +831,24 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }
         int fc=(p->motionOn&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
         float target=.025f+.83f*(fc*.01f)*(fc*.01f);
+        int res=p->motionOn&&p->resMotionOn&&!e->writeMotion&&e->step>=0?p->motionRes[e->step]:p->resonance;
+        float amount=res>=100?1.f:res*.01f;
+        int resActive=amount>0||e->resWet>.00001f;
+        float g=0,damping=0,trim=1,wet=0;
+        if(resActive){
+            float x=fc>=100?1.f:fc*.01f;
+            // g=tan(pi*f/SR), spanning roughly 70 Hz to 10.5 kHz.
+            g=.0067f+x*(.075f+1.52f*x*x);
+            damping=1.f/(.7071f+4.30f*amount*amount);
+            trim=1.f/(1.f+.64f*amount);
+            wet=fminf(1.f,12.5f*amount);
+            if(!e->resWet){
+                e->resG=g;e->resDamping=damping;e->resTrim=trim;
+                memset(e->resBand,0,sizeof(e->resBand));
+                memset(e->resLow,0,sizeof(e->resLow));
+            }
+        }else e->resWet=0;
         for(int i=0;i<n;i++){
-        e->cut+=(target-e->cut)*.009f;
         float *mix=tonal[i],*drums=kit[i];
         if(ducking){
             e->duckDepth+=.008f*(depth-e->duckDepth);
@@ -740,6 +856,20 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             float gain=1-e->duckDepth*e->duckLevel;
             mix[0]+=duckBus[i][0]*gain;mix[1]+=duckBus[i][1]*gain;
         }
+        float masterCut=target;
+        if(resActive){
+            e->resG+=(g-e->resG)*.0035f;
+            e->resDamping+=(damping-e->resDamping)*.0035f;
+            e->resTrim+=(trim-e->resTrim)*.0035f;
+            e->resWet+=(wet-e->resWet)*.005f;
+            if(wet==1.f&&e->resWet>.9999f)e->resWet=1.f;
+            if(!wet&&e->resWet<=.00001f){resActive=0;e->resWet=0;}
+            resonantBus(e,mix,e->resG,e->resDamping,e->resTrim,e->resWet);
+            // Full engagement opens the old master filter. Drums and FX returns
+            // then bypass the tonal filter entirely while the performer sweeps it.
+            masterCut+=e->resWet*(1.f-masterCut);
+        }
+        e->cut+=(masterCut-e->cut)*.009f;
         for(int ch=0;ch<2;ch++){
             float d=drums[ch];
             if(steel>0){
@@ -751,17 +881,36 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             mix[ch]+=d;
         }
         float dry=(mix[0]+mix[1])*.5f;
-        int tap=(e->dp+SR-delay)%SR;
-        for(int ch=0;ch<2;ch++)e->dark[ch]+=(e->delay[ch][tap]-e->dark[ch])*(.22f-.08f*space);
-        float feedback=p->lastEcho?p->feedback*.01f:.53f+.13f*space;
-        float input=p->lastEcho?word[i]*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send);
-        input+=echoInput[i]*(.85f+.25f*send);
-        e->delay[0][e->dp]=sat(input+feedback*e->dark[1]);
-        e->delay[1][e->dp]=sat(input*.12f+feedback*e->dark[0]);
+        float live=1.f,capture[2]={0};
+        if(e->echoOutActive||e->echoOutWet){
+            if(e->echoOutActive){if(e->echoOutWet<REPEAT_EDGE)e->echoOutWet++;}
+            else if(e->echoOutWet>0)e->echoOutWet--;
+            float wet=e->echoOutWet*(1.f/REPEAT_EDGE);live=1.f-wet;
+            if(e->echoOutLeft){
+                float edge=e->echoOutLeft<REPEAT_EDGE?e->echoOutLeft*(1.f/REPEAT_EDGE):1.f;
+                for(int ch=0;ch<2;ch++)capture[ch]=e->repeatHistory[e->echoOutAt][ch]*(wet*edge/32768.f);
+                e->echoOutAt=(e->echoOutAt+1)&(REPEAT_HISTORY-1);e->echoOutLeft--;
+            }
+        }
+        int colored=p->djEchoMode||e->echoStyle[0]||e->echoStyle[1]||e->echoStyle[2];
+        if(colored||e->echoRetime||live!=1.f){
+            float head[2];readEchoHead(e,1,1,head);
+            e->echoThrow=rampEcho(e->echoThrow,!!e->throwD);
+            colorEcho(e,p,head,mix,word[i],echoInput[i],send,space,capture,live);
+            if(e->echoRetime)e->echoRetime--;
+        }else{
+            int tap=echoIndex(e->dp,delay);
+            for(int ch=0;ch<2;ch++)e->dark[ch]+=(e->delay[ch][tap]-e->dark[ch])*(.22f-.08f*space);
+            float feedback=p->lastEcho?p->feedback*.01f:.53f+.13f*space;
+            float input=p->lastEcho?word[i]*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send);
+            input+=echoInput[i]*(.85f+.25f*send);
+            e->delay[0][e->dp]=sat(input+feedback*e->dark[1]);
+            e->delay[1][e->dp]=sat(input*.12f+feedback*e->dark[0]);
+        }
         float d=(e->dark[0]+e->dark[1])*.5f;
         if(++e->dp==SR)e->dp=0;
         float a=e->roomA[e->ra],b=e->roomB[e->rb],c=e->roomC[e->rc];
-        float excite=((p->lastEcho?0:dry*.7f)+d*.3f)*room;
+        float excite=((p->lastEcho?0:dry*.7f*live)+d*.3f)*room;
         e->roomA[e->ra]=excite+.67f*b;e->roomB[e->rb]=excite+.63f*c;e->roomC[e->rc]=excite-.61f*a;
         if(++e->ra==1949)e->ra=0;
         if(++e->rb==2659)e->rb=0;
@@ -769,7 +918,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
         e->echo=maximum(e->echo,fabsf(d));
         for(int ch=0;ch<2;ch++){
-            e->low[ch]+=(mix[ch]+fx[ch]-e->low[ch])*e->cut;
+            e->low[ch]+=(mix[ch]*live+capture[ch]+fx[ch]-e->low[ch])*e->cut;
             out[2*i+ch]=pcm(e->low[ch]);
         }
         }

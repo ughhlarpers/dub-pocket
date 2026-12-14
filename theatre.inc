@@ -44,34 +44,70 @@ static void marble(Screen s,int x,int y,int r,int variation){
     }
     int hx=x-r/3,hy=y-r/2;rect(s,hx-1,hy,3,2,paint[8]);rect(s,hx,hy-1,3,1,paint[8]);
 }
-static void rail(Screen s,int x,int y,int w){
-    /* A cutaway spring bed, in isometric projection. */
-    for(int i=0;i<7;i++)rect(s,x+7-i,y+i,w,1,paint[i==0?6:i==6?5:3]);
-    rect(s,x,y+7,w,3,paint[1]);rect(s,x+1,y+7,w-2,1,paint[7]);
-    rect(s,x+2,y+10,w-3,3,paint[2]);
-    for(int i=3;i<w-2;i+=5)rect(s,x+i,y+10,2,1,paint[4]);
-    linePx(s,x+w-1,y+7,x+w+6,y,paint[4]);
-    rect(s,x+5,y+13,3,7,paint[4]);rect(s,x+w-8,y+13,3,7,paint[3]);
-}
 static const int seats[5]={53,121,196,269,342},radii[5]={12,8,15,10,7};
+static const int strikeY[5]={116,112,109,105,101};
+static const int wood[][6]={
+    {0x4b2d36,0x77404a,0x9e5852,0xc17d65,0xe1a078,0xf3be83},
+    {0x443035,0x714438,0x9e5c41,0xc18255,0xe9a766,0xf5cc8b},
+    {0x492d39,0x724048,0xa45950,0xc48163,0xe5a27b,0xf7bf8c},
+    {0x4a3730,0x77503d,0xa36c49,0xbd9060,0xd9ab73,0xf1ce91},
+    {0x47333b,0x75454a,0x9b5a54,0xbe7c69,0xd69a79,0xedbe9c}
+};
 static void arcadeBackdrop(Screen s){
-    for(int i=0;i<9;i++)rect(s,0,THEATRE_Y+i*11,400,11,paint[i<4?0:i<7?1:2]);
-    /* Recessed cabinet windows and suspended filaments. */
-    for(int i=0;i<5;i++){
-        int x=seats[i],rim=x-25;
-        linePx(s,rim,47,rim+5,42,paint[3]);rect(s,rim+6,42,42,1,paint[3]);
-        linePx(s,rim+48,42,rim+53,47,paint[3]);rect(s,rim,48,1,48,paint[2]);
-        rect(s,rim+53,48,1,48,paint[2]);rect(s,rim+6,45,15,1,paint[4]);
-        for(int k=0;k<5;k++){rect(s,x-20,60+k*7,2+k%2,1,paint[3]);rect(s,x+20,60+k*7,2,1,paint[2]);}
-        for(int k=0;k<7;k++)rect(s,x-10+k*3,50,1,2,paint[k<2?5:2]);
+    for(int y=32;y<153;y++)rect(s,0,y,400,1,paint[y<57?0:y<80?1:y<113?2:1]);
+    /* The felt-lined case and rain-lit clerestory sit behind a rosewood marimba. */
+    for(int x=-50;x<410;x+=70){
+        rect(s,x,32,3,57,paint[2]);linePx(s,x+3,85,x+41,32,paint[2]);
+        rect(s,x+5,38,32,1,paint[2]);
     }
-    for(int i=0;i<26;i++){unsigned u=scatter(i+9);int x=u%399,y=53+(u>>9)%47;rect(s,x,y,1,1,paint[3]);}
-    /* The fan of perspective lines converges below the brushed background. */
-    rect(s,0,118,400,35,paint[1]);rect(s,0,118,400,1,paint[3]);
-    for(int i=-12;i<=12;i++)linePx(s,200+i*22,119,200+i*36,152,paint[2]);
-    for(int y=120,step=3;y<153;y+=step,step+=2)rect(s,0,y,400,1,paint[2]);
-    for(int i=0;i<5;i++)rail(s,seats[i]-23,119,44);
-    for(int i=0;i<18;i++){int x=8+i*22;rect(s,x,146,8,1,paint[i%4?3:9]);}
+    for(int i=0;i<63;i++){unsigned u=scatter(i+147);int x=u%400,y=37+(u>>10)%51;rect(s,x,y,1,1,paint[i%3?2:3]);}
+    /* Shadowed half-step keys in the rear rank give the main five bars scale. */
+    for(int i=0;i<4;i++){
+        int x=(seats[i]+seats[i+1])/2,y=strikeY[i]-23;
+        for(int j=0;j<20;j++){
+            int left=x+5-j/2,w=24-(j==0||j==19?3:0);
+            rect(s,left,y+j,w,1,wood[i][j==0?3:1]);rect(s,left+2,y+j,1,1,wood[i][2]);
+            if(j>3&&j<16)rect(s,left+w-6,y+j,1,1,wood[i][0]);
+        }
+        rect(s,x+7,y+4,2,1,wood[i][4]);rect(s,x-1,y+20,21,2,wood[i][0]);
+    }
+    for(int i=0;i<3;i++)linePx(s,0,122+i,399,97+i,paint[i==0?5:3]);
+    for(int i=0;i<3;i++)linePx(s,0,140+i,399,115+i,paint[i==0?5:3]);
+    for(int i=0;i<5;i++){
+        int x=seats[i],y=strikeY[i],depth=29-i*2;
+        for(int k=0;k<3;k++){
+            int a=x-16+k*12,top=y+4,bot=y+depth+2-k;
+            rect(s,a,top,9,bot-top,paint[1]);rect(s,a+1,top,6,bot-top,paint[4]);
+            rect(s,a+2,top,2,bot-top-1,paint[6]);rect(s,a+4,top,2,bot-top-1,paint[3]);
+            rect(s,a+1,bot,6,1,paint[5]);rect(s,a+2,bot+1,4,1,paint[2]);
+        }
+        rect(s,x-22,y+17,4,5,paint[0]);rect(s,x+14,y+15,4,5,paint[0]);
+    }
+    for(int i=0;i<25;i++){
+        unsigned u=scatter(i+9);int x=u%400,y=143+(u>>11)%10;
+        rect(s,x,y,6+(u>>18)%17,1,paint[2]);
+    }
+}
+static void woodKey(Screen s,int lane,int drop,int light){
+    int x=seats[lane],y=strikeY[lane]+drop;const int *c=wood[lane];
+    int length=43-lane*3,half=18+((lane+1)&1);
+    for(int j=0;j<=length+4;j++){
+        int u=j<=length?j:length,dx=11-21*u/length,cut=(u==0||u==length)?3:(u==1||u==length-1);
+        int left=x+dx-half+cut,w=2*(half-cut)+1,py=y-length/2+j;
+        if(j>length){rect(s,left,py,w,1,c[j==length+1?1:0]);continue;}
+        rect(s,left,py,w,1,c[u==0?4:u==length?2:3]);
+        if(u>1&&u<length-1){
+            rect(s,left,py,2,1,c[4]);rect(s,left+w-2,py,2,1,c[2]);
+            int curve=(u-length/2)*(u-length/2)/108;
+            rect(s,x+dx-9+curve,py,1,1,c[2]);rect(s,x+dx-7+curve,py,1,1,c[4]);
+            if(u>5&&u<length-5)rect(s,x+dx+8-curve,py,1,1,c[2]);
+            if(light>60)rect(s,x+dx-4,py,1,1,c[4]);
+        }
+    }
+    int pegX=x+6,pegY=y-length/2+7;
+    ellipsePx(s,pegX,pegY,2,1,c[0]);rect(s,pegX-1,pegY-1,2,1,c[4]);
+    pegX=x-7;pegY=y+length/2-6;ellipsePx(s,pegX,pegY,2,1,c[0]);
+    rect(s,pegX,pegY,1,1,c[5]);
 }
 static void sprig(Screen s,int x,int y,int ex,int ey,int w,int tone){
     for(int i=0;i<w;i++)linePx(s,x,y+i,ex,ey+i,paint[i==0?tone+1:tone]);
@@ -84,48 +120,69 @@ static void leaf(Screen s,int x,int y,int dx,int dy,int size){
         if(i%2==0)rect(s,a,b-1,1,1,paint[6]);
     }
 }
-/* Each blossom is built from five folded sepals and a lit throat. */
-static void bloom(Screen s,int x,int y,int scale,int open){
-    static const char *rows[]={
-        "  345    665   "," 34455  67765  "," 34565 677765  ","  3456567765   ",
-        "  345667765  55","   456777655675","234456788667765"," 3456788867765 ",
-        "  45678667765  ","   567868765   ","    6578875    ","    566875     ",
-        "     65765     ","      765      ","       5       "};
-    static const unsigned char map[]={0,0,3,9,10,11,12,13,8};
-    for(int j=0;j<15;j++)for(int i=0;i<15;i++){
-        int v=rows[j][i]-'0';if(v<2)continue;
-        int px=x+(i-7)*scale,py=y+(j-7)*scale;
-        rect(s,px,py,scale,scale,paint[open||v!=8?map[v]:12]);
+#include "orchid_pixels.inc"
+typedef struct {const ArtSpan *spans;int count;} BotanicalSprite;
+#define BOT_SPRITE(name) {name,(int)(sizeof(name)/sizeof(name[0]))}
+static const BotanicalSprite blossoms[5][2]={
+    {BOT_SPRITE(flower0_0),BOT_SPRITE(flower0_1)},{BOT_SPRITE(flower1_0),BOT_SPRITE(flower1_1)},
+    {BOT_SPRITE(flower2_0),BOT_SPRITE(flower2_1)},{BOT_SPRITE(flower3_0),BOT_SPRITE(flower3_1)},
+    {BOT_SPRITE(flower4_0),BOT_SPRITE(flower4_1)}
+};
+static const BotanicalSprite loose[5][4]={
+    {BOT_SPRITE(loose0_0),BOT_SPRITE(loose0_1),BOT_SPRITE(loose0_2),BOT_SPRITE(loose0_3)},
+    {BOT_SPRITE(loose1_0),BOT_SPRITE(loose1_1),BOT_SPRITE(loose1_2),BOT_SPRITE(loose1_3)},
+    {BOT_SPRITE(loose2_0),BOT_SPRITE(loose2_1),BOT_SPRITE(loose2_2),BOT_SPRITE(loose2_3)},
+    {BOT_SPRITE(loose3_0),BOT_SPRITE(loose3_1),BOT_SPRITE(loose3_2),BOT_SPRITE(loose3_3)},
+    {BOT_SPRITE(loose4_0),BOT_SPRITE(loose4_1),BOT_SPRITE(loose4_2),BOT_SPRITE(loose4_3)}
+};
+static const BotanicalSprite blades[]={BOT_SPRITE(blade0),BOT_SPRITE(blade1),BOT_SPRITE(blade2),BOT_SPRITE(blade3)};
+static const BotanicalSprite potArt=BOT_SPRITE(orchidPot),budArt=BOT_SPRITE(orchidBud);
+static void tiltedArt(Screen s,int x,int y,BotanicalSprite sprite,const int *inks,int tilt){
+    for(int i=0;i<sprite.count;i++){
+        const ArtSpan *r=sprite.spans+i;
+        rect(s,x+r->x,y+r->y+r->x*tilt/32,1,r->length,inks[r->ink]);
     }
 }
+static void artSprite(Screen s,int x,int y,BotanicalSprite sprite,const int *inks){
+    tiltedArt(s,x,y,sprite,inks,0);
+}
+static const int *orchidLight(int cutoff){
+    static int ramps[5][sizeof(orchidInk)/sizeof(orchidInk[0])],ready;
+    if(!ready){
+        for(unsigned i=0;i<sizeof(orchidInk)/sizeof(orchidInk[0]);i++){
+            int r=orchidInk[i]>>16,g=(orchidInk[i]>>8)&255,b=orchidInk[i]&255;
+            for(int j=0;j<5;j++){
+                int shade=4-j;
+                ramps[j][i]=((r-r*shade/32)<<16)|((g-g*shade/28)<<8)|(b-b*shade/52);
+            }
+        }
+        ready=1;
+    }
+    return ramps[(cutoff<0?0:cutoff>100?100:cutoff)/25];
+}
 static void gardenBackdrop(Screen s){
-    for(int k=0;k<10;k++)rect(s,0,32+k*12,400,13,paint[k<3?0:k<6?1:2]);
-    /* A low moon reflected in the basin below the branches. */
-    ellipsePx(s,106,83,28,28,paint[2]);ellipsePx(s,105,82,26,26,paint[4]);
-    for(int i=0;i<18;i++){int y=61+(int)(scatter(i+55)%44),x=94+(int)(scatter(i+77)%18);
-        rect(s,x,y,3+i%5,1,paint[i%3?5:3]);}
+    /* A cool greenhouse at dusk sets off warm petals and celadon glaze. */
+    static const int sky[]={0x14172b,0x192034,0x1d293c,0x233448,0x2d3c4b,0x394653};
+    for(int i=0;i<6;i++)rect(s,0,32+i*17,400,18,sky[i]);
+    ellipsePx(s,338,58,19,19,0x64586b);ellipsePx(s,337,57,17,17,0x85747e);
+    for(int i=0;i<9;i++){unsigned u=scatter(i+55);rect(s,329+u%13,45+(u>>9)%23,2+i%4,1,0x776a77);}
+    for(int i=0;i<86;i++){unsigned u=scatter(i+211);int x=u%399,y=35+(u>>10)%43;
+        if((x-338)*(x-338)+(y-58)*(y-58)>400)rect(s,x,y,1,1,i%5?0x394253:0x6a7180);}
     for(int x=0;x<400;x+=3){
-        unsigned u=scatter((unsigned)x/3);int rise=(int)(u%6);
-        int hills=8+abs((x+44)%146-73)/5+abs((x+20)%76-38)/4;
-        rect(s,x,136-hills-rise,3,hills+rise,paint[2]);rect(s,x,135-hills-rise,3,1,paint[3]);
+        int rise=abs((x+25)%114-57)/5+abs((x+14)%71-35)/5+scatter(x+11)%4;
+        rect(s,x,119-rise,3,28+rise,0x273d49);
+        int nearer=abs((x+41)%155-77)/6+scatter(x+111)%9;
+        rect(s,x,129-nearer,3,12+nearer,0x1e323d);
     }
-    rect(s,0,132,400,21,paint[1]);rect(s,0,133,400,1,paint[3]);
-    for(int i=0;i<53;i++){
-        unsigned u=scatter(i+14);int x=u%395,y=135+(u>>11)%16;
-        rect(s,x,y,2+(u>>17)%15,1,paint[x>72&&x<132?5:3]);
+    for(int x=-60;x<400;x+=114){
+        rect(s,x,32,2,102,0x222b38);rect(s,x+2,32,1,101,0x303947);
+        linePx(s,x+3,96,x+32,32,0x2a3340);
     }
-    for(int i=0;i<46;i++){unsigned u=scatter(i+90);int x=u%398,y=36+(u>>10)%60;
-        if((x-106)*(x-106)+(y-83)*(y-83)>800)rect(s,x,y,1,1,paint[3+(i%3==0)]);}
-    glint(s,51,57,paint[5]);glint(s,175,68,paint[4]);glint(s,255,46,paint[5]);
-    sprig(s,400,40,338,54,5,3);sprig(s,339,54,285,81,4,4);
-    sprig(s,285,81,233,86,3,4);sprig(s,233,86,195,79,2,4);sprig(s,195,79,174,83,1,4);
-    sprig(s,334,58,316,79,2,4);sprig(s,316,79,313,97,2,4);
-    sprig(s,280,83,264,100,2,4);sprig(s,235,85,222,102,1,4);
-    sprig(s,365,50,340,38,2,3);leaf(s,323,65,-1,-1,17);leaf(s,313,78,1,-1,24);
-    leaf(s,286,80,-1,-1,22);leaf(s,226,86,-1,-1,16);leaf(s,190,80,-1,-1,13);
-    leaf(s,353,52,1,1,25);leaf(s,262,98,1,-1,17);
-    bloom(s,177,84,1,1);bloom(s,224,101,2,1);bloom(s,266,99,1,1);
-    bloom(s,314,97,2,1);bloom(s,342,56,1,1);
+    rect(s,0,128,400,2,0x4d5056);rect(s,0,130,400,4,0x222832);
+    rect(s,0,134,400,19,0x41383f);rect(s,0,136,400,1,0x60515a);rect(s,0,149,400,4,0x292b36);
+    for(int i=0;i<45;i++){unsigned u=scatter(i+77);int x=u%394,y=138+(u>>9)%10;
+        rect(s,x,y,3+(u>>18)%14,1,i%3?0x53434a:0x6b5355);}
+    ellipsePx(s,88,145,35,3,0x2e2b34);
 }
 static void glassBackdrop(Screen s){
     for(int k=0;k<10;k++)rect(s,0,32+k*12,400,13,paint[k<3?0:k<6?1:2]);
@@ -187,39 +244,150 @@ static void tapeHubs(Screen s,int tick){
         ellipsePx(s,x,y,4,4,paint[7]);ellipsePx(s,x,y,2,2,paint[2]);rect(s,x-1,y-1,1,1,paint[8]);
     }
 }
-typedef struct {int x,y,vx,vy,age,kind;} Petal;
+typedef struct {int x,y,vx,vy,age,kind,land,rest;} Petal;
 typedef struct {
-    int position[5],speed[5],lastFlash[5],cursor,tick;
+    int position[5],speed[5],lastFlash[5],contact[5],tick;
+    unsigned cursor,bloomTurn;int kick,kickV,sway,swayV,flutter,flutterV;
+    int shedWait,missing[5],windDir;
     Petal falling[16];
 } Theatre;
 static Theatre show;
+typedef struct {int x,y;} ArtPoint;
+static const ArtPoint flowers[5]={{150,79},{196,69},{246,67},{293,78},{333,95}};
+static const ArtPoint detached[5]={{-5,11},{19,8},{-16,8},{8,11},{-10,4}};
+static int clipArt(int x,int low,int high){return x<low?low:x>high?high:x;}
+static void spring(int *offset,int *speed,int stiffness,int drag,int limit){
+    *speed-=*offset/stiffness+*speed/drag;*offset=clipArt(*offset+*speed,-limit,limit);
+    if(abs(*offset)<stiffness&&abs(*speed)<drag){*offset=0;*speed=0;}
+}
+static ArtPoint branchPoint(int x,int y){
+    int distance=clipArt(x-82,0,295);
+    return (ArtPoint){x+show.sway*distance/(16*275),
+        y+show.kick*(300-distance)/(16*300)+show.sway*distance*distance/(16*295*295)};
+}
+static ArtPoint blossomPoint(int i){
+    ArtPoint p=branchPoint(flowers[i].x,flowers[i].y);
+    p.y+=show.flutter*(i%2?1:-1)/26;
+    return p;
+}
+static void shedPetal(int i){
+    ArtPoint stem=blossomPoint(i);unsigned u=scatter(++show.cursor);
+    Petal *p=&show.falling[(show.cursor-1)%16];
+    p->x=(stem.x+detached[i].x)*16;p->y=(stem.y+detached[i].y)*16;
+    p->vx=-9+(int)(u%19);p->vy=4+(int)(u>>12)%6;p->age=1;p->kind=i;
+    p->land=140+(u>>16)%9;p->rest=0;show.missing[i]=170;
+}
 static void animateTheatre(const Panel *v,int palette){
+    if(show.shedWait)show.shedWait--;
     for(int l=0;l<5;l++){
+        if(show.missing[l]&&v->playing)show.missing[l]--;
+        if(show.contact[l])show.contact[l]--;
         int flash=v->flash[l],hit=flash>show.lastFlash[l]||(flash>=9&&flash==show.lastFlash[l]);
         show.lastFlash[l]=flash;
         if(hit){
-            /* A regular kick completes an arc in roughly half a second.
-               Fast hat retriggers light the ball without pinning it at the ceiling. */
-            if(show.position[l]<64)show.speed[l]=123+3*flash+(l==2?13:0);
+            if(palette==0){
+                /* The audio onset always coincides with contact. Every lane can
+                   be struck again during an unfinished rebound. */
+                show.position[l]=0;show.speed[l]=0;show.contact[l]=6;
+            }else if(show.position[l]<64)show.speed[l]=123+3*flash+(l==2?13:0);
             else if(show.speed[l]>0)show.speed[l]+=5;
-            if(palette==1||palette==2){
-                Petal *p=&show.falling[show.cursor++%16];unsigned n=scatter(show.cursor);
-                static const int budsX[]={177,224,266,314,342},budsY[]={88,109,105,106,61};
-                p->x=(palette==1?budsX[l]:seats[l])*16;p->y=(palette==1?budsY[l]:127)*16;
-                p->vx=(palette==1?-8:0)+(int)(n%11)-5;p->vy=palette==1?5+(int)(n%6):-8-(int)(n%14);
-                p->kind=l;p->age=1;
+            if(palette==1){
+                if(l==0)show.kickV=27;
+                if(l==2)show.swayV=clipArt(show.swayV+(show.sway>18?-33:38),-48,48);
+                if(l==1||l>=3){
+                    show.windDir=!show.windDir;
+                    show.flutterV=(show.windDir?1:-1)*(l==1?23:32);
+                    if(l>=3&&!show.shedWait){
+                        int i=show.bloomTurn++%5;
+                        if(!show.missing[i])shedPetal(i);
+                        show.shedWait=23;
+                    }
+                }
+            }else if(palette==2){
+                unsigned u=scatter(++show.cursor);Petal *p=&show.falling[(show.cursor-1)%16];
+                p->x=seats[l]*16;p->y=127*16;p->vx=(int)(u%11)-5;
+                p->vy=-8-(int)(u%14);p->kind=l;p->age=1;p->rest=0;
             }
         }
+        if(palette==0&&show.contact[l]==5)show.speed[l]=120+(l==2?15:0);
         show.position[l]+=show.speed[l];show.speed[l]-=20;
         if(show.position[l]>16*60){show.position[l]=16*60;show.speed[l]=-6;}
         if(show.position[l]<=0){show.position[l]=0;show.speed[l]=show.speed[l]<-47?-show.speed[l]/3:0;}
     }
+    if(palette==1){
+        spring(&show.kick,&show.kickV,4,3,40);spring(&show.sway,&show.swayV,8,5,128);
+        spring(&show.flutter,&show.flutterV,3,4,50);
+    }
     for(int i=0;i<16;i++)if(show.falling[i].age){
-        Petal *p=&show.falling[i];p->age++;p->x+=p->vx+((p->age/10+i)%2?3:-3);p->y+=p->vy;
-        if(palette==1&&p->age%6==0&&p->vy<16)p->vy++;
-        if(p->y>=149*16||p->y<36*16||p->age>=150)p->age=0;
+        Petal *p=&show.falling[i];
+        if(palette==1&&p->rest){
+            if(v->playing&&++p->rest>85)p->age=0;
+            continue;
+        }
+        p->age++;int waft=((p->age/10+i)%2?1:-1);
+        p->x+=p->vx+waft*(palette==1?8:3);p->y+=p->vy;
+        if(palette==1){
+            if(p->age%5==0&&p->vy<22)p->vy++;
+            if(p->y>=p->land*16){p->y=p->land*16;p->rest=1;p->vy=p->vx=0;}
+        }else if(p->y<36*16||p->age>=150)p->age=0;
     }
     if(v->playing)show.tick=(show.tick+1)%12000;
+}
+static void orchidStem(Screen s,ArtPoint a,ArtPoint b,int width){
+    for(int i=width;i>=0;i--)linePx(s,a.x,a.y+i,b.x,b.y+i,i==0?0x8fa084:i==width?0x3b4040:0x5d6f54);
+}
+static void earthPetal(Screen s,const Petal *p,const int *inks){
+    int x=p->x/16,y=p->y/16;
+    if(p->rest){ellipsePx(s,x+1,y+1,5,1,0x382b37);rect(s,x-4,y,8,1,0xa56d85);rect(s,x-1,y-1,5,1,0xd7a4a0);return;}
+    static const int turns[]={0,1,2,3,2,1};
+    int face=turns[((p->age-1)/7)%6];
+    artSprite(s,x,y,loose[p->kind][face],inks);
+}
+static void orchidPlant(Screen s,const Panel *v){
+    const int *inks=orchidLight(v->filterNow);int bounce=show.kick/16;
+    ArtPoint base=branchPoint(83,117);
+    static const ArtPoint spike[]={{83,117},{89,103},{99,88},{116,75},{137,64},{167,55},{203,52},{237,53},{270,59},{297,68},{321,79},{345,94},{364,104}};
+    ArtPoint prev=base;
+    for(unsigned i=1;i<sizeof(spike)/sizeof(spike[0]);i++){
+        ArtPoint next=branchPoint(spike[i].x,spike[i].y);orchidStem(s,prev,next,i<5?3:2);
+        if(i%2==0){rect(s,next.x-1,next.y,4,2,0x9ba586);rect(s,next.x+1,next.y+2,3,1,0x665751);}
+        prev=next;
+    }
+    /* One node and curved pedicel per flower; no leaves grow from the spike. */
+    for(int i=0;i<5;i++){
+        ArtPoint node=branchPoint((int[]){137,167,237,270,321}[i],(int[]){64,55,53,59,79}[i]);
+        ArtPoint face=blossomPoint(i);
+        ArtPoint mid={face.x-8,face.y-7};orchidStem(s,node,mid,1);orchidStem(s,mid,face,1);
+    }
+    ArtPoint tip=branchPoint(357,101);artSprite(s,tip.x,tip.y,budArt,inks);
+    ArtPoint small=branchPoint(367,106);ellipsePx(s,small.x,small.y,4,3,0x677c60);
+    rect(s,small.x,small.y-2,2,1,0xb6a697);
+    tiltedArt(s,base.x,base.y,blades[1],inks,-show.sway/58);
+    tiltedArt(s,base.x,base.y,blades[3],inks,show.sway/54);
+    artSprite(s,83,141+bounce,potArt,inks);
+    tiltedArt(s,base.x-1,base.y-1,blades[0],inks,show.kick/17);
+    tiltedArt(s,base.x+2,base.y,blades[2],inks,-show.kick/18);
+    /* Farthest and smallest blossoms first, the broad frontal flower last. */
+    static const int order[]={4,0,3,2,1};
+    for(int k=0;k<5;k++){
+        int i=order[k];ArtPoint f=blossomPoint(i);
+        int tilt=show.flutter*(i%2?1:-1)/19+show.sway/72;
+        tiltedArt(s,f.x,f.y,blossoms[i][show.missing[i]>0],inks,tilt);
+        if(show.missing[i]>0&&show.missing[i]<28){
+            const BotanicalSprite sep=loose[i][0];int advance=28-show.missing[i];
+            for(int j=0;j<sep.count;j++){
+                const ArtSpan *span=sep.spans+j;
+                int dx=span->x+detached[i].x,dy=span->y+detached[i].y;
+                if(dx*dx+dy*dy<=advance*advance)rect(s,f.x+dx,f.y+dy+dx*tilt/32,1,span->length,inks[span->ink]);
+            }
+        }
+    }
+    for(int i=0;i<16;i++)if(show.falling[i].age)earthPetal(s,&show.falling[i],inks);
+    if(v->resNow>25&&v->flash[1]>=7){
+        ArtPoint f=blossomPoint(show.bloomTurn%5);
+        rect(s,f.x-4,f.y-2,2+v->resNow/35,1,0xffe7ba);
+        rect(s,f.x-3,f.y-3,1,2,0xfff1cc);
+    }
 }
 static void drawTheatre(Screen s,const Panel *v){
     static uint8_t backdrop[400][THEATRE_H*3];
@@ -232,21 +400,16 @@ static void drawTheatre(Screen s,const Panel *v){
         memset(&show,0,sizeof(show));lastPalette=palette;
     }else for(int x=0;x<400;x++)memcpy(s.buf+3*(240*x+240-THEATRE_Y-THEATRE_H),backdrop[x],sizeof(backdrop[x]));
     animateTheatre(v,palette);
-    if(palette==1||palette==2){
+    if(palette==1)orchidPlant(s,v);
+    else if(palette==2){
         for(int i=0;i<16;i++)if(show.falling[i].age){
-            Petal *p=&show.falling[i];int x=p->x/16,y=p->y/16;
-            if(palette==1){int lean=(p->age/8+i)%3-1;rect(s,x,y,3,2,paint[11]);rect(s,x+lean+1,y-1,2,2,paint[13]);}
-            else {int r=2+p->kind%3;ellipsePx(s,x,y,r,r,paint[5]);ellipsePx(s,x,y,r-1,r-1,paint[2]);rect(s,x-1,y-r+1,2,1,paint[8]);}
+            Petal *p=&show.falling[i];int x=p->x/16,y=p->y/16,r=2+p->kind%3;
+            ellipsePx(s,x,y,r,r,paint[5]);ellipsePx(s,x,y,r-1,r-1,paint[2]);rect(s,x-1,y-r+1,2,1,paint[8]);
         }
         for(int l=0;l<5;l++){
-            if(palette==2){
-                int x=seats[l],r=radii[l],y=104-show.position[l]/30;
-                ellipsePx(s,x,y,r,r,paint[5]);ellipsePx(s,x,y-1,r-2,r-2,paint[1]);rect(s,x-r/2,y-r+2,r/2,2,paint[7]);
-                rect(s,x+2,y+r-3,r/2,1,paint[9]);glint(s,x-r/2,y-r/2,paint[v->flash[l]?8:6]);
-            }else if(v->flash[l]>1){
-                int x=(int[]){177,224,266,314,342}[l],y=(int[]){84,101,99,97,56}[l];
-                glint(s,x,y,paint[13]);
-            }
+            int x=seats[l],r=radii[l],y=104-show.position[l]/30;
+            ellipsePx(s,x,y,r,r,paint[5]);ellipsePx(s,x,y-1,r-2,r-2,paint[1]);rect(s,x-r/2,y-r+2,r/2,2,paint[7]);
+            rect(s,x+2,y+r-3,r/2,1,paint[9]);glint(s,x-r/2,y-r/2,paint[v->flash[l]?8:6]);
         }
     }else if(palette==3){
         tapeHubs(s,show.tick);
@@ -257,11 +420,19 @@ static void drawTheatre(Screen s,const Panel *v){
             rect(s,165+l*15,92,6,1,paint[v->flash[l]>5?8:6]);
         }
     }else for(int l=0;l<5;l++){
-        int x=seats[l],r=radii[l],height=show.position[l]/16,y=122-r-height;
-        int shadow=r-height/8;if(shadow<3)shadow=3;
-        ellipsePx(s,x+2,123,shadow,2,paint[1]);
-        if(height>7){rect(s,x-1,y+r+3,1,4,paint[4]);rect(s,x+2,y+r+4,1,7,paint[3]);}
-        marble(s,x,y,r,palette==3);
-        if(v->flash[l]>=7)glint(s,x+r/2,y-r+1,paint[8]);
+        int x=seats[l],r=radii[l],height=show.position[l]/16,age=show.contact[l];
+        int flex=(int[]){0,0,1,-1,0,1,3}[age];
+        int face=strikeY[l]+flex,y=face-r-height;
+        woodKey(s,l,flex,v->filterNow);
+        int shadow=r-height/7;if(shadow<3)shadow=3;
+        ellipsePx(s,x+2,face+1,shadow,2,wood[l][1]);
+        if(age>=4){
+            int spread=11+(6-age)*3;
+            rect(s,x-spread-3,face-1,4,1,wood[l][5]);rect(s,x+spread,face-1,4,1,wood[l][5]);
+            if(v->resNow>40){rect(s,x-spread,face-3,2,1,wood[l][4]);rect(s,x+spread,face-3,2,1,wood[l][4]);}
+        }
+        if(height>7){rect(s,x-1,y+r+3,1,3,paint[4]);rect(s,x+2,y+r+4,1,5,paint[3]);}
+        marble(s,x,y,r,0);
+        if(age>=4)glint(s,x+r/2,y-r+1,paint[8]);
     }
 }
