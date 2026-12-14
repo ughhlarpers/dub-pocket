@@ -32,3 +32,9 @@ The microphone uses libctru MICU in signed PCM mode. The Stage performance recor
 - [devkitPro microphone example](https://github.com/devkitPro/3ds-examples/tree/master/audio/mic)
 - [JIANT for M-VAVE FM-1](https://github.com/workeffortwaste/JIANT)
 - [FM Stud1o for M-VAVE FM-1](https://github.com/MPASTEAU/FM-Stud1o-FM-1-Firmware)
+
+## Make a copyable SD layout
+
+After a native build, run `python package_sd.py` to write the install ZIP under `build/`. It contains the three editable song packs, the PC transfer tool and the player guide. Pass `--studio-guide path/to/guide.html` to include an offline interactive guide.
+
+GitHub Actions runs the host checks and builds a separate SD package with a pinned devkitPro Docker image. The downloadable CI artifact corresponds to that revision. Versioned player builds are under Releases.

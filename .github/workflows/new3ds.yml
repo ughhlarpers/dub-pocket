@@ -1,0 +1,21 @@
+name: Build 3DS homebrew
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  new3ds:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build executable
+        run: python3 build.py --sdk /opt/devkitpro --flite vendor/flite --build build
+      - name: Assemble SD layout
+        run: python3 package_sd.py
+      - name: Preserve testable SD package
+        uses: actions/upload-artifact@v4
+        with:
+          name: dub-pocket-new3ds
+          path: build/Dub-Pocket-*-New3DS.zip
+          if-no-files-found: error
