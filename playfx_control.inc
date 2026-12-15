@@ -17,6 +17,36 @@ static void textureMove(int x){
     if(grainDrag==1)t->size=v;
     if(grainDrag==2)t->scatter=v;
 }
+static void editSlice(int x,int y){
+    if(y<110){
+        cutPad=1+x/40+8*(y>=82);
+        if(!synth.playing)playCut(&synth,&project,cutPad);
+        else tell("Editing this pad / changes on the next hit");
+        return;
+    }
+    if(y<144&&x<80){remixView=1;return;}
+    if(project.lock&8){tell("Unlock Chord to edit slices");return;}
+    SliceFX *f=project.sliceFX+cutPad-1;
+    SliceFX before=*f,after=before;
+    if(y<144){
+        if(x<160)after.reverse=!after.reverse;
+        else if(x<240){
+            after.echo=(after.echo+1)%4;
+            tell(after.echo?"Only marked pads feed automatic delay":"Pad send off / repeats decay");
+        }else after=(SliceFX){0};
+    }else{
+        int dir=(x%160)<80?-1:1;
+        if(y<177){
+            if(x<160)after.pitch=limit(after.pitch+dir,-12,12);
+            else after.filter=limit(after.filter+dir,-4,4);
+        }else if(x<160)after.attack=limit(after.attack+dir,0,4);
+        else after.gate=limit(after.gate-dir,0,4);
+    }
+    if(memcmp(&before,&after,sizeof before)){
+        checkpoint();*f=after;
+        if(!synth.playing)playCut(&synth,&project,cutPad);
+    }
+}
 static void textureTouch(int x,int y){
     struct Texture *t=&project.texture;
     int col=x/80;
@@ -63,9 +93,14 @@ static void textureTouch(int x,int y){
         else if((t->slices==1||t->slices==3)&&synth.own[3].frames)playCut(&synth,&project,cutPad);
         else playLane(&synth,&project,3);
     }else if(fxTab==2){
+        if(remixView==2){editSlice(x,y);return;}
         if(remixView){
             if(y<86){
-                synth.remix.pad=0;
+                synth.remix.pad=0;col=x/64;
+                if(col==4){
+                    remixView=2;remixDrag=remixWrite=0;
+                    tell("Choose pad / left half - / right half +");return;
+                }
                 if(!col){remixView=remixWrite=0;return;}
                 if(col==1)setCuts(t->slices==3?1:3);
                 if(col==2){

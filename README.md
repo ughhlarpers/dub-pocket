@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.33.0 prerelease
+## Try the 0.34.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.34.0) · [Watch the pad edits](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.34.0/Slice.mp4) · [Double Back · 4:25](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.34.0/Double-Back.mp3)
+
+Open **Chops > Remix > Edit**. [Shape one slice](PLAY.md#edit-one-slice) while the loop plays. Double Back reverses 06, pitches 10 down an octave and sends 15 to tape echo. The SD ZIP includes 46 editable packs. Back up projects and samples first. Older builds cannot read DP34 saves. Audio and video use the host engine. Hardware tests remain pending.
+
+## Smart chops in 0.33.0
 
 [SD ZIP with the final Offcut arrangement](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Dub-Pocket-0.33.0-New3DS-r2.zip) · [FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.33.0) · [Watch the remix pads](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Remix.mp4) · [Offcut · 4:27](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Offcut.mp3)
 
@@ -35,7 +41,7 @@ Open **Record > Resample** to turn a pattern into sixteen chops, a granular pad 
 - [Refraction · 4:43](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Refraction.mp3) turns [these keys](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Keys.wav) into a moving dub pad.
 - [Overtime · 4:21](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Overtime.mp3) cuts [a disco phrase](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Disco.wav) and layers [a string reply](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Strings.wav) over new drums.
 
-Back up songs and samples before upgrading. Saves use DP33. Audio and video were rendered on the host. Hardware tests are pending.
+Back up songs and samples before upgrading. New saves use DP34. Audio and video were rendered on the host. Hardware tests are pending.
 
 ### Play FX in 0.30.0
 

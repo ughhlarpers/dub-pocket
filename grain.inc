@@ -86,8 +86,23 @@ static void cutVoice(Engine *e,const Project *p,int part,int step,float gain){
     s.frames=sliceFrame(&s,j+1,p->texture.slices==3);
     // Internal prints follow tempo like a pitched record. Imported WAVs stay native.
     float speed=p->printBpm?(float)p->bpm/p->printBpm:1.f;
+    SliceFX f=p->sliceFX[j];
+    if(f.pitch)speed*=exp2f(f.pitch/12.f);
     Voice *v=start(e,step<0?5:3,s,speed,gain);
+    if(step>=0){
+        int send=p->rule[p->activePattern][3][step]>>2;
+        v->stepEcho=send&&due(send,e->pass);
+    }
+    v->cutFirst=from;v->backwards=f.reverse;
+    v->sliceSend=((float[]){0,.38f,.78f,1.28f})[f.echo];
+    if(f.filter){
+        float a=((float[]){0,.42f,.19f,.075f,.026f})[abs(f.filter)];
+        v->sliceLow=f.filter<0?a:-((float[]){0,.025f,.07f,.16f,.36f})[f.filter];
+    }
+    float length=(s.frames-from)*SR/(speed*s.rate);
+    if(f.gate)v->gateFrames=1+(int)(length*((float[]){1,.75f,.50f,.25f,.125f})[f.gate]);
     v->pos=from;v->mixLane=3;v->attackStep=1.f/48;
+    if(f.attack)v->attackStep=1.f/fmaxf(1.f,fminf(length*.8f,SR*.001f*((int[]){0,8,20,45,90})[f.attack]));
     if(step<0)e->hitSerial[3]++;
 }
 // Short taps survive until the next division. A held pad retriggers.

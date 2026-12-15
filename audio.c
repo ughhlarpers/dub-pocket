@@ -854,9 +854,16 @@ static int16_t pcm(float v){
 static float interpolate(const Voice *v,int at,int channel,float frac){
     int stride=v->sample.channels,last=v->sample.frames-1;
     const int16_t *data=v->sample.pcm+channel;
+    // Elapsed position always advances. Mirror the source coordinate only,
+    // and clamp both cubic neighbours to this slice, including fractional rates.
+    if(v->backwards){
+        at=last-(at-v->cutFirst);
+        if(frac>0&&at>v->cutFirst){at--;frac=1-frac;}
+        else frac=0;
+    }
     float b=data[at*stride];
     if(frac==0)return b;
-    float a=data[(at?at-1:0)*stride],c=data[(at<last?at+1:last)*stride];
+    float a=data[(at>v->cutFirst?at-1:v->cutFirst)*stride],c=data[(at<last?at+1:last)*stride];
     float d=data[(at+2<last?at+2:last)*stride];
     return b+.5f*frac*(c-a+frac*(2*a-5*b+4*c-d+frac*(3*(b-c)+d-a)));
 }
@@ -923,6 +930,12 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             v->releaseGain*=v->releaseMultiplier;
             if(v->releaseGain<.00003f){v->fade=0;break;}
         }
+        if(v->sliceLow){
+            float rate=fabsf(v->sliceLow);
+            v->sliceL+=rate*(left-v->sliceL);v->sliceR+=rate*(right-v->sliceR);
+            if(v->sliceLow>0){left=v->sliceL;right=v->sliceR;}
+            else{left-=v->sliceL;right-=v->sliceR;}
+        }
         if(shade){
             v->toneLeft+=toneRate*(left-v->toneLeft);
             v->toneRight+=toneRate*(right-v->toneRight);
@@ -964,7 +977,8 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             left*=edge;right*=edge;
         }
         meter=maximum(meter,maximum(fabsf(left),fabsf(right)));
-        if(v->stepEcho)echoInput[i]+=.5f*(left+right);
+        if(v->sliceSend)echoInput[i]+=.5f*(left+right)*v->sliceSend;
+        else if(v->stepEcho)echoInput[i]+=.5f*(left+right);
         if(word&&at>=first&&at<last){
             int edge=at-first;
             if(edge>last-at)edge=last-at;
@@ -1089,7 +1103,7 @@ static float rampEcho(float current,float target){
 /* Preserve the original delay as the neutral route. Each alternative uses the
  * same two delay lines, so changing echo style can keep the existing repeats. */
 static void colorEcho(Engine *e,const Project *p,const float head[2],const float mix[2],
-                      float word,float hit,float send,float space,const float capture[2],float live,const float *route){
+                      float word,float hit,float send,float space,const float capture[2],float live,const float *route,int focus){
     float half[2]={0},three[2]={0};
     for(int k=0;k<3;k++)e->echoStyle[k]=rampEcho(e->echoStyle[k],p->djEchoMode==k+1);
     float clean=e->echoStyle[0],tape=e->echoStyle[1],wide=e->echoStyle[2];
@@ -1104,6 +1118,11 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
     if(route){
         global=.55f+.4f*send+.48f*e->echoThrow;
         oldInput=.5f*(route[0]+route[1])*global+programmed;
+    }
+    if(focus){
+        global=.88f*e->echoThrow;
+        oldInput=programmed+dry*global;
+        route=NULL;
     }
     if(e->echoDip>0&&!e->throwD){
         global*=1-e->echoDip;
@@ -1145,6 +1164,11 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
     }
 }
 void render(Engine *e,Project *p,int16_t *out,int frames){
+    // A tagged slice takes over the automatic send, leaving explicit throws,
+    // step sends, word echo and already circulating repeats intact.
+    int sliceEcho=0;
+    if((p->texture.slices==1||p->texture.slices==3)&&!(p->useFactory&8)&&e->own[3].frames)
+        for(int j=0;j<16;j++)sliceEcho|=p->sliceFX[j].echo;
     int blockFrames=frames;
     e->barEdge=-1;
     static const float beatTime[]={45.f,60.f,30.f,20.f};
@@ -1403,7 +1427,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(colored||e->echoRetime||live!=1.f){
             float head[2];readEchoHead(e,1,1,head);
             e->echoThrow=rampEcho(e->echoThrow,!!e->throwD);
-            colorEcho(e,p,head,mix,word[i],echoInput[i],send,space,capture,live,p->byLane?e->sends[i]:NULL);
+            colorEcho(e,p,head,mix,word[i],echoInput[i],send,space,capture,live,p->byLane?e->sends[i]:NULL,sliceEcho);
             if(e->echoRetime)e->echoRetime--;
         }else{
             int tap=echoIndex(e->dp,delay);
@@ -1416,6 +1440,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
                 float wordSend=p->lastEcho?word[i]*(.92f+.3f*send):0;
                 input-=e->echoDip*(input-wordSend);
             }
+            if(sliceEcho)input=(p->lastEcho?word[i]*(.92f+.3f*send):0)+(e->throwD?dry*.74f:0);
             input+=echoInput[i]*(.85f+.25f*send);
             e->delay[0][e->dp]=sat(input+feedback*e->dark[1]);
             e->delay[1][e->dp]=sat(input*.12f+feedback*e->dark[0]);

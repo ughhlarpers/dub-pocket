@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #define SR 32728
+typedef struct {int8_t pitch,filter; uint8_t reverse,attack,gate,echo;} SliceFX;
 struct Texture {uint8_t wet,size,scatter,shift,arp,acid,slices,order;};
 #define STEPS 64
 #include "air_sound.h"
@@ -128,6 +129,7 @@ typedef struct {
     uint8_t cuts[4][64];
     _Alignas(4) uint8_t printBpm;
     uint8_t layerBpm,printColor;
+    _Alignas(4) SliceFX sliceFX[16];
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
 static inline int bassPlayback(const Project *p){
@@ -152,6 +154,7 @@ static inline int sliceFrame(const Sample *s,int i,int smart){
 }
 extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
+    int cutFirst,backwards;float sliceLow,sliceL,sliceR,sliceSend;
     struct PadReader {
         struct PadHead {float pos,rate,pan,inv;int age,length;} head[4];
         int clock,next,left;

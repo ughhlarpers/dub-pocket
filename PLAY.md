@@ -1,4 +1,4 @@
-# Dub Pocket 0.33.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.34.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,17 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-seven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Edit one slice
+
+1. Import **Double Back** from **Grid > New > Open saved songs > Song packs**. Start the groove. Tap **FX > Play FX > Chops > Remix > Edit**. On your own groove you can also start with **Record > Grab last 1 bar > Chops / Chord**.
+2. Tap **06**. Switch Reverse to Forward and listen for the change. Edits apply at the next hit. Stop with A to audition individual pads.
+3. Tap **10**. Tap the left half of Pitch to lower it or the right half to raise it. Pitch changes playback speed like a record. At −12 the pad plays an octave down at half speed. The next slice cuts it off.
+4. Filter moves from four low-pass settings through Off to four high-pass settings. Attack fades the start in. Gate shortens the hit. Try **03** for a short filtered stab and **13** for a slower attack.
+5. Tap **15**. Echo cycles through Off and three send levels. With a pad send enabled, automatic master and lane delay sends give way to the marked pads while Chops is active. Explicit step sends, word echo, live throws and existing tails can still sound. Echo time, style and feedback are shared. Turn off the last pad send to restore automatic delay routing.
+6. **Reset** clears just the selected pad. **Y** undoes the last edit. **< Pads** returns to live playing. R marks reverse, E marks echo and + or − marks pitch changes. An asterisk marks other edits. Settings follow pad numbers across patterns, including Rotate and Swap. Replacing the Chord sample clears them.
+
+**Double Back** uses the two-bar **Downstroke** capture at 104 BPM with a separate **Unison** line. The finished track plays at 124 BPM. Use **Grid > Track** to play the full arrangement.
 
 ## Remix a sample
 
@@ -306,7 +317,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP33. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP34. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

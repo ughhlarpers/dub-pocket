@@ -579,7 +579,7 @@ static void sampleAction(int action){
         project.echoWord=LAST_WORD;synth.breathWrite=BREATH_IDLE;tell("Recorded voice assigned / B to fire");
     }else{
         checkpoint();if(lane>=2&&lane<4)project.synth[lane-2].on=0;project.useFactory&=~(1<<lane);discard(&synth.own[lane]);synth.own[lane]=tmp;
-        if(lane==3){project.printBpm=0;project.texture.slices=0;}
+        if(lane==3){project.printBpm=0;project.texture.slices=0;memset(project.sliceFX,0,sizeof project.sliceFX);}
         snprintf(project.file[lane],PATHLEN,"%s",action==4?"":files[fileIndex]);
         tell(action==4?"Kit voice restored":"Sample assigned");
     }
@@ -643,7 +643,7 @@ static void micAction(int x,int y){
         if(micLane>=2&&micLane<4)project.synth[micLane-2].on=0;
         project.useFactory&=~(1<<micLane);snprintf(project.file[micLane],PATHLEN,"%s",micClip.saved);
     }
-    if(micLane==3){project.printBpm=0;project.texture.slices=0;}
+    if(micLane==3){project.printBpm=0;project.texture.slices=0;memset(project.sliceFX,0,sizeof project.sliceFX);}
     discard(&synth.own[micLane]);synth.own[micLane]=sample;
     playLane(&synth,&project,micLane);LightLock_Unlock(&lock);
     snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
@@ -1949,7 +1949,7 @@ int main(void){
             if(page!=PLAY_FX||fxTab!=2||!remixView)remixView=remixWrite=0;
         }else if(!(held&KEY_TOUCH)){
             synth.remix.held=0;remixDrag=0;
-        }else if(remixDrag){
+        }else if(remixDrag&&remixView==1){
             touchPosition pos;hidTouchRead(&pos);
             if(pos.py>=86&&pos.py<210){
                 int part=1+pos.px/80+4*((pos.py-86)/31);

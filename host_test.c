@@ -962,7 +962,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP33, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP34, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -998,7 +998,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP33 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP34 recall");
         {
             static int16_t beats[SR*8*2];
             Sample s={beats,8*SR,SR,2,0,0,NULL};
@@ -1029,6 +1029,46 @@ int main(int argc,char **argv){
             run(&a,&p,SR/8);assert(a.remix.edits==3);
             assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.texture.slices==3&&q.cuts[0][4]==9);
             puts("PASS stereo transient timing, long files, silence, quantized Jam, Write, release, locks, pins and reload");
+        }
+        {
+            static int16_t ramp[16384];
+            for(int j=0;j<16384;j++)ramp[j]=4000+(j%1024)*12;
+            Sample sample={ramp,16384,SR,1,0,0,NULL,{0},0};
+            starter(&p);p.bars=1;p.mute=23;p.useFactory=0;p.texture.slices=1;p.grid[0][3]=1;
+            p.cuts[0][0]=2;
+            p.sliceFX[1]=(SliceFX){-12,-2,1,2,2,0};
+            p.sliceFX[7].echo=3;
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q));
+            assert(!memcmp(q.sliceFX,p.sliceFX,sizeof p.sliceFX));
+            resetEngine(&a);a.own[3]=sample;render(&a,&p,block,128);
+            Voice *v=&a.voice[0];
+            assert(v->backwards&&v->cutFirst==1024&&v->pos==1088&&v->delta==.5f);
+            assert(v->sliceLow>0&&v->attackGain<.25f&&v->gateFrames>0&&!v->sliceSend);
+            p.texture.order=2;p.sliceFX[5].filter=3;
+            resetEngine(&a);a.own[3]=sample;render(&a,&p,block,128);
+            assert(!a.voice[0].backwards&&a.voice[0].sliceLow<0&&a.voice[0].pos==5248);
+            p.texture.order=0;p.delay=80;p.mute=20;p.grid[0][0]=1;p.echoSend[0]=p.echoSend[3]=80;
+            for(int mode=0;mode<4;mode++)for(int route=0;route<2;route++){
+                p.djEchoMode=mode;p.byLane=route;
+                for(int marked=0;marked<2;marked++){
+                    p.cuts[0][0]=marked?8:2;
+                    resetEngine(&a);a.own[3]=sample;render(&a,&p,block,512);
+                    float sum=0;for(int i=0;i<512;i++)sum+=fabsf(a.delay[0][i]);
+                    assert(marked?sum>.01f:sum==0);
+                }
+            }
+            // Fractional playback of a reversed pad must match a separately
+            // reversed reference, including both edges, without neighbour bleed.
+            static int16_t inverted[16384];
+            for(int j=0;j<1024;j++)inverted[1024+j]=ramp[2047-j];
+            p.mute=23;p.cuts[0][0]=2;p.sliceFX[1].gate=0;
+            q=p;q.sliceFX[1].reverse=0;
+            resetEngine(&a);resetEngine(&b);a.own[3]=b.own[3]=sample;b.own[3].pcm=inverted;
+            for(int j=0;j<2;j++){
+                render(&a,&p,block,1024);render(&b,&q,other,1024);
+                assert(!memcmp(block,other,4096));
+            }
+            puts("PASS slice FX recall, reverse and pitch, filters, attack, gate, order and isolated sends in all four echoes");
         }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;
