@@ -59,15 +59,19 @@ static void finishVoice(int wait){
     if(writer||takePending)return;
     LightLock_Lock(&lock);
     if(takePending){LightLock_Unlock(&lock);return;}
+    Sample retired={0};
     if(generatedVoice.frames){
         checkpoint();if(strcmp(project.phrase,voiceRequest.phrase)){project.echoWord=LAST_WORD;wordPage=0;}
         strcpy(project.phrase,voiceRequest.phrase);project.vocalFile[0]=0;
         if(voiceRequest.whisper!=1)synth.breathWrite=BREATH_IDLE;
         project.whisper=voiceRequest.whisper;project.speaker=voiceRequest.speaker;
-        discard(&synth.own[4]);synth.own[4]=generatedVoice;generatedVoice=(Sample){0};
+        retired=synth.own[4];
+        if(retired.pcm)for(int j=0;j<24;j++)
+            if(synth.voice[j].sample.pcm==retired.pcm)synth.voice[j]=(Voice){0};
+        synth.own[4]=generatedVoice;generatedVoice=(Sample){0};
         playLane(&synth,&project,4);tell("Voice ready  /  B to fire");
     }else tell("Could not render phrase");
-    LightLock_Unlock(&lock);threadFree(voiceWorker);voiceWorker=NULL;
+    LightLock_Unlock(&lock);free((void*)retired.pcm);threadFree(voiceWorker);voiceWorker=NULL;
 }
 static Sample jobOwn[5],audition;
 
@@ -691,6 +695,54 @@ static void liveAction(int x,int y){
     }
 }
 #include "track_control.inc"
+static unsigned deleteRevision;
+static void chooseDelete(int slot){
+    if(songBusy())return;
+    if(!songNames[slot][0]){tell("Choose a saved song");return;}
+    if(cue.loader||cue.selected>=0){tell("Clear the DJ cue before deleting");return;}
+    for(int i=0;i<ALBUM_DRAFTS;i++){
+        const AlbumPlan *plan=&albumBook.plan[i];
+        for(int j=0;j<plan->count;j++)if(plan->slots[j]==slot){
+            snprintf(status,sizeof status,"Remove song from album %d first",i+1);return;
+        }
+    }
+    static Project saved;
+    if(!readProject(songDir(slot),&saved)){tell("Could not verify song / kept");return;}
+    deleteRevision=saved.revision;panel.deleteMode=2;panel.deleteSlot=slot;
+}
+static void confirmDelete(void){
+    int slot=panel.deleteSlot;
+    panel.deleteMode=0;
+    if(songBusy())return;
+    if(slot==songSlot){
+        // Switch away first so autosave and shutdown cannot recreate this slot.
+        int other=-1;
+        for(int i=0;i<SONG_SLOTS;i++)if(i!=slot&&songNames[i][0]){other=i;break;}
+        if(other<0)other=nextEmptySong();
+        if(other<0)return;
+        static Project next;
+        if(songNames[other][0]){
+            if(!readProject(songDir(other),&next)){tell("Open another song first");return;}
+        }else starter(&next);
+        if(!useSong(other,&next))return;
+    }
+    if(!deleteSongFiles(songDir(slot),deleteRevision)){tell("Delete failed / check SD");return;}
+    albumHistoryCount=0;songNames[slot][0]=0;songSeconds[slot]=0;shelf=slot/8;
+    tell("Song deleted / slot available");
+}
+static void applyPhrase(void){
+    if(writer||voiceWorker||takePending){tell("Finish audio job first");return;}
+    LightLock_Lock(&lock);
+    int same=!strcmp(panel.draft.text,project.phrase)&&synth.own[4].pcm;
+    if(same)playLane(&synth,&project,4);
+    else voiceRequest=project;
+    LightLock_Unlock(&lock);
+    if(same){panel.editingText=0;tell("Playing current phrase");return;}
+    strcpy(voiceRequest.phrase,panel.draft.text);
+    voiceWorker=threadCreate(synthesizePhrase,NULL,65536,0x33,-2,false);
+    if(voiceWorker){panel.editingText=0;tell("Making voice / old voice stays live");}
+    else tell("Voice worker unavailable / try again");
+}
 static void touch(int x,int y){
     if(page==TRACK_PAGE&&y>=178&&y<210&&x>=254){
         if(!songBusy())startJob(8);
@@ -799,11 +851,13 @@ static void touch(int x,int y){
         Project next;LightLock_Lock(&lock);next=project;LightLock_Unlock(&lock);
         if(y<47)next.speaker=(next.speaker+1)%3;
         else if(y<78){
-            SwkbdState kb;char line[81]={0};swkbdInit(&kb,SWKBD_TYPE_NORMAL,2,80);
-            swkbdSetInitialText(&kb,next.phrase);swkbdSetHintText(&kb,"English vocal phrase");
-            if(swkbdInputText(&kb,line,sizeof(line))!=SWKBD_BUTTON_CONFIRM||!line[0])return;
-            snprintf(next.phrase,sizeof(next.phrase),"%s",line);
+            panel.draft=(PhraseEdit){0};strcpy(panel.draft.text,next.phrase);
+            panel.draft.pos=strlen(panel.draft.text);panel.editingText=1;
+            tell("Tap words to move / B cancels");return;
         }else if(y>=78)next.whisper=limit(x/106,0,2);else return;
+        if(next.speaker==project.speaker&&next.whisper==project.whisper&&synth.own[4].pcm){
+            LightLock_Lock(&lock);playLane(&synth,&project,4);LightLock_Unlock(&lock);return;
+        }
         voiceRequest=next;voiceWorker=threadCreate(synthesizePhrase,NULL,65536,0x33,-2,false);
         tell(voiceWorker?"Rendering phrase  /  pads stay live":"No voice worker available");return;
     }
@@ -811,9 +865,19 @@ static void touch(int x,int y){
     if((page==ALBUM_PAGE||page==ALBUM_PICK)&&y<212){albumTouch(x,y);return;}
     if(page==REC&&x>=160&&y>=178&&y<210){showAlbum();return;}
     if(page==LIBRARY&&y<212){
+        if(y>=23&&y<50&&x>=180){
+            panel.deleteMode=!panel.deleteMode;
+            tell(panel.deleteMode?"Tap a song to delete / confirm next":"Tap a saved name to open it");return;
+        }
+        if(panel.deleteMode){
+            if(y>=52&&y<160)chooseDelete(8*shelf+(y-52)/27*2+x/160);
+            else if(y<50&&x<85){panel.deleteMode=0;page=SONGS;}
+            else if(y>=166&&y<208){panel.deleteMode=0;tell("Song kept");}
+            return;
+        }
         if(y<50){
             if(x<85){page=SONGS;shelf=songSlot/8;}
-            else if(x>=180)shelf=(shelf+(x<250?3:1))%4;
+
         }else if(y>=52&&y<160){
             int slot=8*shelf+(y-52)/27*2+x/160;openSong(slot);
             if(slot==songSlot){page=SONGS;shelf=songSlot/8;}
@@ -1237,9 +1301,28 @@ int main(void){
     int frame=0,padActive=0,morphDrag=0,breathDrag=0,feedbackDrag=0;
     while(aptMainLoop()){
         hidScanInput();u32 down=hidKeysDown(),held=hidKeysHeld();
-        if(down&KEY_START)break;
+        if((down&KEY_START)&&!panel.editingText&&panel.deleteMode!=2)break;
         reap(0);finishVoice(0);
         finishRecorder(0);finishCue(0);
+        if(page!=LIBRARY)panel.deleteMode=0;
+        if(panel.deleteMode==1&&(down&KEY_B)){
+            panel.deleteMode=0;down=held=0;tell("Song kept");
+        }
+        if(panel.editingText||panel.deleteMode==2){
+            touchPosition pos={0};
+            if(down&KEY_TOUCH)hidTouchRead(&pos);
+            if(panel.editingText){
+                int action=down&KEY_B?EDIT_CANCEL:down&KEY_TOUCH?phraseTap(&panel.draft,pos.px,pos.py):EDIT_KEEP;
+                if(action==EDIT_CANCEL){panel.editingText=0;tell("Phrase unchanged");}
+                if(action==EDIT_APPLY)applyPhrase();
+            }else if(down&KEY_B){panel.deleteMode=0;tell("Song kept");}
+            else if((down&KEY_TOUCH)&&pos.py>=174&&pos.py<230){
+                if(pos.px>=8&&pos.px<156){panel.deleteMode=0;tell("Song kept");}
+                if(pos.px>=164&&pos.px<312)confirmDelete();
+            }
+            down=held=0;pendingGrid=0;
+        }
+        panel.voiceBusy=voiceWorker!=NULL;
         if(lesson){
             touchPosition pos={0};
             if(down&KEY_TOUCH)hidTouchRead(&pos);
@@ -1336,7 +1419,7 @@ int main(void){
         if(page==CUE_PAGE)down&=~(KEY_X|KEY_Y|KEY_ZL|KEY_ZR|KEY_CSTICK_DOWN);
         if((down&KEY_Y)&&page!=STAGE_PAGE){padWrite=0;if(page==ALBUM_PAGE||page==ALBUM_PICK)undoAlbum();else undo();}
         if(down&KEY_SELECT)record();
-        circlePosition cp={0};if(!lesson)hidCircleRead(&cp);
+        circlePosition cp={0};if(!lesson&&!panel.editingText&&panel.deleteMode!=2)hidCircleRead(&cp);
         LightLock_Lock(&lock);
         if((down&KEY_A)&&!cue.armed)transport();
         if(down&KEY_X){if(page==LIVE_PAGE){
@@ -1474,10 +1557,14 @@ int main(void){
         panel.lesson=lesson;panel.slice=slice;panel.stamp=stamp;panel.page=page;panel.bar=editBar;panel.lane=lane;panel.writing=writer?jobType:0;
         snprintf(panel.file,sizeof(panel.file),"%s",fileCount?files[fileIndex]:"No WAV files");
         snprintf(panel.status,sizeof(panel.status),"%s",status);
-        if(frame%2==0){
+        if(frame%2==0||(panel.editingText&&(hidKeysDown()&KEY_TOUCH))){
             static Panel lastLower;
             static int repaint=2;
             static Panel lower;lower=panel;
+            if(panel.editingText){
+                memset(&lower,0,sizeof lower);
+                lower.editingText=1;lower.draft=panel.draft;
+            }
             if(lower.page!=LIVE_PAGE)lower.liveBeat=lower.liveNext=lower.liveNow=0;
             if(lower.page!=MOOD_PAGE&&lower.page!=DRAW_PAGE)lower.moodBar=0;
             if(lower.page!=HARMONY_PAGE)lower.chordBar=0;
@@ -1495,7 +1582,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     closeMicrophone(&micClip);

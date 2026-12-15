@@ -198,6 +198,20 @@ static int latest(const char *dir,Save *result){
     *result=a;return 0;
 }
 int readProject(const char *dir,Project *p){Save s;if(latest(dir,&s)<0)return 0;*p=s.p;return 1;}
+// Slot zero shares a directory with the album book and every other slot.
+// Remove only known project files. Keep the most recent valid save until last.
+int deleteSongFiles(const char *dir,unsigned expectedRevision){
+    Save s;int current=latest(dir,&s);
+    if(current<0||s.p.revision!=expectedRevision||strlen(dir)>280)return 0;
+    char path[320];
+    const char *names[]={"pre15.tmp","pre15.dp",current?"session0.dp":"session1.dp",
+                         current?"session1.dp":"session0.dp"};
+    for(int i=0;i<4;i++){
+        snprintf(path,sizeof path,"%s/%s",dir,names[i]);
+        if(remove(path)&&(i==3||errno!=ENOENT))return 0;
+    }
+    return 1;
+}
 int readBackup(const char *dir,Project *p){
     Save old;if(!slot(dir,2,&old))return 0;
     *p=old.p;return 1;

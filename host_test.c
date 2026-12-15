@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "phrase_edit.h"
 #include "album.h"
 #include "takefile.h"
 #include "clipview.h"
@@ -262,6 +263,33 @@ static void checkAlbums(void){
 #include "stem_checks.h"
 #include "presets.h"
 int main(int argc,char **argv){
+    {
+        PhraseEdit e={0};
+        assert(phraseTap(&e,240,215)==EDIT_KEEP);
+        phraseTap(&e,0,58);phraseTap(&e,70,168);phraseTap(&e,319,159);
+        assert(!strcmp(e.text,"q ?"));
+        phraseTap(&e,27,24);phraseTap(&e,32,60);assert(!strcmp(e.text,"qw ?"));
+        phraseTap(&e,300,170);assert(!strcmp(e.text,"q ?"));
+        assert(phraseTap(&e,240,215)==EDIT_APPLY&&phraseTap(&e,1,215)==EDIT_CANCEL);
+        phraseTap(&e,100,212);assert(!e.pos&&!e.text[0]);
+        phraseTap(&e,10,167);for(int i=0;i<96;i++)phraseTap(&e,0,58);
+        assert(e.pos==80&&strlen(e.text)==80&&e.text[79]=='1');
+        phraseTap(&e,319,42);phraseTap(&e,300,170);assert(e.pos==79);
+        strcpy(e.text,"a\xc3\xa9");e.pos=3;phraseTap(&e,300,170);assert(!strcmp(e.text,"a"));
+        puts("PASS voice draft insertion, cancel, apply, erase, UTF-8 and length limit");
+        Project song,otherSong;starter(&song);song.revision=3;
+        assert(!dpMkdir("library")&&!dpMkdir("library/song2"));
+        assert(saveProject("library",&song)&&saveProject("library/song2",&song));
+        FILE *f=fopen("library/album.dp","wb");assert(f);fputs("untouched",f);fclose(f);
+        song.revision=4;assert(saveProject("library",&song));
+        assert(!deleteSongFiles("library",3)&&readProject("library",&otherSong)&&otherSong.revision==4);
+        assert(deleteSongFiles("library",4)&&!readProject("library",&otherSong));
+        assert(readProject("library/song2",&otherSong)&&otherSong.revision==3);
+        f=fopen("library/album.dp","rb");assert(f&&fgetc(f)=='u');fclose(f);
+        assert(saveProject("library",&song)&&deleteSongFiles("library/song2",3));
+        assert(readProject("library",&otherSong)&&otherSong.revision==4);
+        puts("PASS slot deletion, stale selection, sibling isolation, album file and slot reuse");
+    }
     checkStudioProjects();
     for(int style=0;style<8;style++){
         Project song;styleStart(&song,style);assert(song.patternMask==15&&song.bars==(style==7?4:2));

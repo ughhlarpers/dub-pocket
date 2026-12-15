@@ -16,8 +16,7 @@ const char *lanes[]={"Kick","Perc","Bass","Chord"};
 static const unsigned char glyph[][5]={
 {62,81,73,69,62},{0,66,127,64,0},{98,81,73,73,70},{34,65,73,73,54},{24,20,18,127,16},{39,69,69,69,57},{60,74,73,73,48},{1,113,9,5,3},{54,73,73,73,54},{6,73,73,41,30},
 {126,17,17,17,126},{127,73,73,73,54},{62,65,65,65,34},{127,65,65,34,28},{127,73,73,73,65},{127,9,9,9,1},{62,65,73,73,122},{127,8,8,8,127},{0,65,127,65,0},{32,64,65,63,1},{127,8,20,34,65},{127,64,64,64,64},{127,2,12,2,127},{127,4,8,16,127},{62,65,65,65,62},{127,9,9,9,6},{62,65,81,33,94},{127,9,25,41,70},{38,73,73,73,50},{1,1,127,1,1},{63,64,64,64,63},{31,32,64,32,31},{127,32,24,32,127},{99,20,8,20,99},{3,4,120,4,3},{97,81,73,69,67},
-{0,0,0,0,0},{8,8,8,8,8},{8,8,62,8,8},{32,16,8,4,2},{0,96,96,0,0},{20,127,20,127,20},{0,65,34,20,8},{0,8,20,34,65},{0,54,54,0,0},{0,65,127,65,0},{99,19,8,100,99}
-};
+{0,0,0,0,0},{8,8,8,8,8},{8,8,62,8,8},{32,16,8,4,2},{0,96,96,0,0},{20,127,20,127,20},{0,65,34,20,8},{0,8,20,34,65},{0,54,54,0,0},{0,65,127,65,0},{99,19,8,100,99},{2,1,81,9,6},{0,0,95,0,0},{0,5,3,0,0},{0,80,48,0,0}};
 static const int colors[][8]={
     {0x101716,0x1b2624,0x34413d,0xe5e8d8,0xa1afa3,0xf8bb63,0x88cead,0xee856d},
     {0x1c1226,0x302036,0x51405a,0xfff1e7,0xc6a9bf,0xffaa70,0xe49ee4,0xff8396},
@@ -44,7 +43,7 @@ static void rect(Screen s,int x,int y,int w,int h,int color){
     }
 }
 static void type(Screen s,int x,int y,const char *t,int c,int z){
-    const char *alpha="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ -+/.#><:|%";
+    const char *alpha="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ -+/.#><:|%?!',";
     for(;*t;t++,x+=6*z){
         const char *p=strchr(alpha,toupper((unsigned char)*t));if(!p)continue;
         for(int j=0;j<5;j++)for(int i=0;i<7;i++)if(glyph[p-alpha][j]&(1<<i))rect(s,x+j*z,y+i*z,z,z,c);
@@ -122,8 +121,38 @@ static const char *patches[6][4]={
 #include "studio.inc"
 #include "mood_screen.inc"
 
+static void phraseScreen(Screen s,const PhraseEdit *e){
+    char b[56];
+    snprintf(b,sizeof b,"EDIT VOICE   %02d/80     TAP TEXT TO MOVE",(int)strlen(e->text));
+    type(s,12,6,b,MINT,1);
+    rect(s,0,20,320,37,WELL);
+    for(int i=0;e->text[i];i++){
+        char c[2]={e->text[i],0};int x=20+7*(i%40),y=25+19*(i/40);
+        type(s,x,y,c,TXT,1);
+    }
+    int row=e->pos>=40;rect(s,18+7*(e->pos-row*40),22+19*row,1,13,AMB);
+    for(int r=0;r<3;r++)for(int i=0;i<10;i++){
+        char c[2]={phraseRow(e->numeric,r)[i],0};
+        button(s,i*32,58+r*34,32,34,"",0);
+        type(s,i*32+11,68+r*34,c,TXT,2);
+    }
+    button(s,0,160,64,40,e->numeric?"ABC":"123",0);
+    button(s,64,160,160,40,"Space",0);button(s,224,160,96,40,"< Erase",0);
+    button(s,0,200,80,40,"Cancel",0);button(s,80,200,80,40,"Clear",0);
+    button(s,160,200,160,40,phraseReady(e)?"Apply + hear":"Enter words",phraseReady(e));
+}
 void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
+    if(v->editingText){phraseScreen(s,&v->draft);return;}
+    if(v->deleteMode==2){
+        type(s,18,23,"DELETE SONG?",RED,2);
+        snprintf(b,sizeof b,"%02d  %.19s",v->deleteSlot+1,v->songs[v->deleteSlot%8]);
+        type(s,18,72,b,TXT,2);
+        type(s,18,117,"This cannot be undone.",TXT,1);
+        type(s,18,135,"Samples and exports stay on the SD card.",DIM,1);
+        button(s,8,174,148,56,"Cancel",1);rect(s,165,175,146,54,RED);
+        type(s,202,194,"DELETE",BG,2);return;
+    }
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
     if(v->page==TRACK_PAGE)trackScreen(s,v);
@@ -299,13 +328,14 @@ void drawBottom(uint8_t *fb,const Panel *v){
         return;
     }else if(v->page==LIBRARY){
         button(s,0,23,85,27,"< Songs",0);snprintf(b,sizeof b,"Shelf %d / 4",v->shelf+1);type(s,96,33,b,TXT,1);
-        button(s,180,23,70,27,"<",0);button(s,250,23,70,27,">",0);
+        button(s,180,23,140,27,v->deleteMode?"Cancel delete":"Delete song",v->deleteMode);
         for(int i=0;i<8;i++){
             int slot=8*v->shelf+i;
-            snprintf(b,sizeof b,"%02d  %.19s",slot+1,v->songs[i][0]?v->songs[i]:"New");
+            snprintf(b,sizeof b,"%02d  %.19s",slot+1,v->songs[i][0]?v->songs[i]:(v->deleteMode?"-":"New"));
             button(s,i%2*160,52+i/2*27,160,27,b,slot==v->song);
         }
-        button(s,0,166,80,42,"Quick start",0);button(s,80,166,80,42,"Save a copy",0);button(s,160,166,80,42,"Song packs",0);button(s,240,166,80,42,"Album >",0);
+        if(v->deleteMode)button(s,0,166,320,42,"Choose a song above  /  Tap here to cancel",0);
+        else{button(s,0,166,80,42,"Quick start",0);button(s,80,166,80,42,"Save a copy",0);button(s,160,166,80,42,"Song packs",0);button(s,240,166,80,42,"Album >",0);}
     }else if(v->page==PACKS){
         button(s,0,23,95,27,"< Library",0);type(s,105,33,"SONG PACKS",TXT,1);button(s,226,23,94,27,"Rescan",0);
         for(int i=0;i<4;i++){
@@ -518,7 +548,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"%.14s",v->words->span[i].label);
             button(s,i*88,48,88,29,b,v->p.lastEcho&&selected==i);
         }
-        button(s,264,48,56,29,"Edit",0);
+        button(s,264,48,56,29,v->voiceBusy?"Making":"Edit",0);
         for(int i=0;i<3;i++)button(s,i*106,78,106,25,((const char*[]){"Deep","Whisper","Clear"})[i],v->p.whisper==i);
         if(v->p.whisper==1){
             rect(s,2,105,316,32,WELL);

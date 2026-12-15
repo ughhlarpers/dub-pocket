@@ -187,5 +187,6 @@ int writeTake(const char *dir,int bpm,const int16_t *pcm,int frames,char *name);
 int loadWav(const char *path,Sample *s);
 int saveProject(const char *dir,const Project *p);
 int readBackup(const char *dir,Project *p);
+int deleteSongFiles(const char *dir,unsigned expectedRevision);
 int readProject(const char *dir,Project *p);
 

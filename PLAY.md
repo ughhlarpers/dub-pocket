@@ -1,4 +1,4 @@
-# Dub Pocket 0.15.1 · New Nintendo 3DS / XL
+# Dub Pocket 0.15.2 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,10 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the nine supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Delete a song
+
+Open **Song > Library > Delete song**, tap the song, then check its number and name. Tap **Delete** to permanently free that slot. **Cancel** or B keeps it. Samples and exports stay on the SD card. If the song is in an album, remove it from the album first. Clear any loaded DJ cue before deleting. Deleting the open song switches to another saved song, or starts a fresh one if it was the last.
 
 ## Try the new sounds
 
@@ -259,7 +263,7 @@ Slide the **Clean / Dub / Steel** strip. The middle raises the stereo delay and 
 
 Tap **Write motion**, move the Circle Pad through the pattern, then tap **Write motion** again to loop that movement. Recording writes one filter value per step. **Replay motion** toggles playback and the top display shows the contour. Circle Pad adjustments control the manual filter when replay is off. Tap **Rise**, **Dive**, or **Alarm** to select and fire a siren.
 
-In **Voice**, tap the speaker button to cycle through US male, US female, and Scottish male. Tap **Edit** to type an English phrase up to 80 characters. Select **Deep**, **Whisper**, or **Clear**. In Whisper, slide Breath from 0 to 100 while a phrase plays. The left end keeps just the softened speech. The right end adds the most air. Start at 25, sweep toward 70 for more atmosphere, and press B or place vocal steps to hear another phrase. Save Take captures the sweep. To repeat a sweep, sequence a vocal hit, start the loop, then tap **Write breath**. The button shows **Armed** until bar 1, then **Writing** for one pattern. Move Breath as the words play. Replay starts automatically on the following downbeat. The curve stores four points per sixteenth and follows swing and tempo. **Replay** toggles the saved curve. Dragging the strip during replay switches to manual control. Filter motion runs independently. Save Project keeps the curve and Export Loop renders it when Replay is on. A new phrase renders in the background and auditions when ready. Tap vocal steps to sequence it, or fire it with B. The text, speaker, treatment, and vocal steps are part of the project.
+In **Voice**, tap the speaker button to cycle through US male, US female, and Scottish male. Tap **Edit** to type an English phrase up to 80 characters on the touch screen. Tap the text to move the cursor. **Clear** empties the draft. **Cancel** or B keeps the original. **Apply + hear** renders the new phrase in the background. The old voice stays available while you wait. Applying the same phrase plays it immediately. Select **Deep**, **Whisper**, or **Clear**. In Whisper, slide Breath from 0 to 100 while a phrase plays. The left end keeps just the softened speech. The right end adds the most air. Start at 25, sweep toward 70 for more atmosphere, and press B or place vocal steps to hear another phrase. Save Take captures the sweep. To repeat a sweep, sequence a vocal hit, start the loop, then tap **Write breath**. The button shows **Armed** until bar 1, then **Writing** for one pattern. Move Breath as the words play. Replay starts automatically on the following downbeat. The curve stores four points per sixteenth and follows swing and tempo. **Replay** toggles the saved curve. Dragging the strip during replay switches to manual control. Filter motion runs independently. Save Project keeps the curve and Export Loop renders it when Replay is on. A new phrase renders in the background and auditions when ready. Tap vocal steps to sequence it, or fire it with B. The text, speaker, treatment, and vocal steps are part of the project.
 
 Tap a word directly on **Voice** to echo it and open the feedback strip. **Word echo** or **More words** opens the full phrase in speaking order. Tap one to enable vocal-only echo. Repeated words have separate buttons, and the arrows page through longer phrases. Numbers can appear as several spoken words. Press B to audition. Slide **Feedback** from 0% (one delay repeat) toward 85% for a longer, fading tail. Dragging also shapes repeats already ringing. The tap interval follows the tempo. The send includes the vocal’s current breath treatment. Drums, other lanes, and unselected words stay dry. Tap **Word echo on** to switch back to full-mix sends. Projects remember the selection and feedback. Replacing the phrase starts the selection at its final word.
 
