@@ -1,4 +1,4 @@
-# Dub Pocket 0.26.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.27.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,18 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the nineteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the twenty supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Arrange one groove automatically
+
+1. Open a groove and leave the pattern you like selected. Tap **Grid > Track > Auto**. Choose 3 to 6 minutes. Auto starts at four minutes. Duration rounds to whole bars, up to 256 bars.
+2. Tap **Build new copy** once. The original saves first. A free song slot holds the new arrangement and playback starts. If a track is already running, stop it before building another copy.
+3. Follow the top line. It counts down to the next change. Tap any of the 16 parts to jump there on the next bar. The playhead and drum, note and FX movement continue through section changes.
+4. To edit, stop playback and tap a part. **Role** cycles the transition behavior. Intro and Outro shape the edges. Beat keeps a steady groove. Break darkens the sound. Build opens the filter and raises the sends. Faster builds can double percussion hits and leave a short gap for the Drop. Drop opens the sound and can play an answer after eight bars. Free turns off automatic gestures for that part.
+5. **Edit part** changes the pattern, bar count and lanes. The generated lane switches are editable separately from Role. All parts initially use the pattern you chose. Changes to that pattern affect every part using it.
+6. Use **Track WAV** to export the saved arrangement. **Save Take** also records your live jumps and throws. To listen again, tap the timed Play button. Build new copy creates a fresh arrangement.
+
+Try **Arc 128** from Song packs. Press **Grid > Track > Play 5:00**. The first drop lands at 1:30, the break starts at 2:15, and the second drop arrives at 3:15. The WAV adds a two-second tail.
 
 ## Add fills without rewriting your beat
 
@@ -140,7 +151,7 @@ Allow about 160 MB free for a four-minute song. Wait for the folder name before 
 ## Turn a loop into a track
 
 1. Open **Grid → New** and try House, Garage or Trance. Tap squares until you like the beat. To start with a finished example, use **Grid → New → Open saved songs → Song packs** and import a copy of F minor 120, Cumbia 96 or Trance 138. For an imported song, skip to step 3 and tap the timed Play button.
-2. Tap **Grid → Track**. Pick **Club** for a build and return, **Two peaks** for two rises or **Ambient** for more space. Pick 3 to 6 minutes. **Build new copy** saves the original and starts a new song in a free slot. A single pattern gets related variations. A song with multiple patterns uses them. Times round to whole bars, up to 256 bars. The timed Play button shows the actual length.
+2. Tap **Grid → Track**. Pick **Club** for a build and return, **Two peaks** for two rises or **Ambient** for more space. Pick 3 to 6 minutes. **Build new copy** saves the original and starts a new song in a free slot. These three shapes use related patterns. Use Auto to arrange just the selected pattern. Times round to whole bars, up to 256 bars. The timed Play button shows the actual length.
 3. Follow the line on top. Width shows how many bars a part lasts. Height shows its Energy setting. Tap a numbered part while playing to go there on the next bar. The letter is the pattern it uses. The button with a time starts or stops the arrangement. Use **Play loop** for a single pattern when the arrangement is stopped.
 4. Stop the arrangement. Tap a part, then **Energy** to cycle through automatic changes or Manual. **Edit part** lets you set its pattern, length and muted lanes. Go back with **Grid → Track**. Tap **Grid → Save** to keep changes.
 5. Export **Track WAV** to hear the arrangement with its sounds and a two-second tail. Choose **MIDI** to edit bass on channel 1, chords on 2 and drums on 10 in another sequencer. MIDI uses approximate note lengths. Assign instruments there. Voice, FX, recorded audio and live gestures stay out of MIDI. Use a live take to capture your performance. Find exports in `/3ds/dub-pocket/exports/`.
@@ -185,7 +196,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP28. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP29. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

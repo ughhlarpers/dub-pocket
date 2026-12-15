@@ -2,7 +2,9 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.26.0
+## Playable in 0.27.0
+
+- **Auto** turns one groove into a saved, editable track with section roles, a transition countdown and next-bar jumps. Arc 128 plays from the saved arrangement.
 
 - **Drum movement** adapts to tempo, kick placement and percussion density. Six clocks add pickups, hats, rims, rolls and fills while preserving the source grid.
 

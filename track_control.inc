@@ -1,5 +1,5 @@
 #include "presets.h"
-static int planStyle,planMin=4,synthLane=1,patchDrag=-1;
+static int planStyle=3,planMin=4,synthLane=1,patchDrag=-1;
 static void buildCopy(void){
     if(songBusy())return;
     static Project copy;
@@ -19,12 +19,12 @@ static void buildCopy(void){
 }
 static void trackAction(int x,int y){
     if(y<23)return;
-    if(y<51){planStyle=limit(x/107,0,2);tell("Build a copy to hear this shape");}
+    if(y<51){planStyle=(x/80+3)%4;tell(planStyle==3?"Auto uses this groove / Build saves a copy":"Build a copy to hear this shape");}
     else if(y<79){
         planMin=3+x/80;
         tell(planMin*project.bpm>1024?"Maximum 256 bars / time limited by tempo":"Build a copy uses this approximate length");
     }else if(y>=80&&y<116){
-        if(synth.trackIndex){stopTrack(&synth,&project);tell("Stopped / tap a part then Edit part");}
+        if(synth.trackIndex){selected=synth.trackIndex-1;stopTrack(&synth,&project);tell("Stopped / tap a part then Edit part");}
         else if(!synth.writeMotion&&!synth.breathWrite&&!synth.padMotionWrite){
             startTrack(&synth,&project);tell("Tap a part to jump on the next bar");
         }else tell("Finish recording motion first");
@@ -33,14 +33,14 @@ static void trackAction(int x,int y){
         if(idx>=project.sectionCount)return;
         selected=idx;
         if(synth.trackIndex){synth.nextPart=idx+1;tell("Part queued / lands on the next bar");}
-        else tell("Tap Energy for movement or Edit part for lanes");
+        else tell(project.formStyle==3?"Tap Role for movement / Edit part for lanes":"Tap Energy for movement or Edit part for lanes");
     }else if(y>=178&&y<210){
-        selected=limit(selected,0,project.sectionCount-1);
+        selected=synth.trackIndex?synth.trackIndex-1:limit(selected,0,project.sectionCount-1);
         if(x>=187){page=SYNTH_PAGE;tell("Tap a wave then Hear / Undo goes back");}
         else if(x>=105){page=ARRANGE;tell("Set pattern length and mutes / Grid to exit");}
         else{
             checkpoint();project.energy[selected]=(project.energy[selected]+1)%6;
-            tell("Energy shapes tone and fills / Manual turns off");
+            tell(project.formStyle==3?"Role changes motion / Edit part sets lanes":"Energy shapes tone and fills / Manual turns off");
         }
     }
 }

@@ -9,8 +9,8 @@ static void toneScreen(Screen s,const Panel *v){
         button(s,x,y,i%3==2?106:107,38,toneName[row][i],chosen==i);
     }
 }
-static const char *const arcNames[]={"Club","Two peaks","Ambient"};
-static const char *const weightNames[]={"Manual","Space","Light","Groove","Drive","Peak"};
+static const char *const arcNames[]={"Club","Two peaks","Ambient","Auto"};
+
 static void studioFeedback(Screen s,const Panel *v){
     const Project *p=&v->p;
     if(v->page==SYNTH_PAGE||v->page==TONES_PAGE){
@@ -42,8 +42,17 @@ static void studioFeedback(Screen s,const Panel *v){
     if(v->trackIndex)elapsed+=v->sectionBar;
     int sec=elapsed*240/p->bpm,end=total*240/p->bpm;
     char text[60];rect(s,0,153,400,65,BG);
-    snprintf(text,sizeof text,"%02d / %02d  %s",active+1,p->sectionCount,weightNames[p->energy[active]]);
+    snprintf(text,sizeof text,"%02d / %02d  %s",active+1,p->sectionCount,partName(p,active));
     type(s,6,157,text,TXT,1);
+    if(p->formStyle==3&&v->trackIndex){
+        int left=p->sections[active].bars-v->sectionBar,after=active+1;
+        while(after<p->sectionCount&&!strcmp(partName(p,active),partName(p,after)))
+            left+=p->sections[after++].bars;
+        if(v->nextPart){left=1;after=v->nextPart-1;}
+        snprintf(text,sizeof text,"%d %s > %s",left,left==1?"bar":"bars",
+                 after<p->sectionCount?partName(p,after):"End");
+        type(s,138,157,text,MINT,1);
+    }
     snprintf(text,sizeof text,"%d:%02d / %d:%02d",sec/60,sec%60,end/60,end%60);
     type(s,306,157,text,AMB,1);
     int sum=0;
@@ -53,14 +62,19 @@ static void studioFeedback(Screen s,const Panel *v){
         int h=8+(p->energy[i]?p->energy[i]:2)*6;
         int color=i==active?MINT:i+1==v->nextPart?AMB:MID;
         rect(s,x,212-h,w>2?w-1:1,h,color);
-        if(w>12)type(s,x+3,202,(const char*[]){"A","B","C","D"}[p->sections[i].pattern],i==active?BG:TXT,1);
+        if(p->formStyle==3){
+            if(w>=16){
+                char index[8];snprintf(index,sizeof index,"%02d",i+1);
+                type(s,x+(w-11)/2,202,index,i==active?BG:TXT,1);
+            }
+        }else if(w>12)type(s,x+3,202,(const char*[]){"A","B","C","D"}[p->sections[i].pattern],i==active?BG:TXT,1);
     }
     int pos=6+(elapsed*16+(v->trackIndex&&v->step>=0?v->step%16:0))*388/(16*total);
     rect(s,pos,169,2,45,AMB);rect(s,pos-2,168,6,3,AMB);
 }
 static void trackScreen(Screen s,const Panel *v){
     const Project *p=&v->p;char b[44];
-    for(int i=0;i<3;i++)button(s,i*107,23,i==2?106:107,28,arcNames[i],i==v->planStyle);
+    for(int i=0;i<4;i++){int mode=(i+3)%4;button(s,i*80,23,80,28,arcNames[mode],mode==v->planStyle);}
     for(int i=0;i<4;i++){
         snprintf(b,sizeof b,"%d min",i+3);button(s,i*80,51,80,28,b,v->planMin==i+3);
     }
@@ -70,13 +84,14 @@ static void trackScreen(Screen s,const Panel *v){
     for(int i=0;i<16;i++){
         int x=i%8*40,y=117+i/8*30;
         if(i>=p->sectionCount){rect(s,x+2,y+2,36,26,WELL);continue;}
-        int active=i==v->selected;
-        snprintf(b,sizeof b,"%d%c",i+1,65+p->sections[i].pattern);
+        int active=i==(v->trackIndex?v->trackIndex-1:v->selected);
+        if(p->formStyle==3)snprintf(b,sizeof b,"%.5s",p->energy[i]==3?"Beat":p->energy[i]==0?"Free":partName(p,i));
+        else snprintf(b,sizeof b,"%d%c",i+1,65+p->sections[i].pattern);
         button(s,x,y,40,30,b,active);
         if(p->energy[i])rect(s,x+4,y+23,p->energy[i]*6,2,active?BG:AMB);
         if(i+1==v->trackIndex||i+1==v->nextPart)rect(s,x+3,y+3,34,3,i+1==v->nextPart?AMB:TXT);
     }
-    snprintf(b,sizeof b,"Energy / %s",weightNames[p->energy[v->selected]]);
+    snprintf(b,sizeof b,"%s / %s",p->formStyle==3?"Role":"Energy",partName(p,v->trackIndex?v->trackIndex-1:v->selected));
     button(s,0,178,105,32,b,0);
     button(s,105,178,82,32,"Edit part",0);
     button(s,187,178,67,32,"Synth",0);

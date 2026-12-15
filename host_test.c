@@ -887,7 +887,7 @@ int main(int argc,char **argv){
         puts("PASS synth recall, four-minute form, next-bar jump and unique MIDI exports");
     }
     {
-        Project p;starter(&p);p.bpm=120;buildForm(&p,0,4,912);
+        Project p,q;starter(&p);p.bpm=120;buildForm(&p,0,4,912);
         p.sections[0].bars=2;p.energy[0]=4;p.energy[1]=5;
         resetEngine(&a);startTrack(&a,&p);run(&a,&p,SR);
         queueLive(&a,&p,LIVE_BREAK);assert(!a.liveNow);
@@ -898,6 +898,31 @@ int main(int argc,char **argv){
         queueLive(&a,&p,LIVE_NONE);assert(!a.liveNow);
         queueLive(&a,&p,LIVE_FILL);stopTrack(&a,&p);assert(!a.liveNow&&!a.liveNext);
         puts("PASS bar gestures override automatic moves and follow a section jump");
+        for(int genre=0;genre<10;genre++){
+            styleStart(&p,genre);switchPattern(&p,1);Project base=p;
+            for(int minutes=3;minutes<=6;minutes++){
+                buildForm(&p,3,minutes,genre*41+minutes);
+                int roles=0;
+                assert(p.sectionCount==16&&trackBars(&p)==(minutes*p.bpm+1)/4);
+                for(int i=0;i<16;i++){
+                    assert(p.sections[i].pattern==1&&p.sections[i].bars>0&&p.sections[i].bars<=16);
+                    roles|=1<<p.energy[i];
+                    if(p.energy[i]==5)assert(p.sections[i].mutes==0);
+                }
+                assert(roles==62&&p.patternMask==base.patternMask);
+                assert(!memcmp(p.grid,base.grid,sizeof p.grid)&&!memcmp(p.patterns,base.patterns,sizeof p.patterns));
+            }
+        }
+        starter(&p);p.bpm=120;buildForm(&p,3,4,122);
+        assert(saveProject("sendtest",&p)&&readProject("sendtest",&q));
+        assert(q.formStyle==3&&trackBars(&q)==120&&!memcmp(q.sections,p.sections,sizeof p.sections));
+        startTrack(&a,&q);run(&a,&q,SR);
+        assert(a.formGain<.6f);
+        int drop=0;while(q.energy[drop]!=5)drop++;
+        a.nextPart=drop+1;run(&a,&q,2*SR);
+        assert(a.trackIndex==drop+1&&a.formGain>.99f);
+        stopTrack(&a,&q);
+        puts("PASS Auto form over ten styles and four lengths, source protection, recall and drop jump");
     }
     {
         Project p;starter(&p);resetEngine(&a);a.playing=0;

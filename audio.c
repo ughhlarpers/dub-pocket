@@ -352,7 +352,7 @@ void varySection(Engine *e,Project *p,int kind,unsigned seed){
     if(p->activePattern!=original)switchPattern(p,original);
 }
 int loopFrames(const Project *p){return (int)(SR*240.0*p->bars/p->bpm+.5);}
-void resetEngine(Engine *e){prepareWaves();memset(e,0,sizeof(*e));e->step=-1;e->playing=1;e->cut=.5f;}
+void resetEngine(Engine *e){prepareWaves();memset(e,0,sizeof(*e));e->step=-1;e->playing=1;e->formGain=1;e->cut=.5f;}
 static Voice *start(Engine *e,int lane,Sample s,float delta,float gain){
     int slot=e->alloc;float cheapest=1000;
     for(int i=0;i<24;i++){
@@ -671,6 +671,9 @@ static void tick(Engine *e,Project *p){
     if(e->step==0)e->pass=fresh?1:e->pass%4+1;
     if(e->trackIndex&&!(e->step&15)&&!e->liveNow)formBar(e,p);
     int mask=layerMutes(e,p);
+    int building=autoRole(e,p)==4&&!e->liveNow&&p->bpm>=95;
+    int toDrop=building?p->sections[e->trackIndex-1].bars-e->sectionBar:0;
+    if(toDrop==1&&(e->step&15)>=12)mask|=5;
     if(e->step==0){
         if(e->breathWrite==BREATH_ARMED){e->breathWrite=BREATH_WRITING;p->breathReplay=1;}
         else if(e->breathWrite==BREATH_WRITING)e->breathWrite=BREATH_IDLE;
@@ -762,6 +765,9 @@ static void tick(Engine *e,Project *p){
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
         int rolls=p->shape[p->activePattern][l][e->step].repeats;
+        if(building&&l==1&&freeHit&&!rolls&&move<0&&toDrop<=2&&
+           !p->rule[p->activePattern][1][e->step]&&!p->chop[1][e->step]&&
+           ((toDrop==1&&j>=8)||(toDrop==2&&j==14)))rolls=j>=14&&toDrop==1?2:1;
         if(move==4||move==5)rolls=p->rhythmDepth[move]>=85&&j==15?2:1;
         if(e->liveNow==LIVE_FILL&&l==1&&freeHit&&(j==12||j==15)&&!rolls)rolls=1;
         if(rolls){e->rollParts[l]=rolls+1;e->rollLeft[l]=rolls;e->rolling|=1u<<l;}
@@ -1093,6 +1099,14 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float steel=maximum(0,(morph-50.f)/50.f);
         float send=.33f*space+.004f*p->delay+(e->throwD?.74f:0);
         float room=.48f*space+.003f*roomLevel+(e->throwR?.75f:0);
+        int role=autoRole(e,p);
+        float phase=role?partPhase(e,p):0,formGoal=1;
+        if(role==1){
+            if(e->trackIndex==1)formGoal=.32f+.68f*phase;
+            if(e->trackIndex==p->sectionCount)formGoal=1-phase*phase;
+        }
+        if(role==4){send+=phase*.42f;room+=phase*.24f;formGoal=1-.22f*phase;}
+        if(role==2)room+=.22f;
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
@@ -1196,7 +1210,12 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int fc=(p->motionOn&&e->playing&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
         fc-=(int)(fc*.88f*e->driftNow[2]);
         float target=.025f+.83f*(fc*.01f)*(fc*.01f);
-        if(e->trackIndex&&p->energy[e->trackIndex-1]&&!p->motionOn){
+        if(role){
+            float scale=role==1?(e->trackIndex<=p->sectionCount/2?.45f+.45f*phase:1-.64f*phase):
+                        role==2?.49f+.18f*phase:role==4?.48f+.54f*phase:role==5?1.12f:.9f;
+            fc=(int)fminf(100,fc*scale);
+            target=.025f+.83f*fc*fc*.0001f;
+        }else if(e->trackIndex&&p->energy[e->trackIndex-1]&&!p->motionOn){
             int part=e->trackIndex-1;
             int level=p->energy[part];
             float t=(e->sectionBar+(e->step%16)/16.f)/p->sections[part].bars;
@@ -1277,6 +1296,12 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
                 d+=(driven/(1+fabsf(driven))-d)*steel*.8f;
             }
             mix[ch]+=d;
+        }
+        if(role||e->formGain!=1){
+            e->formGain+=.001f*(formGoal-e->formGain);
+            if(formGoal==1&&e->formGain>.99995f)e->formGain=1;
+            for(int ch=0;ch<2;ch++)mix[ch]*=e->formGain;
+            if(p->byLane)for(int k=0;k<3;k++)e->sends[i][k]*=e->formGain;
         }
         float dry=(mix[0]+mix[1])*.5f;
         float live=1.f,capture[2]={0};

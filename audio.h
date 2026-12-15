@@ -155,6 +155,7 @@ typedef struct {
     int liveNext,liveNow,recallCount,nextPart;
     StripState fx[5];
     unsigned swellStep;
+    float formGain;
     uint8_t rhythmPulse[6];
     float reduction[6],driftNow[6],echoDip,roomDip;
     float laneBuf[6][128][2];
@@ -194,6 +195,7 @@ static inline void holdTailPad(const Engine *e,Project *p){
     }
 }
 int liveHits(const Project *p,int gesture,int lane,int bar,int path,int bits);
+const char *partName(const Project *p,int index);
 void buildForm(Project *p,int style,int minutes,unsigned seed);
 float oscShape(int wave,int color,float phase);
 void initPatch(Patch *patch,int lane,int wave);

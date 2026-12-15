@@ -14,7 +14,15 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.26.0 prerelease
+## Try the 0.27.0 prerelease
+
+[Listen to Arc 128](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.27.0/Arc-128.mp3) · [Watch Auto play the song](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.27.0/Arc-128.mp4) · [Ten editable arrangements and MP3s](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.27.0/Ten-Tracks.zip) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.27.0)
+
+Choose a groove. Tap [Grid > Track > Auto](PLAY.md#arrange-one-groove-automatically), pick a length and tap **Build new copy**. The original stays in its slot. The new song starts playing with 16 editable parts.
+
+Arc 128 is a five-minute arrangement of one four-bar pattern. Its soundtrack is the host engine's Track WAV export from the saved project. No live gestures were scripted. Import the included song and press the timed Play button to hear the same arrangement. Back up songs and samples first. New saves use DP29.
+
+### Drum movement in 0.26.0
 
 [Relay 120 · five-minute performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.26.0/Relay-120.mp4) · [Ten styles · 3:01](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.26.0/Ten-Styles.mp4) · [Compare the drums](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.26.0/Compare.mp3) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.26.0)
 
