@@ -1,4 +1,4 @@
-# Dub Pocket 0.17.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.17.1 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -10,7 +10,7 @@
 
 ## Play House 120
 
-Open **Grid > New > Open saved songs > Song packs**. Import **House 120** and press Play. The pack contains the editable groove. Try muting bass and percussion, then bring them back one at a time. The video adds live mutes, filter sweeps and throws.
+Open **Grid > New > Open saved songs > Song packs**. Import **House 120** and press Play. The pack contains the editable groove. Round analog releases the previous bass note on each new hit. Try muting bass and percussion, then bring them back one at a time. The video adds live mutes, filter sweeps and throws.
 
 - Tap **Pattern > Grooves**. Choose **Drums**, **Bass** or **Both**, then tap a rhythm. The bottom strip switches between all bars and a single bar. Locked lanes and pinned steps stay put. Press **Y** to undo.
 - Open **Pattern > Air** and start Air. Tap the pattern name to cycle through Slow, Pulse, Drift and eight melodic rhythms. Try one head with Follow on. If a phrase is caught, release it with Evolve to hear a new pattern.

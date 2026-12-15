@@ -478,6 +478,18 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
         if(osc)oscStart(v,&p->synth[lane-2],lane,note+interval);
+        // Round analog is monophonic. Release on the new note's actual
+        // onset, including human timing. Keep the mixer's 3 ms de-click.
+        if(lane==2&&bank==12&&!osc&&!slice){
+            int delay=feel*((groove>>8)%109);
+            for(int k=0;k<24;k++){
+                Voice *old=&e->voice[k];
+                if(old==v||old->mixLane!=2||old->sample.pcm!=s.pcm||
+                   old->fade<=0||old->pos>=old->sample.frames||old->gateFrames<0)continue;
+                int gate=delay+1;
+                if(!old->gateFrames||old->gateFrames>gate)old->gateFrames=gate;
+            }
+        }
         if(lane==2){e->bassNote=note;e->bassVoice=(int)(v-e->voice);e->bassTargetRate=v->delta;}
         if(lane==2&&!osc&&!custom&&(bank==6||bank==11||(!bank&&patch>=9&&patch<=10))){
             v->acid=1;

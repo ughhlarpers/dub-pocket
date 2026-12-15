@@ -409,6 +409,16 @@ int main(int argc,char **argv){
         for(int j=0;j<2048;j++)power+=(double)block[j]*block[j];
         assert(power>1.e6);run(&a,&siren,SR*9);assert(!a.sirenLeft&&!a.sirenTime);
     }
+    {
+        Project mono;starter(&mono);mono.timbre[2]=12;mono.feel=0;
+        resetEngine(&a);a.playing=0;
+        playLane(&a,&mono,2);run(&a,&mono,SR/8);int first=a.bassVoice;
+        assert(a.voice[first].fade>0);
+        playLane(&a,&mono,2);run(&a,&mono,48);
+        assert(a.voice[first].fade>0&&a.voice[first].fade<1);
+        run(&a,&mono,96);assert(a.voice[first].fade==0&&a.voice[a.bassVoice].fade>0);
+        puts("PASS Round analog single-note retrigger and soft release");
+    }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");
     natureStress();puts("PASS weather and bowl transitions and peak bounds");
