@@ -376,7 +376,7 @@ static Voice *start(Engine *e,int lane,Sample s,float delta,float gain){
     *v=(Voice){.sample=s,.delta=delta*s.rate/SR,.gain=gain,.fade=1,.lane=lane,.mixLane=-1,.mixL=-1,.mixR=-1};
     return v;
 }
-void preview(Engine *e,Sample s){if(s.frames)start(e,4,s,1,.60f);}
+void preview(Engine *e,Sample s){if(s.frames)start(e,5,s,1,.60f);}
 int effectiveBreath(const Engine *e,const Project *p){
     if(!e->playing||e->step<0||!p->breathReplay||e->breathWrite==BREATH_WRITING)return p->breath;
     return p->breathCurve[e->step*BREATH_POINTS+e->breathSub];
@@ -389,11 +389,15 @@ static int scaleSemitone(int degree){
     return 12*(degree/7)+minor[degree%7];
 }
 #include "grain.inc"
+#include "padreader.inc"
 static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence,int step,const PadNote *pad,float retrigGain,int audition){
     if(lane==4){
         if(e->own[4].frames){
             if(p->level[4])e->hitSerial[4]++;
-            Voice *v=start(e,4,e->own[4],1,.78f);
+            int layer=p->layerBpm&&p->vocalFile[0];
+            if(layer)for(int j=0;j<24;j++)
+                if(e->voice[j].mixLane==4)e->voice[j].gateFrames=-1;
+            Voice *v=start(e,4,e->own[4],layer?(float)p->bpm/p->layerBpm:1.f,.78f);
             v->mixLane=4;v->whisperLayers=!p->vocalFile[0]&&p->whisper==1&&v->sample.channels==2;
             v->airMix=effectiveBreath(e,p)*.01f;
         }
@@ -410,6 +414,14 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int bank=!hit&&!custom?p->timbre[lane]:0;
     if(bank>(lane<2?19:12))bank=0;
     Sample s;
+    if(lane==3&&p->texture.slices==2&&!slice&&
+       (custom||(e->noteEvent&&p->file[3][0]&&!(p->useFactory&8)))){
+        int key=pad?pad->degree:sequence?p->keys[p->activePattern][step]:0;
+        int vel=sequence&&!pad?p->shape[p->activePattern][3][step].velocity:0;
+        padStart(e,p,sequence?step:-1,key,1.12f*retrigGain*(vel?vel*.01f:1.f));
+        if(p->level[3])e->hitSerial[3]++;
+        return;
+    }
     if(lane==3&&p->texture.slices&&(!sequence||pad)&&!slice)custom=0;
     if(custom)s=e->own[lane];
     else if(bank==12&&lane>=2)s=houseBank[lane-2];
@@ -892,8 +904,13 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             oscSample(v,p,&left,&right);
             left*=v->gain*v->fade;right*=v->gain*v->fade;
         }else{
+            if(v->pad.left){
+                padRead(v,&p->texture,&left,&right);
+                left*=gain*v->fade;right*=gain*v->fade;
+            }else{
             left=interpolate(v,at,0,frac)*gain*v->fade;
             right=v->sample.channels==1?left:interpolate(v,at,1,frac)*gain*v->fade;
+            }
         }
         if(v->attackStep){
             v->attackGain+=v->attackStep;
@@ -953,7 +970,8 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             float gate=edge<32?edge/32.f:1.f;
             word[i]+=.5f*(left+right)*gate;
         }
-        lastL=left;lastR=right;bus[i][0]+=left;bus[i][1]+=right;offset+=v->oscillator?1:v->delta;
+        lastL=left;lastR=right;bus[i][0]+=left;bus[i][1]+=right;if(!v->pad.left)offset+=v->oscillator?1:v->delta;
+        if(!v->fade)break;
         if(v->glideFrames>0){v->delta+=v->glideStep;if(!--v->glideFrames)v->delta=v->targetDelta;}
     }
     v->meter=meter;v->lastLeft=lastL;v->lastRight=lastR;
@@ -1184,14 +1202,16 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         unsigned processed=0;
         for(int l=0;l<5;l++){
             Strip f=p->strip[l];
-            if((l==3&&(p->texture.wet||e->grains.gain||e->grains.punch))||p->swell[l]||e->reduction[l]||(p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
+            if(((l==3||l==4)&&(e->vinyl[l-3].drive||
+                  (p->printColor&&(l==3?p->printBpm:p->layerBpm))))||
+               (l==3&&(p->texture.wet||e->grains.gain||e->grains.punch))||p->swell[l]||e->reduction[l]||(p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
                 processed|=1u<<l;
                 memset(e->laneBuf[l],0,n*sizeof(e->laneBuf[l][0]));
             }
         }
         for(int j=0;j<24;j++){
             Voice *v=&e->voice[j];
-            float (*bus)[2]=v->drum?kit:ducking&&(v->mixLane==2||v->mixLane==3)?duckBus:tonal;
+            float (*bus)[2]=v->drum?kit:ducking&&(v->mixLane==2||v->mixLane==3||(v->mixLane==4&&p->layerBpm))?duckBus:tonal;
             int silent=(v->lane<5&&(muted&(1<<v->lane)))||(e->soloMask&&v->mixLane>=0&&!(e->soloMask&(1u<<v->mixLane)));
             if(v->mixLane>=0&&(processed&(1u<<v->mixLane)))bus=e->laneBuf[v->mixLane];
             // Offline stems run the entire sequencer to preserve timing, voice allocation and kick ducking.
@@ -1201,8 +1221,10 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }
         if(p->texture.wet||e->grains.gain||e->grains.punch)
             grains(e,p,n);
+        for(int l=3;l<=4;l++)if(e->vinyl[l-3].drive||
+            (p->printColor&&(l==3?p->printBpm:p->layerBpm)))printTone(e,p,l,n);
         for(int l=0;l<5;l++)if(processed&(1u<<l))
-            processStrip(e,p,l,n,l<2?kit:ducking&&l<4?duckBus:tonal);
+            processStrip(e,p,l,n,l<2?kit:ducking&&(l<4||p->layerBpm)?duckBus:tonal);
         float airTarget=swellTarget(e,p,5);
         int auxSend=p->swell[5]||e->reduction[5]||(p->byLane&&(p->echoSend[5]||p->roomSend[5]||e->sendGain[5][0]||e->sendGain[5][1]));
         float (*auxDest)[2]=ducking?duckBus:tonal;

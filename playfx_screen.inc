@@ -21,9 +21,9 @@ static void textureScreen(Screen s,const Panel *v){
             if(!i)for(int j=0;j<4;j++)if(v->grainDots[j])rect(s,78+(v->grainDots[j]*227/(1024+40*t.size))%228,y+4+3*j,4,2,AMB);
         }
         for(int i=0;i<4;i++)button(s,80*i,156,80,28,((const char*[]){"Unison","Oct up","Oct down","Fifth"})[i],t.shift==i);
-        button(s,0,184,160,27,"Hold / Throw",v->punch);button(s,160,184,160,27,t.slices?"Hear slice":"Hear chord",0);
+        button(s,0,184,160,27,"Hold / Throw",v->punch);button(s,160,184,160,27,t.slices==2?"Hear pad":t.slices?"Hear slice":"Hear chord",0);
     }else if(v->fxTab==2){
-        button(s,0,54,80,32,"Load WAV",0);button(s,80,54,80,32,t.slices?"Chops on":"Chops off",t.slices);
+        button(s,0,54,80,32,"Load WAV",0);button(s,80,54,80,32,t.slices==2?"Pad > cuts":t.slices?"Chops on":"Chops off",t.slices);
         button(s,160,54,80,32,((const char*[]){"Normal","Reverse","Rotate","Swap"})[t.order],0);
         snprintf(b,sizeof b,"Bar %d >",v->fxBar+1);button(s,240,54,80,32,b,0);
         for(int i=0;i<16;i++){

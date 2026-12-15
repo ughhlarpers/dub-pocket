@@ -50,7 +50,7 @@ static void textureTouch(int x,int y){
         if(y<156){checkpoint();grainDrag=(y-54)/34;textureMove(x);}
         else if(y<184){checkpoint();t->shift=col;}
         else if(x<160)synth.grains.punch=1;
-        else if(t->slices&&synth.own[3].frames)playCut(&synth,&project,cutPad);
+        else if(t->slices==1&&synth.own[3].frames)playCut(&synth,&project,cutPad);
         else playLane(&synth,&project,3);
     }else if(fxTab==2){
         if(y<86){
@@ -59,7 +59,7 @@ static void textureTouch(int x,int y){
             checkpoint();
             if(col==1){
                 if(!t->slices&&!synth.own[3].frames){tell("Load WAV / assign it to Chord first");return;}
-                t->slices=!t->slices;
+                t->slices=t->slices==1?0:1;
                 if(t->slices&&synth.own[3].frames)project.useFactory&=~8;
                 if(!t->slices)project.useFactory|=8;
             }

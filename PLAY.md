@@ -1,4 +1,4 @@
-# Dub Pocket 0.30.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.31.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,31 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-two supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-seven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Resample a pattern
+
+1. Open a groove. If Track is playing, stop it and select the pattern you want. For a quick test, import **Side A** or **Overtones** from **Grid > New > Open saved songs > Song packs**.
+2. Open **Record > Resample**. Select **Chord** for just the keys, **Drums** for kick and percussion, **Music** for bass and chord, or **Full mix** for everything you left playing. Isolated groups turn on their selected lanes. Full mix keeps your mutes.
+3. Choose 1, 2 or 4 bars. Each capture can last up to eight seconds. Four bars fit at 120 BPM or faster. A short pattern repeats if needed. To place a longer capture as cuts or a layer, first increase the destination pattern length.
+4. Tap **Capture pattern**. It renders the current pattern from step one with saved automation and effects in the background. Play can continue. Live gestures after tapping are outside this snapshot. Use Save take to record a performance.
+5. Tap **Hear** when the waveform appears. Stop the transport first to hear the capture alone. Check the source and tempo below the waveform. The capture stays available until replaced or the app closes. Change songs to carry a sound into another project.
+6. Choose one destination below. **Y** undoes an assignment. Save a copy first if you want to keep both versions of a song. Capture writes a unique stereo Print WAV in the samples folder for song recall. Applying uses the audio already in memory. Keep these files with your projects.
+
+### Three ways to play it
+
+- **Chops / Chord** replaces the Chord sound and lays all 16 cuts in order across the selected number of bars. Tap an S pad, then a step to change its slice. Hold a D-pad direction for a temporary rearrangement.
+- **Pad / Chord** turns the recording into a sustained texture. Each bar starts at a different position in the recording when the capture spans multiple bars. Try Length, Scatter and Oct up. Use **Pattern > Play pads > Keys** to play it at different pitches.
+- **Layer / Voice** replaces Voice with the captured loop. It leaves the chord sound and chop map available for a second part. The loop triggers on step one and repeats at the chosen interval. Mute the original parts yourself if they double the layer.
+
+Chops and Pad replace the active pattern's chord steps and the shared Chord instrument. They mute the original drums on a drum capture, bass on a Music capture and other parts on a Full mix capture. Unmute what you need. The **Clean** button cycles through Drive and Phase for applied captures. Phase adds an eight-bar stereo sweep. Chops and Layer follow tempo like a record, so faster playback raises pitch. Pad scans the sample independently.
+
+### Inside the two arrangements
+
+- **Refraction** starts with a two-bar Chord capture from **Overtones**. Try switching the grain pitch and recalling B. The finished track runs 4:43 including the tail.
+- **Overtime** uses a two-bar Full mix capture of **Side A** with the kick muted plus a Chord capture of **Violas** on Voice. The captures move from 106 to 126 BPM. Listen for the string reply at 0:46. The finished track runs 4:21.
+
+Import either finished song and use **Grid > Track > Play** with the displayed time for the full arrangement. Each comes with its own audio. You can import the source projects separately to make your own cuts.
 
 ## Play FX in two taps
 
@@ -262,7 +286,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP32. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP33. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

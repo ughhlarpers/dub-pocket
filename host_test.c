@@ -962,7 +962,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP32, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP33, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -998,7 +998,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP32 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP33 recall");
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;
         for(int i=0;i<4;i++){
@@ -1016,6 +1016,49 @@ int main(int argc,char **argv){
         resetEngine(&a);run(&a,&p,2*SR-1);
         assert(a.hitSerial[3]==8&&a.hitSerial[2]==4);
         puts("PASS eight arpeggio attacks and independent four acid replies");
+        {
+            Sample none[5]={0},take={0},reopened={0},again={0};
+            char clip[48],second[48],sourcePath[128];
+            starter(&p);p.bpm=120;p.bars=2;p.grid[0][3]=1;
+            initPatch(&p.synth[1],3,12);
+            q=p;
+            assert(printLoop("sendtest",p,none,PRINT_CHORD,2,&take,clip,NULL,NULL));
+            resetEngine(&a);q.mute=31;preview(&a,take);run(&a,&q,SR/6);
+            assert(a.peak[0]>.0001f||a.peak[1]>.0001f);q=p;
+            assert(take.frames==4*SR&&take.channels==2&&!memcmp(&p,&q,sizeof p));
+            snprintf(sourcePath,sizeof sourcePath,"sendtest/%s",clip);
+            assert(loadWav(sourcePath,&reopened)&&take.frames==reopened.frames);
+            assert(!memcmp(take.pcm,reopened.pcm,4*take.frames));
+            assert(printLoop("sendtest",p,none,PRINT_DRUMS,1,&again,second,NULL,NULL));
+            assert(strcmp(clip,second)&&again.frames==2*SR);
+            free((void*)again.pcm);again=(Sample){0};
+            q.bpm=119;assert(!printLoop("sendtest",q,none,PRINT_DRUMS,4,&again,second,NULL,NULL));
+            q.mute=31;assert(!printLoop("sendtest",q,none,PRINT_MIX,1,&again,second,NULL,NULL));
+            puts("PASS isolated stereo resampling, no source edits, unique backing WAV, silence and length guards");
+            usePrint(&p,clip,0,PRINT_CHORD,2);p.bpm=135;
+            assert(p.cuts[0][30]==16&&p.grid[0][3]==0x5555&&p.grid[1][3]==0x5555);
+            resetEngine(&a);a.own[3]=take;render(&a,&p,block,64);
+            int found=0;
+            for(int i=0;i<24;i++)if(a.voice[i].sample.pcm==take.pcm){
+                assert(a.voice[i].delta==1.125f);found++;
+            }
+            assert(found==1);
+            layerPrint(&p,second,120,1);p.printColor=2;
+            assert(p.vocalGrid[0]==1&&p.vocalGrid[1]==1&&p.layerBpm==120);
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.printColor==2&&q.printBpm==120);
+            puts("PASS 16 cuts, tempo-linked sample playback and second-layer recall");
+            usePrint(&p,clip,1,PRINT_CHORD,2);
+            p.texture.size=100;p.texture.scatter=100;p.printColor=0;p.mute=23;
+            resetEngine(&a);a.own[3]=take;run(&a,&p,SR*2);render(&a,&p,reference,512);
+            int loud=0;for(int j=0;j<1024;j++)loud+=abs(reference[j]);assert(loud>1000);
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.texture.slices==2);
+            resetEngine(&a);a.own[3]=reopened;run(&a,&q,SR*2);render(&a,&q,block,512);
+            assert(!memcmp(reference,block,sizeof reference));
+            none[3]=take;
+            assert(printLoop("sendtest",p,none,PRINT_CHORD,1,&again,second,NULL,NULL));
+            free((void*)again.pcm);resetEngine(&a);free((void*)reopened.pcm);free((void*)take.pcm);
+            puts("PASS grain pad replay after reopen and resampling a resample");
+        }
         static uint8_t phrases[64][128];int unique=0;
         starter(&p);generateMood(&p,1,0);p.moodLocks=1;memcpy(phrases[0],p.changes,128);
         for(int i=0;i<64;i++){

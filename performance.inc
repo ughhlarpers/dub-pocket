@@ -100,6 +100,33 @@ static inline float swellGain(Engine *e,int lane,float target){
     if(!target&&*r<.000001f)*r=0;
     return 1-*r;
 }
+// Saturation and a four-stage phaser, one sweep per eight bars.
+// Placed before ducking and sends, exclusively on resampled strips.
+static void printTone(Engine *e,const Project *p,int lane,int n){
+    struct Vinyl *v=&e->vinyl[lane-3];
+    float drive=p->printColor?1.f:0,wet=p->printColor==2?.49f:0;
+    float speed=p->bpm/(SR*1920.f);
+    for(int i=0;i<n;i++){
+        v->phase+=speed;if(v->phase>=1)v->phase-=1;
+        v->drive+=.002f*(drive-v->drive);v->mix+=.002f*(wet-v->mix);
+        float sweep=1.f-fabsf(2*v->phase-1);
+        float coef=.967f-.52f*sweep*sweep;
+        for(int c=0;c<2;c++){
+            float *x=&e->laneBuf[lane][i][c];
+            float hot=*x*1.9f/(1.f+3.6f*fabsf(*x));
+            *x+=v->drive*(hot-*x);
+            float y=*x+.32f*v->previous[c];
+            float a=coef-c*.022f;
+            for(int j=0;j<4;j++){
+                float next=v->state[c][j]-a*y;
+                v->state[c][j]=y+a*next;y=next;
+            }
+            v->previous[c]=y;
+            *x+=v->mix*(y-*x);
+        }
+    }
+    if(!drive&&v->drive<.0001f)memset(v,0,sizeof *v);
+}
 static void processStrip(Engine *e,const Project *p,int l,int frames,float dst[][2]){
     float target=swellTarget(e,p,l);
     StripState state=e->fx[l];

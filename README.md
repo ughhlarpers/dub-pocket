@@ -14,7 +14,18 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.30.0 prerelease
+## Try the 0.31.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.31.0) · [Watch the source loops become two tracks](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Resample.mp4) · [Resampling guide](PLAY.md#resample-a-pattern)
+
+Open **Record > Resample** to turn a pattern into sixteen chops, a granular pad or a second loop on Voice. The SD ZIP includes two completed arrangements and three editable source patterns.
+
+- [Refraction · 4:43](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Refraction.mp3) turns [these keys](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Keys.wav) into a moving dub pad.
+- [Overtime · 4:21](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Overtime.mp3) cuts [a disco phrase](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Disco.wav) and layers [a string reply](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Strings.wav) over new drums.
+
+Back up songs and samples before upgrading. Saves use DP33. Audio and video were rendered on the host. Hardware tests are pending.
+
+### Play FX in 0.30.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.30.0) · [Play FX video](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.30.0/Play-FX.mp4) · [Two-tap guide](PLAY.md#play-fx-in-two-taps)
 

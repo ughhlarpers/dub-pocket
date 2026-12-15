@@ -37,6 +37,10 @@ static LightEvent refill;
 static ndspWaveBuf waveBuf[3];
 static int16_t *buffers;
 static int running,jobType,jobOK;
+static Sample printed,incomingPrint;
+static int printFrom,printBars=1,printSource,printLength,printTempo,jobFrom,jobBars;
+static char printName[48];
+static ClipView printView;
 static int mixPct,mixPeak,queueEmpty,maxVoices;
 static AlbumBook albumBook,albumHistory[8];static int albumHistoryCount;
 static int packCount,packSelected;
@@ -65,7 +69,7 @@ static void finishVoice(int wait){
     Sample retired={0};
     if(generatedVoice.frames){
         checkpoint();if(strcmp(project.phrase,voiceRequest.phrase)){project.echoWord=LAST_WORD;wordPage=0;}
-        strcpy(project.phrase,voiceRequest.phrase);project.vocalFile[0]=0;
+        strcpy(project.phrase,voiceRequest.phrase);project.vocalFile[0]=0;project.layerBpm=0;
         if(voiceRequest.whisper!=1)synth.breathWrite=BREATH_IDLE;
         project.whisper=voiceRequest.whisper;project.speaker=voiceRequest.speaker;
         retired=synth.own[4];
@@ -144,7 +148,8 @@ static int reportTrack(void *context,int done,int total){
 }
 static void writeJob(void *arg){
     (void)arg;
-    if(jobType==8)jobOK=exportStems(EXPORTS,jobProject,jobOwn,finalName,reportTrack,NULL);
+    if(jobType==9)jobOK=printLoop(SAMPLES_DIR,jobProject,jobOwn,jobFrom,jobBars,&incomingPrint,finalName,reportTrack,NULL);
+    else if(jobType==8)jobOK=exportStems(EXPORTS,jobProject,jobOwn,finalName,reportTrack,NULL);
     else if(jobType==7)jobOK=exportMidi(EXPORTS,jobProject,finalName);
     else if(jobType==6){jobOK=writeSongPack(EXPORTS,SAMPLES_DIR,&jobProject,finalName,albumMessage);}
     else if(jobType==4){
@@ -160,11 +165,21 @@ static void startJob(int type){
     LightLock_Unlock(&lock);
     atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
     if(!writer){tell("WAV writer unavailable / retry");return;}
-    tell(type==8?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
+    tell(type==9?"Resampling pattern / keep playing":type==8?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
 }
 static void reap(int wait){
     if(!writer||threadJoin(writer,wait?U64_MAX:0)!=0)return;
     threadFree(writer);writer=NULL;
+    if(jobType==9){
+        if(!jobOK){tell("No capture / check sound and free SD space");return;}
+        LightLock_Lock(&lock);
+        discard(&printed);printed=incomingPrint;incomingPrint=(Sample){0};
+        LightLock_Unlock(&lock);
+        snprintf(printName,sizeof printName,"%s",finalName);
+        printSource=jobFrom;printLength=jobBars;printTempo=jobProject.bpm;
+        analyzeClip(&printed,&printView);
+        tell("Ready / Chops or Pad on Chord, Layer on Voice");return;
+    }
     if(jobType==4){
         free(jobSongs);jobSongs=NULL;
         tell(jobOK?finalName:atomic_load(&jobCancel)?"Album export cancelled":albumMessage);
@@ -535,10 +550,11 @@ static void sampleAction(int action){
     if(action==2){discard(&audition);audition=tmp;preview(&synth,audition);}
     else if(lane==4){
         checkpoint();tmp.wordEnd=tmp.frames;discard(&synth.own[4]);synth.own[4]=tmp;
-        snprintf(project.vocalFile,PATHLEN,"%s",files[fileIndex]);project.clipEchoStart=project.clipEchoEnd=0;
+        project.layerBpm=0;snprintf(project.vocalFile,PATHLEN,"%s",files[fileIndex]);project.clipEchoStart=project.clipEchoEnd=0;
         project.echoWord=LAST_WORD;synth.breathWrite=BREATH_IDLE;tell("Recorded voice assigned / B to fire");
     }else{
         checkpoint();if(lane>=2&&lane<4)project.synth[lane-2].on=0;project.useFactory&=~(1<<lane);discard(&synth.own[lane]);synth.own[lane]=tmp;
+        if(lane==3){project.printBpm=0;project.texture.slices=0;}
         snprintf(project.file[lane],PATHLEN,"%s",action==4?"":files[fileIndex]);
         tell(action==4?"Kit voice restored":"Sample assigned");
     }
@@ -596,11 +612,12 @@ static void micAction(int x,int y){
     checkpoint();
     if(micLane==4){
         sample.wordEnd=sample.frames;project.echoWord=LAST_WORD;project.clipEchoStart=project.clipEchoEnd=0;
-        synth.breathWrite=BREATH_IDLE;snprintf(project.vocalFile,PATHLEN,"%s",micClip.saved);
+        synth.breathWrite=BREATH_IDLE;project.layerBpm=0;snprintf(project.vocalFile,PATHLEN,"%s",micClip.saved);
     }else{
         if(micLane>=2&&micLane<4)project.synth[micLane-2].on=0;
         project.useFactory&=~(1<<micLane);snprintf(project.file[micLane],PATHLEN,"%s",micClip.saved);
     }
+    if(micLane==3){project.printBpm=0;project.texture.slices=0;}
     discard(&synth.own[micLane]);synth.own[micLane]=sample;
     playLane(&synth,&project,micLane);LightLock_Unlock(&lock);
     snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
@@ -1016,6 +1033,55 @@ static void applyPhrase(void){
     if(voiceWorker){panel.editingText=0;tell("Making voice / old voice stays live");}
     else tell("Voice worker unavailable / try again");
 }
+static void printTouch(int x,int y){
+    if(writer){tell("Wait for capture or file job");return;}
+    if(y<55){printFrom=x/80;return;}
+    if(y<88){
+        int bars=x<107?1:x<214?2:4;
+        if(240*bars>8*project.bpm){tell("Eight second limit / choose fewer bars");return;}
+        printBars=bars;return;
+    }
+    if(songBusy())return;
+    if(y<124){
+        if(x>=228){
+            LightLock_Lock(&lock);checkpoint();project.printColor=(project.printColor+1)%3;LightLock_Unlock(&lock);
+            tell("Tone on applied captures / Hear previews raw");return;
+        }
+        if(x<154){
+            if(240*printBars>8*project.bpm){tell("Choose fewer bars first");return;}
+            jobFrom=printFrom;jobBars=printBars;startJob(9);
+        }else if(printed.pcm){
+            LightLock_Lock(&lock);
+            for(int i=0;i<24;i++)if(synth.voice[i].sample.pcm==printed.pcm)synth.voice[i]=(Voice){0};
+            preview(&synth,printed);LightLock_Unlock(&lock);
+        }else tell("Capture a loop first");
+        return;
+    }
+    if(y<172)return;
+    if(!printed.pcm){tell("Capture a loop first");return;}
+    int layer=x>=214,pad=x>=107&&!layer;
+    if(!layer&&(project.lock&8)){tell("Unlock Chord before replacing it");return;}
+    if(!pad&&printLength>project.bars){tell("Add bars in Pattern to fit this loop");return;}
+    if(synth.trackIndex){tell("Stop Track before applying a capture");return;}
+    Sample next=printed;
+    size_t bytes=(size_t)next.frames*4;
+    int16_t *copy=malloc(bytes);
+    if(!copy){tell("Not enough RAM / try fewer bars");return;}
+    memcpy(copy,next.pcm,bytes);next.pcm=copy;
+    LightLock_Lock(&lock);
+    checkpoint();
+    for(int i=0;i<24;i++)if(synth.voice[i].sample.pcm==printed.pcm)synth.voice[i]=(Voice){0};
+    if(layer){
+        discard(&synth.own[4]);next.wordEnd=next.frames;synth.own[4]=next;
+        layerPrint(&project,printName,printTempo,printLength);
+        LightLock_Unlock(&lock);tell("Layer on Voice / Y undoes");return;
+    }
+    discard(&synth.own[3]);synth.own[3]=next;
+    usePrint(&project,printName,pad,printSource,printLength);project.printBpm=printTempo;
+    LightLock_Unlock(&lock);
+    fxTab=pad?1:2;fxBar=0;cutPad=1;page=PLAY_FX;
+    tell(!pad?"16 cuts on Chord / Y undoes":"Pad on Chord / try Length and Scatter");
+}
 static void touch(int x,int y){
     if(page==TRACK_PAGE&&y>=178&&y<210&&x>=254){
         if(!songBusy())startJob(8);
@@ -1186,6 +1252,7 @@ static void touch(int x,int y){
         else if(y>=175&&y<210){LightLock_Lock(&lock);mixPeak=queueEmpty=maxVoices=tape.maxBuffered=0;LightLock_Unlock(&lock);tell("Audio counters reset");}
         return;
     }
+    if(page==PRINT_PAGE&&y<212){printTouch(x,y);return;}
     if(page==REC && y<212){
         if(y>=23&&y<45&&x>=132&&x<202){
             if(!songBusy()){lesson=INTRO_GUIDE;tell("Practice creates a new song / B cancels");}
@@ -1216,7 +1283,9 @@ static void touch(int x,int y){
         if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
-            if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
+            if(page==REC&&dir<0){page=PRINT_PAGE;tell("Capture pattern / Chops & Pad use Chord");}
+            else if(page==PRINT_PAGE)page=dir<0?REC:PLAY_FX;
+            else if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
             else if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
             else if(page==PULSE_PAGE)page=dir<0?MIXER:PLAY_FX;
             else if(page==PLAY_FX)page=dir<0?PULSE_PAGE:GRID;
@@ -1899,6 +1968,9 @@ int main(void){
             lastRecall=synth.recallCount;
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
         }
+        panel.printFrom=printFrom;panel.printBars=printBars;panel.printReady=printed.pcm!=NULL;
+        panel.printSource=printSource;panel.printLength=printLength;panel.printTempo=printTempo;
+        memcpy(panel.printPeaks,printView.peak,sizeof panel.printPeaks);
         panel.fxTab=fxTab;panel.fxBar=fxBar%project.bars;panel.rootPad=rootPad;
         panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.punch=synth.grains.punch;
         for(int i=0;i<4;i++)panel.grainDots[i]=page==PLAY_FX&&fxTab==1?synth.grains.grain[i].age:0;
@@ -2071,7 +2143,7 @@ int main(void){
     freeRecorder(&tape);
     if(setMode)closeConcert();
     finishCue(1);freeCueSamples(cue.incoming);
-    finishVoice(1);save();
+    finishVoice(1);save();free((void*)printed.pcm);
 cleanup:
     ndspSetCallback(NULL,NULL);ndspChnWaveBufClear(0);ndspExit();linearFree(buffers);gfxExit();return 0;
 }

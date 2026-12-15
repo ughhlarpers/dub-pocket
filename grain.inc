@@ -84,7 +84,9 @@ static void cutVoice(Engine *e,const Project *p,int part,int step,float gain){
         e->voice[i].gateFrames=-1;
     int from=(int)((long long)s.frames*j/16);
     s.frames=(int)((long long)s.frames*(j+1)/16);
-    Voice *v=start(e,step<0?5:3,s,1,gain);
+    // Internal prints follow tempo like a pitched record. Imported WAVs stay native.
+    float speed=p->printBpm?(float)p->bpm/p->printBpm:1.f;
+    Voice *v=start(e,step<0?5:3,s,speed,gain);
     v->pos=from;v->mixLane=3;v->attackStep=1.f/48;
     if(step<0)e->hitSerial[3]++;
 }

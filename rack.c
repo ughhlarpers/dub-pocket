@@ -634,6 +634,27 @@ void drawBottom(uint8_t *fb,const Panel *v){
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
         for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
     }else if(v->page==PLAY_FX){textureScreen(s,v);
+    }else if(v->page==PRINT_PAGE){
+        const char *src[]={"Chord","Drums","Music","Full mix"};
+        for(int i=0;i<4;i++)button(s,i*80,23,80,32,src[i],v->printFrom==i);
+        for(int i=0;i<3;i++){
+            int bars=1<<i,ok=bars*240<=8*v->p.bpm;
+            snprintf(b,sizeof b,ok?"%d bar%s":"%d > 8 sec",bars,bars>1?"s":"");
+            button(s,107*i,55,i==2?106:107,33,b,ok&&v->printBars==bars);
+        }
+        if(v->writing==9)snprintf(b,sizeof b,"Capturing %d%%",v->jobPercent);
+        else strcpy(b,"Capture pattern");
+        button(s,0,88,154,36,b,v->writing==9);button(s,154,88,74,36,"Hear",v->printReady);
+        button(s,228,88,92,36,((const char*[]){"Clean","Drive","Phase"})[v->p.printColor],v->p.printColor!=0);
+        if(v->printReady){
+            for(int i=0;i<96;i++){
+                int h=v->printPeaks[i]*14/255;
+                rect(s,16+3*i,139-h,2,1+2*h,i%6?MINT:AMB);
+            }
+            snprintf(b,sizeof b,"%s / %d BAR%s / %d BPM / Y UNDO",src[v->printSource],v->printLength,v->printLength==1?"":"S",v->printTempo);
+            type(s,12,158,b,DIM,1);
+        }else type(s,12,143,"CHOPS + PAD USE CHORD / LAYER USES VOICE",DIM,1);
+        button(s,0,172,107,39,"Chops / Chord",0);button(s,107,172,107,39,"Pad / Chord",0);button(s,214,172,106,39,"Layer / Voice",0);
     }else if(v->page==PULSE_PAGE){
         const Project *song=&v->p;
         int values[]={song->level[1],100-song->thinning,song->swing,song->ducking};
@@ -961,6 +982,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
     button(s,0,212,80,28,transport,v->playing);
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
+    if(v->page==REC)left="Resample";
+    if(v->page==PRINT_PAGE){left="Record";right="Play FX";}
     if(v->page==FX)left="Play FX";
     if(v->page==SAMPLES)left="Tone FX";
     if(v->page==CUT_PAGE)left="Samples";

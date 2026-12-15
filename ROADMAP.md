@@ -2,6 +2,11 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
+## Playable in 0.31.0
+
+- Internal stereo pattern capture, 16 tempo-linked chops, pitched granular playback, a second sample on Voice and print-only saturation and phasing.
+- Check playback during background capture, SD write stalls, repeated Undo after changing samples and simultaneous Voice and Chord layers on a New 3DS XL.
+
 ## Playable in 0.30.0
 
 - Play FX brings in-key progression pads, three arpeggio directions, four granular windows, sixteen sample slices, D-pad overrides, an upper acid reply and two texture snapshots.

@@ -126,6 +126,8 @@ typedef struct {
     struct Texture snapshots[2];
     uint8_t stored;
     uint8_t cuts[4][64];
+    _Alignas(4) uint8_t printBpm;
+    uint8_t layerBpm,printColor;
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
 static inline int bassPlayback(const Project *p){
@@ -143,6 +145,12 @@ typedef struct {int count;WordSpan span[];} WordMap;
 typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;const WordMap *words;} Sample;
 extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
+    struct PadReader {
+        struct PadHead {float pos,rate,pan,inv;int age,length;} head[4];
+        int clock,next,left;
+        unsigned seed;
+        float cursor,ratio,env;
+    } pad;
     int oscillator;
     float phase,phase2,phase3,waveColor,waveSweep;
     float hpL,hpR,lpL,lpR;
@@ -198,6 +206,7 @@ typedef struct {
         unsigned head,seed,valid;
         int slot,clock,punch,holdOrder;
     } grains;
+    struct Vinyl {float state[2][4],previous[2],phase,drive,mix;} vinyl[2];
     Sample own[5];unsigned pending;uint8_t queuedSlice[5];
 } Engine;
 typedef struct {
@@ -238,6 +247,10 @@ void startTrack(Engine *e,Project *p);
 void stopTrack(Engine *e,Project *p);
 int trackBars(const Project *p);
 typedef int (*RenderProgress)(void *context,int done,int total);
+enum {PRINT_CHORD,PRINT_DRUMS,PRINT_MUSIC,PRINT_MIX};
+int printLoop(const char *dir,Project p,const Sample own[5],int source,int bars,Sample *out,char name[48],RenderProgress progress,void *context);
+void layerPrint(Project *p,const char *name,int tempo,int bars);
+void usePrint(Project *p,const char *name,int pad,int source,int bars);
 int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportTrack(const char *dir,Project p,const Sample own[5],char *name);
