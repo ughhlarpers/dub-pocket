@@ -58,11 +58,17 @@ typedef struct {uint8_t step,phase,voice;} SirenHit;
 typedef struct {uint8_t notes[16],length,speed,direction,tone,level,patterns,on,seed;int8_t shape[4];} Playhead;
 typedef struct {
     unsigned phase,second,partial,rate,detune,overtone,mod,slow,noise;
-    float hue,width;
+    float hue,width,sway;
     float attack,step,decay,tail,strike,pan,drift,oldL,oldR,lastL,lastR;
     int tone;
 } HeadVoice;
 typedef struct { HeadVoice pair[2]; int slot,cell,note; float gain; } HeadRun;
+typedef struct {uint8_t on,shimmer,freeze,glue;int8_t eq[3],width,trim;} Master;
+typedef struct {
+    float ring[2048],tank[1151],hold,shine,pre,pre2,high,post;
+    int pos,tap,warm;
+    float bass[2],treble[2],env,limiter,wet,params[6],reduction;
+} MasterRun;
 typedef struct {uint8_t bars,on,point[STEPS*BREATH_POINTS];} VocalRide;
 typedef struct {uint8_t bars,on,count;SirenHit hit[SIREN_HITS];} SirenLoop;
 typedef struct {uint8_t amount,target;} RidePoint;
@@ -165,6 +171,7 @@ typedef struct {
     SirenLoop calls[4];
     _Alignas(4) VocalRide vocalRide[4];
     _Alignas(4) Playhead heads[4];
+    _Alignas(4) Master master;
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"
@@ -225,6 +232,7 @@ typedef struct {
     NatureRun nature;
     InkRun inkRun;
     HeadRun heads[4];
+    MasterRun output;
     DroneRun droneRun;
     Gravity gravity;
     void (*noteEvent)(void *,int,int,int);

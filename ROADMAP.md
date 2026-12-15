@@ -2,17 +2,17 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.46.0
+## Playable in 0.47.0
 
-Pattern → Heads now has four drawable in-key phrases, six rates, four traversal modes, eight sounds, independent tone and levels, and A–D participation. Check playback on a New 3DS XL with all four at maximum rate while recording a take. Listen for glitches when drawing and switching patterns.
+Pattern → Heads now has four drawable in-key phrases, six rates, four traversal modes, twelve sounds, independent tone and levels, and A–D participation. Check playback on a New 3DS XL with all four at maximum rate while recording a take. Listen for glitches when drawing and switching patterns.
 
-## Current priorities after 0.46.0
+## Current priorities after 0.47.0
 
 The [Hiroshi feature overview](https://www.thekyotoconnection.com/hiroshi/) is a useful reference for how separate instruments can share harmony. Dub Pocket already has Air, Ink, Gravity, a bowl and drone, chord-following bass, evolving parts, resampling, pattern morphs and a continuous set mode.
 
 1. **Sound and timing.** Compare recorded and synthesized voices at matched levels. Measure missed audio buffers, mic response and gesture timing on New 3DS XL while capturing stereo. Keep a clear lead above the choir. Expand the playable acoustic and pad sounds.
 2. **Independent playheads.** Explore freezing individual parts and printing them separately. The first version shares a stereo stem with the other ambient layers.
-3. **Performance mixer.** Bring send levels and a few return controls onto one screen. Explore freeze, shimmer and master EQ with level-matched bypass. Check the cost on the console before adding more simultaneous effects.
+3. **Performance mixer.** Bring send levels and a few return controls onto one screen. Test the new shimmer, freeze and master EQ during pattern changes and long takes. Check the cost on the console before adding more simultaneous effects.
 4. **Explore later.** Camera-derived notes, movement-controlled tempo, breath instruments, SoundFonts and a project journal. These are proposals.
 
 ## Playable in 0.31.0

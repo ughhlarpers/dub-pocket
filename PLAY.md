@@ -1,4 +1,4 @@
-# Dub Pocket 0.46.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.47.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,18 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 68 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 69 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Master and freeze
+
+Open **FX → Master**. Try it on **Inlet** from Song packs. Tap **Import a copy**, then **Grid → Track → Play**.
+
+1. Send some sound to Room. Lift **Shimmer** to mix a soft octave above the room tail. Try a sparse piano note.
+2. Tap **Freeze** as that note rings. The room holds indefinitely during playback while you play fresh notes over it. Tap **Release** to let the room follow the beat again. Freeze is saved per pattern. The held audio itself is temporary. Inlet uses D for the held sections.
+3. Choose **Warm**, **Club** or **Air**. Drag **Low**, **Mid** and **High** for tone. **Width** spreads the stereo image while keeping the low end centered. **Glue** turns down peaks together in both channels. Watch the amber strip and use **Output** to balance the volume.
+4. Tap **Master on** to bypass the final processing. Tap **Bypassed** to bring it back. Shimmer and Freeze stay active either way. **Reset** clears the mastering settings. These controls apply across the song.
+
+For the new instruments open **Pattern → Heads**, pick a part and tap the sound name. Cycle through to Felt piano, Nylon, Marimba or Flute. Each is synthesized offline.
 
 ## Play four phrases
 
@@ -14,7 +25,7 @@
 2. Tap a name along the top of the touch screen to select its row. Drag across the grid. Higher squares play higher notes from the current chord. Tap **Erase** and draw over notes to add rests. **New notes** replaces only the selected line.
 3. Use **− Length** and **steps +** to choose 1–16 cells. Shortening hides the extra notes. Tap the direction to cycle Forward, Reverse, Bounce and Wander. Wander chooses a repeatable sequence of positions.
 4. The speed number counts sixteenth notes. **1/1** moves every step. **1/4** moves once per beat. **1/16** moves once per bar. Each part keeps its own position across pattern changes.
-5. Tap the sound name with the arrow, choose one of eight sounds and drag Color, Attack, Decay or Width. New strikes use your changes. **Reset tone** centers those four sliders. Tap **Notes** to return.
+5. Tap the sound name with the arrow, choose one of twelve sounds and drag Color, Attack, Decay or Width. New strikes use your changes. **Reset tone** centers those four sliders. Tap **Notes** to return.
 6. Slide **Level** to balance each part. Tap **On** to mute one. The A–D buttons choose which patterns let that part through. A rest keeps the clock moving. Use the Air + sends for echo and room on the combined layer.
 7. Save the project to keep the four phrases. **Loop** prints the chosen pattern length. **Cycle** normally captures at least 32 bars of evolution. Independent lengths and Wander can continue beyond that window. **Track** follows your arrangement. The four parts share the Air stem.
 
@@ -437,7 +448,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP43. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP44. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

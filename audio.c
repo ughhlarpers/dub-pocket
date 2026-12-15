@@ -1429,6 +1429,7 @@ static void chordColor(Engine *e,const Project *p,int n){
     }
 }
 #include "livevox.inc"
+#include "master.inc"
 void render(Engine *e,Project *p,int16_t *out,int frames){
     int sliceEcho=focusedEcho(e,p);
     int blockFrames=frames;
@@ -1728,15 +1729,18 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(p->byLane)excite=e->sends[i][2]*live*(.35f+.6f*room);
         if(!e->throwR)excite*=1-e->roomDip;
         e->roomA[e->ra]=excite+.67f*b;e->roomB[e->rb]=excite+.63f*c;e->roomC[e->rc]=excite-.61f*a;
+        float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
+        if(p->master.freeze||p->master.shimmer||e->output.hold>0||e->output.shine>.0001f)
+            bloom(e,&p->master,p->activePattern,excite,a,b,c,fx);
         if(++e->ra==1949)e->ra=0;
         if(++e->rb==2659)e->rb=0;
         if(++e->rc==3163)e->rc=0;
-        float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
         e->echo=maximum(e->echo,maximum(fabsf(d),fabsf(trail)));
         for(int ch=0;ch<2;ch++){
             e->low[ch]+=(mix[ch]*live+capture[ch]+fx[ch]-e->low[ch])*e->cut;
-            out[2*i+ch]=pcm(e->low[ch]);
         }
+        if(p->master.on||e->output.wet>.0001f)finishMix(&e->output,&p->master,e->low,out+2*i);
+        else{out[2*i]=pcm(e->low[0]);out[2*i+1]=pcm(e->low[1]);}
         }
         if(e->repeatReady||e->repeatLength)repeatBlock(e,p->bpm,out,n);
         for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)

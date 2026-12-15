@@ -921,6 +921,26 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,164,117,52,21,"Ink",v->p.phraseInk.on);button(s,216,117,52,21,"Air >",v->p.air.on);button(s,268,117,52,21,"Bowl",v->p.nature.repeat||v->p.nature.texture||v->p.drone);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
         button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
+    }else if(v->page==MASTER_PAGE){
+        const Master *m=&v->p.master;
+        int hold=m->freeze&(1<<v->p.activePattern);
+        snprintf(b,sizeof b,"%s %c",hold?"Release":"Freeze",65+v->p.activePattern);
+        button(s,0,23,160,28,b,hold);
+        button(s,160,23,160,28,m->on?"Master on":"Bypassed",m->on);
+        rect(s,166,47,144*v->masterMeter/100,2,AMB);
+        int values[]={m->shimmer,m->eq[0],m->eq[1],m->eq[2],m->width,m->glue,m->trim};
+        int max[]={100,6,6,6,50,100,9};
+        for(int i=0;i<7;i++){
+            int y=51+i*19,uni=i==0||i==5;
+            snprintf(b,sizeof b,uni?"%s %d":"%s %+d",((const char*[]){"Shimmer","Low","Mid","High","Width","Glue","Output"})[i],values[i]);
+            type(s,4,y+6,b,i&&!m->on?DIM:TXT,1);
+            int x=uni?91:200,len=uni?218:109;
+            int end=x+len*values[i]/max[i];
+            rect(s,91,y+5,219,10,WELL);
+            rect(s,x<end?x:end,y+8,abs(x-end),4,i?MINT:AMB);
+            rect(s,end-2,y+3,5,14,i?MINT:AMB);
+        }
+        for(int i=0;i<4;i++)button(s,i*80,184,80,27,((const char*[]){"Reset","Warm","Club","Air"})[i],0);
     }else if(v->page==FX){
         rect(s,2,24,316,26,WELL);type(s,8,27,"CLEAN",TXT,1);type(s,148,27,"DUB",MINT,1);type(s,278,27,"STEEL",AMB,1);
         rect(s,8,41,304,3,MID);rect(s,8+v->p.morph*3,37,4,11,AMB);
@@ -1161,7 +1181,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==VOCODER_PAGE){left="Voice";right="Live mic";}
     if(v->page==LIVE_VOX){left="Vocoder";right="Play FX";}
     if(v->page==PRINT_PAGE){left="Record";right="Play FX";}
-    if(v->page==FX)left="Play FX";
+    if(v->page==FX){left="Play FX";right="Master";}
+    if(v->page==MASTER_PAGE){left="FX";right="Mixer";}
     if(v->page==SAMPLES)left="Tone FX";
     if(v->page==CUT_PAGE)left="Samples";
     if(v->page==DJ_PAGE)left="Cue song";

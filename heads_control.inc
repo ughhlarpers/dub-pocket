@@ -24,10 +24,10 @@ static void headAction(int x,int y){
         if(y>=187){
             if(x<160)headShape=0;
             else{checkpoint();memset(h->shape,0,sizeof h->shape);}
-        }else if(y>=53&&y<105){
-            checkpoint();h->tone=4*((y-53)/26)+x/80;
-        }else if(y>=105){
-            checkpoint();headDrag=3+(y-105)*4/82;drawHead(x,y);
+        }else if(y>=53&&y<119){
+            checkpoint();h->tone=4*((y-53)/22)+x/80;
+        }else if(y>=119){
+            checkpoint();headDrag=3+(y-119)*4/68;drawHead(x,y);
         }
         return;
     }

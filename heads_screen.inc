@@ -1,6 +1,6 @@
 static void headsScreen(Screen s,const Panel *v){
     char b[40];
-    const char *names[]={"Strings","Tines","Pad","Organ","Cello","Glass","Halo","Reed"};
+    const char *names[]={"Strings","Tines","Pad","Organ","Cello","Glass","Halo","Reed","Felt","Nylon","Marimba","Flute"};
     if(!v->p.heads[0].length){
         type(s,48,44,"FOUR INDEPENDENT PLAYHEADS",TXT,1);
         button(s,8,75,304,74,"Start four parts",1);
@@ -19,13 +19,13 @@ static void headsScreen(Screen s,const Panel *v){
     int k=v->headPick;
     const Playhead *h=&v->p.heads[k];
     if(v->headShape){
-        for(int j=0;j<8;j++)button(s,j%4*80,53+(j/4)*26,80,26,names[j],j==h->tone);
+        for(int j=0;j<12;j++)button(s,j%4*80,53+(j/4)*22,80,22,names[j],j==h->tone);
         for(int j=0;j<4;j++){
-            int y=105+(82*j+3)/4;
+            int y=119+17*j;
             type(s,4,y+6,((const char*[]){"Color","Attack","Decay","Width"})[j],TXT,1);
             rect(s,67,y+4,244,12,WELL);rect(s,188,y+3,2,14,DIM);
             int x=68+(50+h->shape[j])*242/100;
-            rect(s,x-3,y+2,6,16,MINT);
+            rect(s,x-3,y+2,6,14,MINT);
         }
         button(s,0,187,160,24,"< Notes",0);
         button(s,160,187,160,24,"Reset tone",0);return;

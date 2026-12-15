@@ -95,7 +95,7 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
             int y=47+k*26;
             int on=h->on&&!v->soloMask&&(h->patterns&(1<<v->p.activePattern));
             int c=on?colors[k]:DIM;
-            type(s,9,y+7,((const char*[]){"Strings","Tines","Pad","Organ","Cello","Glass","Halo","Reed"})[h->tone],c,1);
+            type(s,9,y+7,((const char*[]){"Strings","Tines","Pad","Organ","Cello","Glass","Halo","Reed","Felt","Nylon","Marimba","Flute"})[h->tone],c,1);
             if(v->headPick==k)rect(s,1,y+2,3,19,c);
             for(int i=0;i<h->length;i++){
                 int x=69+14*i,lit=v->playing&&i==v->headAt[k];

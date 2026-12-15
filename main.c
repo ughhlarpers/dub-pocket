@@ -749,6 +749,7 @@ static void tapPad(PadNote note){
 #include "bass_patterns.h"
 #include "ink.h"
 #include "heads_control.inc"
+#include "master_control.inc"
 static int inkBar,inkDrag,inkErase,inkX,inkHeight;
 static void inkMove(int x,int y){
     Ink *d=&project.phraseInk;
@@ -1522,6 +1523,8 @@ static void touch(int x,int y){
             }
             else if(page==LIVE_VOX)page=dir<0?VOCODER_PAGE:PLAY_FX;
             else if(page==PRINT_PAGE)page=dir<0?REC:PLAY_FX;
+            else if(page==FX&&dir>0){page=MASTER_PAGE;tell("Shimmer uses Room / freeze holds this pattern");}
+            else if(page==MASTER_PAGE)page=dir<0?FX:MIXER;
             else if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
             else if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
             else if(page==PULSE_PAGE)page=dir<0?MIXER:PLAY_FX;
@@ -1584,6 +1587,7 @@ static void touch(int x,int y){
     }else if(page==LIVE_PAGE){liveAction(x,y);
     }else if(page==DJ_PAGE){djAction(x,y);
     }else if(page>=MOOD_PAGE&&page<=DRAW_PAGE){moodTouch(x,y);
+    }else if(page==MASTER_PAGE){masterAction(x,y);
     }else if(page==HARMONY_PAGE){harmonyAction(x,y);
     }else if(page==STUDIO_PAGE||page==XY_PAGE){studioAction(x,y);
     }else if(page==FX&&y>=105&&y<131&&x>=138){page=x>=227?DJ_PAGE:XY_PAGE;
@@ -2073,6 +2077,11 @@ int main(void){
                 gravityMove(pen.px);LightLock_Unlock(&lock);
             }
         }
+        if(page!=MASTER_PAGE||!(held&KEY_TOUCH))masterDrag=-1;
+        if(masterDrag>=0){
+            touchPosition pen;hidTouchRead(&pen);LightLock_Lock(&lock);
+            masterMove(masterDrag,pen.px);LightLock_Unlock(&lock);
+        }
         if(headDrag){
             if(page!=PADS||padMode!=10||!(held&KEY_TOUCH))headDrag=0;
             else if(!(down&KEY_TOUCH)){
@@ -2381,6 +2390,7 @@ int main(void){
         if(page==PADS&&padMode==7){
             for(int i=0;i<32;i++)panel.inkHeard[i]=synth.inkRun.heard[(synth.air.time+i)&31];
         }
+        panel.masterMeter=page==MASTER_PAGE&&project.master.on?(int)(synth.output.reduction*100):0;
         panel.headShape=headShape;panel.headPick=headPick;panel.headErase=headErase;
         if(page==PADS&&padMode==10)for(int k=0;k<4;k++)panel.headAt[k]=synth.heads[k].cell;
         panel.inkBar=inkBar;panel.inkErase=inkErase;

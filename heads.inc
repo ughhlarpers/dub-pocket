@@ -44,7 +44,7 @@ static void tickHeads(Engine *e,const Project *p,int overlay){
         int root=code?(code-1)%7:p->chordCycleOn&&!sceneHarmony(e,p)?e->cycleDegree:
             ((const int[]){0,3,4})[harmony(e,p)];
         int patch=h->tone;
-        int pitch=inkPitch(p,code,root,height)+((int[]){0,0,-12,0,-12,12,0,0})[patch];
+        int pitch=inkPitch(p,code,root,height)+((int[]){0,0,-12,0,-12,12,0,0,0,0,-12,0})[patch];
         while(pitch>86)pitch-=12;
         while(pitch<43)pitch+=12;
         r->note=pitch;
@@ -54,9 +54,9 @@ static void tickHeads(Engine *e,const Project *p,int overlay){
         float rate=440*exp2f((pitch-69)/12.f)*(4294967296.f/SR);
         float motion=headSin(t*((unsigned[]){13593187,31415923,9539321,21234567})[k]+k*917123321u);
         float touch=.77f+(airHash(t+8191*h->seed)%101)*.0023f;
-        float seconds=((float[]){2.6f,.84f,3.4f,.36f,1.7f,1.8f,2.8f,.62f})[patch];
-        float attack=((float[]){.31f,.003f,.54f,.012f,.17f,.005f,.39f,.007f})[patch];
-        float ratio=((float[]){2.003f,3.51f,.5f,3,1.999f,5.02f,1.5f,2.01f})[patch];
+        float seconds=((float[]){2.6f,.84f,3.4f,.36f,1.7f,1.8f,2.8f,.62f,1.19f,.74f,.39f,1.6f})[patch];
+        float attack=((float[]){.31f,.003f,.54f,.012f,.17f,.005f,.39f,.007f,.004f,.002f,.003f,.095f})[patch];
+        float ratio=((float[]){2.003f,3.51f,.5f,3,1.999f,5.02f,1.5f,2.01f,3.005f,2.002f,4.02f,2.006f})[patch];
         float width=1+h->shape[3]*.02f;
         seconds*=exp2f(h->shape[2]*.028f);
         attack*=exp2f(h->shape[1]*.045f);
@@ -86,7 +86,30 @@ static void mixHeads(Engine *e,const Project *p,float out[][2],int n){
                 v->phase+=v->rate;v->second+=v->detune;v->partial+=v->overtone;
                 float a=headSin(v->phase),b=headSin(v->second),c=headSin(v->partial);
                 float octave=headSin(2*v->phase),side=.24f*(a-b),body;
-                if(v->tone==1||v->tone==5){
+                if(v->tone>=8){
+                    v->noise=v->noise*1664525u+1013904223u;
+                    float air=((v->noise>>16)-32768.f)/32768;
+                    float bright=(1+.76f*v->hue);
+                    float hit=v->strike*bright;
+                    if(v->tone==8){
+                        // Coupled piano strings, with a short felt impact and stretched upper partial.
+                        body=.69f*a+.28f*b+.23f*octave+.115f*c+
+                            hit*(.22f*c+.14f*headSin(2*v->partial)+.14f*headSin(4*v->phase));
+                        v->sway+=.28f*(air-v->sway);
+                        body+=.085f*v->sway*hit*hit;v->strike*=.99965f;side*=.53f;
+                    }else if(v->tone==9){
+                        float pluck=.46f*headSin(3*v->phase)-.19f*headSin(5*v->phase)+.11f*air;
+                        body=.83f*a+.29f*c+.11f*b+hit*pluck;v->strike*=.99945f;side*=.33f;
+                    }else if(v->tone==10){
+                        body=.99f*a+.12f*b+hit*(.54f*c+.21f*headSin(2*v->partial)+.043f*air);
+                        v->strike*=.99923f;side*=.22f;
+                    }else{
+                        v->mod+=709000;v->phase+=(int)(.0029f*v->rate*v->attack*headSin(v->mod));
+                        v->sway+=.31f*(air-v->sway);
+                        body=.82f*a+.14f*c+.13f*bright*headSin(v->phase*3)+(.08f+.27f*v->strike)*v->sway;
+                        v->strike*=.99964f;side*=.14f;
+                    }
+                }else if(v->tone==1||v->tone==5){
                     // Inharmonic tine bite falls away faster than the resonating bar.
                     float strike=v->strike*(1+.86f*v->hue);
                     body=.84f*a+.16f*b+(.16f+.12f*v->hue)*octave+strike*(.42f*c+.19f*headSin(4*v->phase));
