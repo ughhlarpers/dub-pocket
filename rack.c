@@ -123,7 +123,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
-    if(v->page==MOOD_PAGE||v->page==MOOD_EDIT)moodScreen(s,v);
+    if(v->page>=MOOD_PAGE&&v->page<=DRAW_PAGE)moodScreen(s,v);
     else if(v->page==STYLE_PAGE){
         button(s,0,23,160,28,"< Back to grid",0);button(s,160,23,160,28,"Open saved songs >",0);
         for(int i=0;i<8;i++){
@@ -556,6 +556,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==ALBUM_PAGE){left="< Track";right="Track >";}
     if(v->page==LIBRARY||v->page==ALBUM_PICK){left="< Shelf";right="Shelf >";}
     if(v->page==PADS)right="Song";
+    if(v->page==MOOD_PAGE){left="House";right="Draw";}
+    if(v->page==HOUSE_PAGE||v->page==DRAW_PAGE){left="Moods";right=v->page==HOUSE_PAGE?"Draw":"House";}
     button(s,80,212,80,28,v->page==ALBUM_PAGE||v->page==ALBUM_PICK?"Undo album":"Undo",0);
     button(s,160,212,80,28,left,0);button(s,240,212,80,28,v->lesson==PAUSE_GUIDE?"Skip":right,0);
     if(v->lesson){

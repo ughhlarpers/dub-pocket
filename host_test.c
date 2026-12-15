@@ -300,6 +300,27 @@ int main(int argc,char **argv){
         FILE *f=fopen(name,"rb");assert(f);fseek(f,0,SEEK_END);assert(ftell(f)==44+SR*16*4);fclose(f);remove(name);
         puts("PASS eight moods, inversions, protected bars, step changes, adaptive bass, save and cycle export");
     }
+    {
+        Project base,song,reopened;starter(&base);
+        uint16_t masks[8];
+        for(int i=0;i<8;i++){
+            song=base;housePattern(&song,i);
+            assert(!memcmp(song.grid,base.grid,sizeof base.grid));
+            assert(strlen(house[i].steps[0])==16&&strlen(house[i].steps[1])==16);
+            masks[i]=chordHits(&song,0,0);
+            for(int j=0;j<i;j++)assert(masks[j]!=masks[i]);
+            for(int j=0;j<128;j++)assert(moodAt(&song,j/16,j)>0&&moodAt(&song,j/16,j)<=70);
+            drawBar(&song,0);song.moodLocks=1;
+            Project old=song;housePattern(&song,(i+1)%8);
+            assert(old.strum[0]==song.strum[0]&&!memcmp(song.changes,old.changes,16));
+            drawBar(&song,1);song.strum[1]=0;
+            generateMood(&song,1,1);assert(!chordHits(&song,1,1));
+            assert(saveProject(".",&song)&&readProject(".",&reopened)&&!memcmp(&song,&reopened,sizeof song));
+            setRhythm(&song,1);assert(chordHits(&song,1,1)==0x4444);
+        }
+        remove("session0.dp");remove("session1.dp");
+        puts("PASS house patterns, draw, rests, locks and reopen");
+    }
     checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();checkResonance();checkReverseSlip();checkDJEcho();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();
     checkFamilyForm();

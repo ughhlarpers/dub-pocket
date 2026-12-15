@@ -1,6 +1,52 @@
 static void moodScreen(Screen s,const Panel *v){
     const Project *p=&v->p;
     char text[40],label[10];
+    if(v->page==HOUSE_PAGE){
+        type(s,6,27,"HOUSE / Tap to try  -  Draw to change the hits",TXT,1);
+        for(int i=0;i<8;i++){
+            int x=i%2*160,y=39+i/2*43,on=i==v->housePick;
+            button(s,x,y,160,43,"",on);
+            type(s,x+10,y+7,house[i].name,on?BG:TXT,1);
+            for(int bar=0;bar<2;bar++)for(int j=0;j<16;j++){
+                char m=house[i].steps[bar][j];
+                int h=m=='.'?1:m=='x'?6:10;
+                rect(s,x+10+bar*73+4*j+j/4,y+34-h,3,h,on?BG:m=='.'?DIM:m=='x'?MINT:AMB);
+            }
+        }
+        return;
+    }
+    if(v->page==DRAW_PAGE){
+        int b=v->moodEdit,hits=p->mood?chordHits(p,b%p->bars,b):p->grid[b%p->bars][3];
+        int brush=v->chordBrush,major=brush>35,q=(brush-1)/7%5;
+        for(int i=0;i<8;i++){
+            snprintf(text,sizeof text,"Bar %d",i+1);
+            button(s,i*40,23,40,28,text,i==b);
+            if(v->playing&&v->moodBar==i)rect(s,i*40+4,47,32,2,AMB);
+        }
+        for(int i=0;i<7;i++){
+            int x=(i*320+6)/7,r=((i+1)*320+6)/7,code=moodCode(i,q,major);
+            moodLabel(label,p->key,code);button(s,x,51,r-x,35,label,code==brush);
+        }
+        for(int j=0;j<16;j++){
+            int x=j%8*40,y=86+j/8*37,on=!!(hits&(1<<j));
+            button(s,x,y,40,37,"",on);
+            snprintf(text,sizeof text,"%d",j+1);
+            type(s,x+4,y+5,text,on?BG:DIM,1);
+            if(j%4==2)rect(s,x+23,y+7,12,3,on?BG:AMB);
+            if(on){
+                moodLabel(label,p->key,p->mood?moodAt(p,b,j):moodCode(0,q,major));
+                type(s,x+(40-6*(int)strlen(label))/2,y+21,label,BG,1);
+            }
+        }
+        button(s,0,160,64,30,major?"Major":"Minor",0);
+        button(s,64,160,64,30,((const char*[]){"Triad","7th","9th","Sus4","6th"})[q],0);
+        button(s,128,160,80,30,"Clear bar",0);
+        snprintf(text,sizeof text,"Copy to bar %d",1+((b+1)&7));
+        button(s,208,160,112,30,text,0);
+        type(s,6,197,p->moodLocks&(1<<b)?"Locked / tap Moods then this bar to unlock":
+            "Pick chord / tap step / repeat to erase",TXT,1);
+        return;
+    }
     if(v->page==MOOD_PAGE){
         for(int i=0;i<8;i++)button(s,i%4*80,23+i/4*32,80,32,moods[i],p->moodOn&&i+1==p->mood);
         if(!p->mood){
@@ -12,7 +58,9 @@ static void moodScreen(Screen s,const Panel *v){
             return;
         }
         button(s,0,90,65,33,"Another",0);
-        snprintf(text,sizeof text,"Rhythm: %s",rhythms[p->rhythmChoice]);
+        int custom=0;
+        for(int i=0;i<8;i++)if(p->rhythm[i]==DRAWN_RHYTHM&&!(p->moodLocks&(1<<i)))custom=1;
+        snprintf(text,sizeof text,"Rhythm: %s",custom?"Drawn":rhythms[p->rhythmChoice]);
         button(s,65,90,108,33,text,p->rhythmChoice&&p->moodOn);
         button(s,173,90,76,33,p->moodOn?"Original":"Hear mood",!p->moodOn);
         button(s,249,90,71,33,"Edit steps",0);

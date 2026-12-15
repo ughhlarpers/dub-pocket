@@ -5,7 +5,59 @@ static void hearMood(void){
     else if(synth.trackIndex||synth.stage.mode)tell("Set section harmony to Follow to hear moods");
     else tell("Another changes chords / Rhythm changes timing");
 }
+static void paintTouch(int x,int y){
+    int b=moodEdit,major=chordBrush>35,q=(chordBrush-1)/7%5,d=(chordBrush-1)%7;
+    if(y<51){moodEdit=x/40;return;}
+    if(y<86||(y>=160&&x<128&&y<190)){
+        if(y<86)d=x*7/320;
+        else if(x<64)major=!major;
+        else q=(q+1)%3;
+        chordBrush=moodCode(d,q,major);
+        previewMood(&synth,&project,chordBrush);
+        tell("Tap a step to place / same chord erases");return;
+    }
+    if(y>=190)return;
+    if(project.moodLocks&(1<<b)){tell("Locked / tap Moods then this bar to unlock");return;}
+    int next=(b+1)&7;
+    if(y>=160&&x>=208&&(project.moodLocks&(1<<next))){
+        tell("Next bar locked / unlock it in Moods");return;
+    }
+    checkpoint();
+    if(!project.mood){
+        project.mood=major?2:1;
+        for(int i=0;i<8;i++)project.changes[16*i]=moodCode(0,q,major);
+    }
+    project.moodOn=1;drawBar(&project,b);
+    uint8_t *row=project.changes+16*b;
+    if(y<160){
+        int j=x/40+8*((y-86)/37),bit=1<<j;
+        if((project.strum[b]&bit)&&row[j]==chordBrush){
+            project.strum[b]&=~bit;if(j)row[j]=0;
+            tell("Rest / Undo brings the chord back");
+        }else{
+            row[j]=chordBrush;project.strum[b]|=bit;
+            if(!synth.playing)previewMood(&synth,&project,chordBrush);
+            tell("Placed / tap again to erase");
+        }
+    }else if(x<208){
+        memset(row+1,0,15);project.strum[b]=0;tell("Bar cleared / try steps 3 7 11 15");
+    }else{
+        memcpy(project.changes+16*next,row,16);
+        project.strum[next]=project.strum[b];project.rhythm[next]=DRAWN_RHYTHM;
+        moodEdit=next;tell("Copied / edit this bar for an answer");
+    }
+}
 static void moodTouch(int x,int y){
+    if(page==DRAW_PAGE){paintTouch(x,y);return;}
+    if(page==HOUSE_PAGE){
+        if(y<39||y>=211)return;
+        if(project.moodLocks==255){tell("Unlock a bar in Moods first");return;}
+        checkpoint();housePick=x/160+2*((y-39)/43);
+        housePattern(&project,housePick);hearMood();
+        if(!(project.mute&8)&&!synth.trackIndex&&!synth.stage.mode)
+            tell("Draw edits hits / Moods locks bars");
+        return;
+    }
     if(page==MOOD_PAGE){
         if(y>=23&&y<87){
             int mood=1+x/80+4*((y-23)/32);
@@ -61,7 +113,7 @@ static void moodTouch(int x,int y){
     else{
         if(!moodStep){tell("Bar starts need a chord / pick a different note");return;}
         checkpoint();project.changes[at]=0;project.strum[moodEdit]&=~(1<<moodStep);
-        tell("Change removed / original grid hits stay");return;
+        tell(project.rhythm[moodEdit]==DRAWN_RHYTHM?"Hit removed":"Change removed / original grid hits stay");return;
     }
     checkpoint();project.moodOn=1;
     project.changes[at]=moodCode(degree,quality,major);

@@ -25,6 +25,7 @@ static Recorder tape;
 #define capturing (atomic_load(&tape.state)==TAKE_LIVE)
 #define takePending (atomic_load(&tape.state)==TAKE_END||atomic_load(&tape.state)==TAKE_RETRY)
 static Project project,history[12],jobProject;
+static int housePick=-1,chordBrush=8;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
 static int histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
@@ -474,7 +475,7 @@ static void renameSong(void){
 static void undo(void){
     if(writer||takePending||voiceWorker){tell("Finish audio job before undo");return;}
     if(!histories){tell("No previous edit");return;}
-    restore(history[--histories]);changed();tell("Edit undone");
+    housePick=-1;restore(history[--histories]);changed();tell("Edit undone");
 }
 static int compareFiles(const void *a,const void *b){return strcasecmp(*(char*const*)a,*(char*const*)b);}
 static void listFiles(void){
@@ -788,7 +789,17 @@ static void touch(int x,int y){
         if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
-            if(page==PATTERN&&dir<0)page=HARMONY_PAGE;
+            if(page==MOOD_PAGE||page==HOUSE_PAGE||page==DRAW_PAGE){
+                int dest=page==MOOD_PAGE?(dir<0?HOUSE_PAGE:DRAW_PAGE):
+                    dir<0?MOOD_PAGE:page==HOUSE_PAGE?DRAW_PAGE:HOUSE_PAGE;
+                if(dest==DRAW_PAGE){
+                    moodEdit=0;chordBrush=project.mood?project.changes[0]:moodCode(0,1,0);
+                    if((chordBrush-1)/7%5>2)chordBrush=moodCode((chordBrush-1)%7,1,chordBrush>35);
+                    tell("Pick a chord then tap steps / repeat to erase");
+                }else if(dest==HOUSE_PAGE){housePick=-1;tell("Tap a house pattern / Draw edits the hits");}
+                else tell("Tap a bar to lock or unlock it");
+                page=dest;
+            }else if(page==PATTERN&&dir<0)page=HARMONY_PAGE;
             else if(page==KIT&&dir<0){page=STUDIO_PAGE;tell("Pick a row then try 08 or 09 / Undo goes back");}
             else if(hasBarButtons(page))editBar=(editBar+project.bars+dir)%project.bars;
             else if(page==LIBRARY)shelf=(shelf+4+dir)%4;
@@ -800,7 +811,7 @@ static void touch(int x,int y){
             }else if(page!=PACKS){padWrite=0;page=dir<0?GRID:page==PADS?SONGS:PADS;}
         }
     }else if(page==DJ_PAGE){djAction(x,y);
-    }else if(page==MOOD_PAGE||page==MOOD_EDIT){moodTouch(x,y);
+    }else if(page>=MOOD_PAGE&&page<=DRAW_PAGE){moodTouch(x,y);
     }else if(page==HARMONY_PAGE){harmonyAction(x,y);
     }else if(page==STUDIO_PAGE||page==XY_PAGE){studioAction(x,y);
     }else if(page==FX&&y>=130&&y<160&&x>=138){page=x>=227?DJ_PAGE:XY_PAGE;
@@ -887,6 +898,15 @@ static void touch(int x,int y){
             if(gridMode==3&&x>=47){
                 ruleLane=l;ruleStep=limit((x-47)/17,0,15);LightLock_Unlock(&lock);return;
             }
+            if(x>=47&&l==3&&project.moodOn&&gridMode==0&&!stamp&&project.rhythm[editBar]==DRAWN_RHYTHM){
+                if(project.moodLocks&(1<<editBar))tell("Locked / unlock this bar in Harmony");
+                else{
+                    checkpoint();
+                    project.strum[editBar]^=1u<<limit((x-47)/17,0,15);
+                    tell("Edited this bar / Harmony then Draw for all 8");
+                }
+                LightLock_Unlock(&lock);return;
+            }
             checkpoint();if(x<44){
                 project.mute^=1<<l;
                 snprintf(status,sizeof status,"%s %s / tap its name again to %s",lanes[l],
@@ -904,7 +924,9 @@ static void touch(int x,int y){
                         int bit=1<<step;
                         int on=chordHits(&project,editBar,editBar)&bit;
                         project.grid[editBar][3]=(project.grid[editBar][3]&~bit)|(on?bit:0);
-                        if(on)for(int b=editBar;b<8;b+=project.bars)if(!(project.moodLocks&(1<<b)))project.strum[b]&=~bit;
+                        for(int b=editBar;b<8;b+=project.bars)if(!(project.moodLocks&(1<<b))){
+                            if(on&&project.rhythm[b]!=DRAWN_RHYTHM)project.strum[b]&=~bit;
+                        }
                     }
                     project.grid[editBar][l]^=1u<<step;project.chop[l][editBar*16+step]=0;}
                 if(!stamp||lane==l)pinEdit(&project,editBar,l,step);
@@ -1262,7 +1284,7 @@ int main(void){
         panel.soundingDegree=synth.step<0?project.chordPath[0]:synth.cycleDegree;
         panel.filterNow=effectiveTone(0);panel.resNow=effectiveTone(1);
         if(page==MOOD_EDIT&&!project.mood)page=MOOD_PAGE;
-        panel.moodEdit=moodEdit;panel.moodStep=moodStep;panel.moodBar=synth.step<0?0:synth.moodBar;
+        panel.chordBrush=chordBrush;panel.housePick=housePick;panel.moodEdit=moodEdit;panel.moodStep=moodStep;panel.moodBar=synth.step<0?0:synth.moodBar;
         panel.chordSlot=chordSlot;panel.chordBar=synth.chordBar;
         panel.xyWrite=synth.padMotionWrite;panel.studioLane=studioLane;
         int readXY=project.padMotionOn&&!synth.padMotionWrite&&synth.playing&&synth.step>=0;
@@ -1338,7 +1360,7 @@ int main(void){
             static Panel lastLower;
             static int repaint=2;
             static Panel lower;lower=panel;
-            if(lower.page!=MOOD_PAGE)lower.moodBar=0;
+            if(lower.page!=MOOD_PAGE&&lower.page!=DRAW_PAGE)lower.moodBar=0;
             if(lower.page!=HARMONY_PAGE)lower.chordBar=0;
             if(lower.page!=XY_PAGE)lower.xyMorph=lower.xyRoom=0;
             if(lower.page!=GRID)lower.filterNow=lower.resNow=0;

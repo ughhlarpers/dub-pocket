@@ -12,6 +12,12 @@ New here? The first launch walks you through a beat, a bass note, an editable sa
 
 [Hear all eight styles](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.10.0/Eight-styles.mp4) · [Read the design and sound audit](AUDIT.md)
 
+## Draw your own house chords
+
+Tap **Grid → Harmony → House** to try eight progressions. Choose **Draw**, clear a bar, pick a chord and tap **3, 7, 11, 15**. Copy the bar and change its ending. [Follow the steps](PLAY.md#house-chords-in-a-minute) or [hear all eight over the same beat](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.12.0/House-patterns.mp4).
+
+![Eight house patterns](docs/house.png) ![Paint chords on sixteen steps](docs/draw.png)
+
 ## Same beat, different chords
 
 Tap **Grid → Harmony**. Pick a mood to hear an eight-bar progression. **Another** changes the chords. **Rhythm** changes the timing of chord hits. Tap a bar to protect it from both. **Original** brings back the song underneath.

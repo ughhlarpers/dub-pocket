@@ -5,7 +5,10 @@ const char *const rhythms[8]={"Grid","Offbeat","Skip","Sparse","Push","Pulse","T
 void setRhythm(Project *p,int rhythm){
     if(!p->mood||rhythm<0||rhythm>7||p->moodLocks==255)return;
     p->moodOn=1;p->rhythmChoice=rhythm;
-    for(int b=0;b<8;b++)if(!(p->moodLocks&(1<<b)))p->rhythm[b]=rhythm;
+    for(int b=0;b<8;b++)if(!(p->moodLocks&(1<<b))){
+        if(p->rhythm[b]==DRAWN_RHYTHM)p->strum[b]=0;
+        p->rhythm[b]=rhythm;
+    }
 }
 uint16_t chordHits(const Project *p,int bar,int pathBar){
     static const uint16_t rhythm[][2]={
@@ -13,6 +16,8 @@ uint16_t chordHits(const Project *p,int bar,int pathBar){
         {0x0888,0x8808},{0x1111,0x1111},{0x4949,0x4949},{0x0041,0x4900}
     };
     int choice=p->rhythm[pathBar];
+    // Drawn bars own the whole attack mask, including deliberate silence.
+    if(choice==DRAWN_RHYTHM)return p->strum[pathBar];
     uint16_t grid=p->grid[bar][3],pinned=p->composer[p->activePattern].pinned[bar][3];
     uint16_t beats=choice?rhythm[choice][pathBar&1]:grid;
     return ((beats&~pinned)|(grid&pinned))|p->strum[pathBar];
@@ -57,7 +62,7 @@ void generateMood(Project *p,int mood,int another){
     for(int b=0;b<8;b++){
         if(p->moodLocks&(1<<b))continue;
         uint8_t *row=p->changes+b*16;
-        memset(row,0,16);p->strum[b]=0;
+        memset(row,0,16);if(p->rhythm[b]!=DRAWN_RHYTHM)p->strum[b]=0;
         int d=paths[m][take%3][b]-'1';
         // Rotate the middle of later phrases while retaining the starting mood.
         if(take>=3&&b>0&&b<7&&((take/3+b)&1))
@@ -71,7 +76,7 @@ void generateMood(Project *p,int mood,int another){
     // Use the last existing offbeat for a passing chord. No new drum or chord attacks.
     for(int b=0;b<8;b++){
         if((p->moodLocks&(1<<b))||((b+take)%4!=3&&!(m==6&&b%2)))continue;
-        int hits=p->grid[b%p->bars][3];
+        int hits=chordHits(p,b%p->bars,b);
         if(!(hits&255))continue;
         int next=(p->changes[((b+1)%8)*16]-1)%7;
         int pass=(next+6)%7;
@@ -80,6 +85,48 @@ void generateMood(Project *p,int mood,int another){
             p->changes[b*16+j]=moodCode(pass,pass==(major?6:1)?0:1,major);break;
         }
     }
+}
+// x strikes the opening chord, + answers it, > anticipates the next bar.
+const House house[8]={
+    {"Piano bounce","16454125","41424541",{"..x...x...+...+.","..x...x...x..+.>"},2,0},
+    {"Deep shuffle","14671467","75741541",{"..x..x....+..+..","...x..x....+..>."},1,2},
+    {"Garage skip","64156245","12545121",{".x....x..+....+.","...x.x....+....>"},7,1},
+    {"Dub pockets","11141467","47417141",{"......x.......+.","..x........+...."},4,2},
+    {"Disco lift","25164125","51512541",{"..x.x..x..+...+.","..x...x..+..+..>"},7,1},
+    {"Late night","61746175","47171641",{"...x...x...+....","..x....x..+..+.."},1,1},
+    {"Latin push","14564125","45124561",{"x..x..x...+..+..","..x..x..+..+..>."},8,1},
+    {"Silk chords","43625125","16541541",{"..x.......+....>",".....x..x.....+."},3,2}
+};
+void housePattern(Project *p,int index){
+    if((unsigned)index>=8||p->moodLocks==255)return;
+    const House *h=&house[index];
+    int major=h->mood!=1&&h->mood!=4;
+    p->mood=h->mood;p->moodOn=1;p->moodTake=0;p->rhythmChoice=0;
+    for(int b=0;b<8;b++)if(!(p->moodLocks&(1<<b))){
+        uint8_t *row=p->changes+b*16;
+        memset(row,0,16);row[0]=moodCode(h->path[b]-'1',h->quality,major);
+        p->rhythm[b]=DRAWN_RHYTHM;p->strum[b]=0;
+    }
+    for(int b=0;b<8;b++)if(!(p->moodLocks&(1<<b))){
+        int bar=b%p->bars,pin=p->composer[p->activePattern].pinned[bar][3];
+        uint8_t *row=p->changes+b*16;
+        for(int j=0;j<16;j++){
+            int bit=1<<j;
+            char mark=h->steps[b&1][j];
+            if((pin&bit)?!(p->grid[bar][3]&bit):mark=='.')continue;
+            p->strum[b]|=bit;
+            if(mark=='+')row[j]=moodCode(h->reply[b]-'1',h->quality?1:0,major);
+            if(mark=='>')row[j]=p->changes[((b+1)&7)*16];
+        }
+    }
+}
+// Freeze each sounding chord before a paint operation so replacing one
+// attack never repitches the other hits in the bar.
+void drawBar(Project *p,int b){
+    if(!p->mood||p->moodLocks&(1<<b))return;
+    int hits=chordHits(p,b%p->bars,b);
+    for(int j=15;j>0;j--)if(hits&(1<<j))p->changes[b*16+j]=moodAt(p,b,j);
+    p->rhythm[b]=DRAWN_RHYTHM;p->strum[b]=hits;
 }
 // Compare sorted inversions across adjacent octaves, preferring small voice
 // movements and a stable register. Runs once per chord attack, never per sample.

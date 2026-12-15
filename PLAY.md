@@ -1,4 +1,4 @@
-# Dub Pocket 0.11.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.12.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -49,6 +49,17 @@
 **If you get stuck** Press **B** to end the guide. It keeps edits and finishes an active lesson take. To restart, use **Record → Guide**. Each confirmed replay uses a new song slot. On a save or export error, read the bottom line of the upper screen. Retry the outlined action if available. If the card is full, wait for writing to finish, exit and power down before making space. A .part file is unfinished. Use **Record → Recover takes** after making space.
 
 **Try your own idea** On Grid, tap a dark square once to add a hit, tap it again to remove it or use **Undo**. Tap **Bar >** at bottom right to edit bar 2. Tap **Tools → Song A → Rename** to name your song, then **Record → Save project**.
+
+## House chords in a minute
+
+1. Open **Grid → Harmony → House**. Try **Piano bounce**, **Garage skip** and **Dub pockets** over the same drums. Each tile shows two bars. Taller marks indicate an answering chord or a pickup.
+2. Tap **Draw**. Choose a bar at the top. The underline follows playback while the selected bar stays put. Tap **Clear bar** to start empty or keep the existing hits.
+3. Pick a chord from the second row. Tap **3, 7, 11, 15** under the little dashes. These hits sit halfway between four steady kicks. Tap the same chord on the same square to erase it. Pick another chord and tap an occupied square to replace just that hit.
+4. From bar 1 tap **Copy to bar 2**. Pick another chord and tap step 15 for a different ending. Try moving the last hit to 16 for a push into the next bar. Bar 8 copies back to bar 1. **Undo** reverses a copy.
+5. **Major / Minor** and **Triad / 7th / 9th** change what you paint next. Tap **Moods** and tap a bar to protect it. **Another** changes the chords over your timing. **Rhythm** replaces unlocked timing. **Original** lets you hear the underlying song.
+6. **Grid → Save** keeps the editable song. **Record → Cycle** captures all eight bars. Back up projects before updating. Older builds cannot read songs saved with House or Draw timing.
+
+To skip presets, go straight to **Grid → Harmony → Draw**. On a song without a mood, the first edit starts a progression on the home chord using the existing grid rhythm. Clear removes attacks from that bar. The bass still has a root to follow. On the main grid, toggling a drawn hit changes just that displayed bar. Use Draw to reach all eight.
 
 ## Pick a mood
 

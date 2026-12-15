@@ -121,7 +121,7 @@ static int slot(const char *dir,int i,Save *s){
     if(s->p.resonance>100||s->p.resMotionOn>1)return 0;
     for(int i=0;i<STEPS;i++)if(s->p.motionRes[i]>100)return 0;
     if(s->p.rhythmChoice>7)return 0;
-    for(int b=0;b<8;b++)if(s->p.rhythm[b]>7)return 0;
+    for(int b=0;b<8;b++)if(s->p.rhythm[b]>DRAWN_RHYTHM)return 0;
     if(s->p.mood>8||s->p.moodOn>1||s->p.moodTake>=24||(!s->p.mood&&(s->p.moodOn||s->p.moodLocks)))return 0;
     for(int i=0;i<128;i++)if(s->p.changes[i]>70||(s->p.mood&&!(i%16)&&!s->p.changes[i]))return 0;
     if(s->p.chordCycleOn>1||s->p.padMotionStored>1)return 0;
