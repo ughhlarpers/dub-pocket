@@ -52,6 +52,7 @@ int printLoop(const char *dir,Project p,const Sample own[5],int source,int bars,
     if(source!=PRINT_MIX){
         p.mute=source==PRINT_CHORD?23:source==PRINT_DRUMS?28:19;
         p.air.on=p.drone=p.phraseInk.on=0;
+        for(int k=0;k<4;k++)p.heads[k].on=0;
         memset(&p.nature,0,sizeof p.nature);
     }
     Engine *e=calloc(1,sizeof *e);
@@ -93,6 +94,7 @@ void usePrint(Project *p,const char *name,int pad,int source,int bars){
     if(source==PRINT_MIX||source==PRINT_MUSIC)p->mute|=4;
     if(source==PRINT_MIX){
         p->mute|=16;p->air.on=p->drone=p->phraseInk.on=0;
+        for(int k=0;k<4;k++)p->heads[k].on=0;
         p->nature.texture=p->nature.repeat=0;
     }
     p->texture.slices=pad?2:1;p->texture.order=p->texture.arp=0;

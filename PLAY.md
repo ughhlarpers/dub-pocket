@@ -1,4 +1,4 @@
-# Dub Pocket 0.45.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.46.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,19 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 67 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 68 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Play four phrases
+
+1. While your beat plays, tap **Pattern → Heads → Start four parts**. Four short melodies start in key. The top screen shows their positions. **Y** undoes an edit.
+2. Tap a name along the top of the touch screen to select its row. Drag across the grid. Higher squares play higher notes from the current chord. Tap **Erase** and draw over notes to add rests. **New notes** replaces only the selected line.
+3. Use **− Length** and **steps +** to choose 1–16 cells. Shortening hides the extra notes. Tap the direction to cycle Forward, Reverse, Bounce and Wander. Wander chooses a repeatable sequence of positions.
+4. The speed number counts sixteenth notes. **1/1** moves every step. **1/4** moves once per beat. **1/16** moves once per bar. Each part keeps its own position across pattern changes.
+5. Tap the sound name with the arrow, choose one of eight sounds and drag Color, Attack, Decay or Width. New strikes use your changes. **Reset tone** centers those four sliders. Tap **Notes** to return.
+6. Slide **Level** to balance each part. Tap **On** to mute one. The A–D buttons choose which patterns let that part through. A rest keeps the clock moving. Use the Air + sends for echo and room on the combined layer.
+7. Save the project to keep the four phrases. **Loop** prints the chosen pattern length. **Cycle** normally captures at least 32 bars of evolution. Independent lengths and Wander can continue beyond that window. **Track** follows your arrangement. The four parts share the Air stem.
+
+**Hear Tidal** in Song packs → Song-Tidal-114-00001 → Grid → Track → Play. Strings bounce through 13 cells, electric piano runs forward through 15, the pad reverses through seven, and Glass wanders across 11. Pattern A leaves space for the keys and pad. B adds strings. C and D allow all four.
 
 ## Record voice motion
 
@@ -425,7 +437,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP42. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP43. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

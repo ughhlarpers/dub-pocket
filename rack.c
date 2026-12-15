@@ -146,6 +146,7 @@ static void phraseScreen(Screen s,const PhraseEdit *e){
     button(s,160,200,160,40,phraseReady(e)?"Apply + hear":"Enter words",phraseReady(e));
 }
 #include "ink.h"
+#include "heads_screen.inc"
 static void inkScreen(Screen s,const Panel *v){
     const Ink *d=&v->p.phraseInk;
     int bar=d->two&&v->inkBar;
@@ -585,7 +586,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,212,185,108,26,"Reset shape",0);
         }
     }else if(v->page==PADS){
-        if(v->padMode==5)natureScreen(s,v);
+        if(v->padMode==10)headsScreen(s,v);
+        else if(v->padMode==5)natureScreen(s,v);
         else if(v->padMode==6)grooveScreen(s,v);
         else if(v->padMode==7)inkScreen(s,v);
         else if(v->padMode==8)gravityScreen(s,v);
@@ -914,7 +916,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Feel %s",((const char*[]){"Tight","Light","Loose"})[v->p.feel]);button(s,160,23,160,30,b,0);
         for(int i=0;i<4;i++){snprintf(b,sizeof b,"%s%d %c",i<2?"BPM":"SWG",i<2?v->p.bpm:v->p.swing,i%2?'+':'-');button(s,i*80,55,80,29,b,0);}
         for(int i=0;i<3;i++){snprintf(b,sizeof b,"%d bar",1<<i);button(s,i*106,87,106,29,b,v->p.bars==(1<<i));}
-        type(s,8,126,"LOCKS",DIM,1);
+        button(s,0,117,56,21,"Heads",headsOn(&v->p));
         button(s,56,117,52,21,"Pads",0);button(s,108,117,56,21,"Grooves",0);
         button(s,164,117,52,21,"Ink",v->p.phraseInk.on);button(s,216,117,52,21,"Air >",v->p.air.on);button(s,268,117,52,21,"Bowl",v->p.nature.repeat||v->p.nature.texture||v->p.drone);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));

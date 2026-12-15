@@ -55,6 +55,14 @@ typedef struct {
 typedef struct {uint8_t pattern,bars,harmony,mutes;} Section;
 enum {RIDE_BARS=48, SIREN_HITS=64};
 typedef struct {uint8_t step,phase,voice;} SirenHit;
+typedef struct {uint8_t notes[16],length,speed,direction,tone,level,patterns,on,seed;int8_t shape[4];} Playhead;
+typedef struct {
+    unsigned phase,second,partial,rate,detune,overtone,mod,slow,noise;
+    float hue,width;
+    float attack,step,decay,tail,strike,pan,drift,oldL,oldR,lastL,lastR;
+    int tone;
+} HeadVoice;
+typedef struct { HeadVoice pair[2]; int slot,cell,note; float gain; } HeadRun;
 typedef struct {uint8_t bars,on,point[STEPS*BREATH_POINTS];} VocalRide;
 typedef struct {uint8_t bars,on,count;SirenHit hit[SIREN_HITS];} SirenLoop;
 typedef struct {uint8_t amount,target;} RidePoint;
@@ -156,6 +164,7 @@ typedef struct {
     uint8_t handKit,bassSpan,chordFX,leading;
     SirenLoop calls[4];
     _Alignas(4) VocalRide vocalRide[4];
+    _Alignas(4) Playhead heads[4];
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"
@@ -166,8 +175,15 @@ static inline int bassPlayback(const Project *p){
     return p->timbre[2]==12&&!p->synth[0].on&&
         (!p->file[2][0]||(p->useFactory&4))?BASS_SINGLE:BASS_RING;
 }
+void startHeads(Project *p);
+void varyHead(Playhead *h,unsigned seed);
+static inline int headStride(int speed){return ((const int[]){1,2,3,4,8,16})[speed];}
+static inline int headsOn(const Project *p){
+    for(int i=0;i<4;i++)if(p->heads[i].on)return 1;
+    return 0;
+}
 static inline int hasAir(const Project *p){
-    return p->drone||p->air.on||p->phraseInk.on||p->nature.texture||p->nature.repeat;
+    return headsOn(p)||p->drone||p->air.on||p->phraseInk.on||p->nature.texture||p->nature.repeat;
 }
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -208,6 +224,7 @@ typedef struct {
     AirRun air;
     NatureRun nature;
     InkRun inkRun;
+    HeadRun heads[4];
     DroneRun droneRun;
     Gravity gravity;
     void (*noteEvent)(void *,int,int,int);

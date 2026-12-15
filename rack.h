@@ -35,6 +35,7 @@ typedef struct {
     int cueSlot,cueBpm,cueArmed,cueReady,cueEcho;
     int filterNow,resNow,soundingDegree,djThrow,djOut;
     int freshMode,repeatDivision,chordSlot,chordBar,studioLane,xyWrite,xyMorph,xyRoom;
+    int headShape,headPick,headErase,headAt[4];
     int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight;
     Stage stage;AlbumPlan album;char albumNames[8][20];
     int albumSlot,albumPage,albumSelected,albumSeconds,albumJob,jobTrack,jobPercent,jobTracks;int selected,trackIndex,sectionBar;int song,gridMode,degree,queued,ruleLane,ruleStep,pass,soundView,soundHigh;

@@ -748,6 +748,7 @@ static void tapPad(PadNote note){
 #include "groove_patterns.h"
 #include "bass_patterns.h"
 #include "ink.h"
+#include "heads_control.inc"
 static int inkBar,inkDrag,inkErase,inkX,inkHeight;
 static void inkMove(int x,int y){
     Ink *d=&project.phraseInk;
@@ -1611,19 +1612,21 @@ static void touch(int x,int y){
             *rule=4*send+hit;
         }
     }else if(page==PADS){
-        if(padMode==9)droneAction(x,y);
+        if(padMode==10)headAction(x,y);
+        else if(padMode==9)droneAction(x,y);
         else if(padMode==8)gravityAction(x,y);
         else if(padMode==7)inkAction(x,y);
         else if(padMode==6)grooveAction(x,y);
         else if(padMode==5)natureAction(x,y);
         else if(padMode==4&&y>=50)airAction(x,y);else padAction(x,y);
-    }else if(page==PATTERN&&y>=117&&y<138&&x>=56){
+    }else if(page==PATTERN&&y>=117&&y<138){
         padWrite=0;page=PADS;
         if(x>=268){padMode=5;tell("Pick weather / rub the bowl to play");}
         else if(x>=216){padMode=4;tell("Tap Air to start / Catch saves two bars");}
         else if(x>=164){padMode=7;inkBar=inkErase=0;tell("Draw notes / Reply writes the next bar");}
         else if(x>=108){padMode=6;grooveBar=0;tell("Choose a rhythm / Undo takes it back");}
-        else padMode=0;
+        else if(x>=56)padMode=0;
+        else{padMode=10;headShape=0;tell("Heads / choose a part / draw in key");}
     }else if(page==SONGS){
         if(y>=122&&y<152){checkpoint();launchPattern(&synth,&project,x/80);tell(synth.queuedPattern?"Pattern queued for next bar":"Pattern ready");}
         if(y>=156&&y<184&&x>=240){if(synth.liveNext)tell("Stage replaces queued Live action");enterStage(&synth,&project);page=STAGE_PAGE;}
@@ -2070,6 +2073,13 @@ int main(void){
                 gravityMove(pen.px);LightLock_Unlock(&lock);
             }
         }
+        if(headDrag){
+            if(page!=PADS||padMode!=10||!(held&KEY_TOUCH))headDrag=0;
+            else if(!(down&KEY_TOUCH)){
+                touchPosition pen;hidTouchRead(&pen);LightLock_Lock(&lock);
+                drawHead(pen.px,pen.py);LightLock_Unlock(&lock);
+            }
+        }
         if(inkDrag){
             if(page!=PADS||padMode!=7||!(held&KEY_TOUCH))inkDrag=0;
             else if(!(down&KEY_TOUCH)){
@@ -2371,6 +2381,8 @@ int main(void){
         if(page==PADS&&padMode==7){
             for(int i=0;i<32;i++)panel.inkHeard[i]=synth.inkRun.heard[(synth.air.time+i)&31];
         }
+        panel.headShape=headShape;panel.headPick=headPick;panel.headErase=headErase;
+        if(page==PADS&&padMode==10)for(int k=0;k<4;k++)panel.headAt[k]=synth.heads[k].cell;
         panel.inkBar=inkBar;panel.inkErase=inkErase;
         if(page!=PADS||padMode!=8||synth.gravity.slot!=project.activePattern||
            synth.trackIndex||synth.stage.mode||synth.liveNow||synth.gravity.bar>project.bars){

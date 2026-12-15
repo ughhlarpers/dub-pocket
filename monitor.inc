@@ -87,6 +87,26 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
     const int colors[]={AMB,0xf7d984,MINT,0x85bcfa,0xe8a7dc};
     int col=v->step<0?-1:v->step%16;
     rect(s,0,32,400,208,BG);
+    if(v->page==PADS&&v->padMode==10&&v->p.heads[0].length){
+        type(s,9,37,"PART",DIM,1);type(s,305,37,"DIRECTION",DIM,1);
+        for(int i=0;i<16;i++)rect(s,69+14*i,38,12,4,i==col?TXT:i%4?WELL:MID);
+        for(int k=0;k<4;k++){
+            const Playhead *h=&v->p.heads[k];
+            int y=47+k*26;
+            int on=h->on&&!v->soloMask&&(h->patterns&(1<<v->p.activePattern));
+            int c=on?colors[k]:DIM;
+            type(s,9,y+7,((const char*[]){"Strings","Tines","Pad","Organ","Cello","Glass","Halo","Reed"})[h->tone],c,1);
+            if(v->headPick==k)rect(s,1,y+2,3,19,c);
+            for(int i=0;i<h->length;i++){
+                int x=69+14*i,lit=v->playing&&i==v->headAt[k];
+                rect(s,x,y,12,22,lit?c:i%4?WELL:MID);
+                if(h->notes[i])rect(s,x+1,y+18-2*h->notes[i],10,4,lit?BG:c);
+            }
+            char mode[20];
+            snprintf(mode,sizeof mode,"%s 1/%d",((const char*[]){"Forward","Reverse","Bounce","Wander"})[h->direction],headStride(h->speed));
+            type(s,305,y+7,on?mode:h->on?"Rest":"Muted",c,1);
+        }
+    }else{
     for(int i=0;i<16;i++){
         int x=70+14*i;
         if(i%4==0){char num[4];snprintf(num,sizeof num,"%02d",i+1);type(s,x,37,num,DIM,1);}
@@ -119,6 +139,7 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
         }
         if(mute)type(s,307,y+5,"MUTED",RED,1);
         else for(int i=0;i<18;i++)rect(s,305+5*i,y+3,4,11,v->meters[l]>i?c:WELL);
+    }
     }
     if(v->p.air.on&&v->page==PADS&&v->padMode==4)airLayer(s,v);
     if(v->lesson)return;

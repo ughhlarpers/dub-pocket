@@ -700,6 +700,7 @@ void bendSiren(Engine *e,int mode,int direction){
 #include "air.inc"
 #include "drone.inc"
 #include "ink.h"
+#include "heads.inc"
 #include "gravity.h"
 // Match the starting amounts to the actual pattern, including user-made beats.
 void tryRhythm(Project *p){
@@ -916,6 +917,7 @@ static void tick(Engine *e,Project *p){
     driftTick(e,p);
     airTick(e,p,firstBar,overlay);
     droneTune(e,p,overlay);
+    tickHeads(e,p,overlay);
     const Ink *draw=&p->phraseInk;
     if(firstBar)memset(e->inkRun.heard,0,32);
     int inkSlot=(e->air.time-1)&31;
@@ -1533,6 +1535,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float (*auxDest)[2]=ducking?duckBus:tonal;
         float (*aux)[2]=auxSend?e->laneBuf[5]:auxDest;
         if(auxSend)memset(aux,0,n*sizeof aux[0]);
+        if(!e->stemOnly||e->stemOnly==6)mixHeads(e,p,aux,n);
         if((p->air.on||e->air.gain>0)&&(!e->stemOnly||e->stemOnly==6)){
             float goal=p->air.on&&!e->soloMask?p->air.level*.01f:0;
             e->air.gain+=(goal-e->air.gain)*(.004f*n);
