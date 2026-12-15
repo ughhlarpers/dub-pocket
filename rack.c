@@ -487,13 +487,19 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"Step %02d / Timing >",v->ruleStep+1);button(s,76,23,148,26,b,0);
             snprintf(b,sizeof b,"Bar %d/%d >",v->bar+1,v->p.bars);button(s,224,23,96,26,b,0);
             for(int l=0;l<4;l++)button(s,l*80,51,80,26,lanes[l],lane==l);
-            for(int h=0;h<2;h++){
-                const char *name=h?(lane<2?"Tune":"Cutoff"):lane==0?"Kick decay":lane==1?"Hat open":"Resonance";
+            int base=high&~1,width=base==6?224:112;
+            const char *next[]={"Drive >","Chance >",lane<2?"Tone >":"Wave >","Tone >"};
+            button(s,224,78,96,30,next[base/2],0);
+            for(int h=base;h<base+(base==6?1:2);h++){
+                const char *name=h>=2?((const char*[]){"Drive","Evolve","Chance","Roll","Wave"})[h-2]:h?(lane<2?"Tune":"Cutoff"):lane==0?"Kick decay":lane==1?"Hat open":"Resonance";
                 int val=soundValue(&v->p,lane,at,h);
                 if(!val||!soundHit(&v->p,lane,at,h))snprintf(b,sizeof b,"%s / Auto",name);
-                else if(h&&lane<2)snprintf(b,sizeof b,"%s / %+d",name,val-5);
+                else if(h==6)snprintf(b,sizeof b,"Wave / %s",waveNames[((int[]){0,4,1,3,5,2,0,9,14,15})[val]]);
+                else if(h==5)snprintf(b,sizeof b,"Roll / x%d",1+val/3);
+                else if(h==4)snprintf(b,sizeof b,"Chance / %d%%",10*val);
+                else if(h==1&&lane<2)snprintf(b,sizeof b,"%s / %+d",name,val-5);
                 else snprintf(b,sizeof b,"%s / %d",name,val);
-                button(s,160*h,78,160,30,b,h==high);
+                button(s,width*(h-base),78,width,30,b,h==high);
             }
             for(int j=0;j<16;j++){
                 int x=20*j,a=16*v->bar+j,val=soundValue(&v->p,lane,a,high);

@@ -1,4 +1,4 @@
-# Dub Pocket 0.36.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.37.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,16 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 50 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 51 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Make the groove evolve
+
+Open **Grid > New > Open saved songs > Song packs > Rotor**. Start Track to hear all 210 bars. For hands-on edits, play pattern D in pattern playback. Choose **Grid > Hits**, hold a lit step, tap **Sound** and choose a lane.
+
+- Tap **Drive >**. Draw more **Drive** on a few accents for grit. Choose **Evolve** and lift a few columns to move the filter on synth notes or stretch and shorten kicks and hats. Each lane follows a shared swell plus a slower independent cycle.
+- Tap **Chance >**. Leave the main beats on Auto. Raise an extra hit halfway for a 50% chance on each visit. **Roll** fits two to four attacks inside that step. Chance decides once for the whole roll.
+- On Bass and Chord tap **Wave >** to choose a different oscillator per synth note. Use an active synth patch. Samples keep their own sound. Tap **Tone >** to return.
+- Drag to the bottom for Auto. Chance on Auto always passes the chance check. The timing rules still apply. Cycle export captures at least 32 bars with Chance or Evolve active. Loop keeps the original pattern length. Start the track from the beginning for repeatable variations.
 
 ## Draw sound per note
 
@@ -336,7 +345,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP36. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP37. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

@@ -58,7 +58,7 @@ void switchPattern(Project *p,int target){
     if(target==p->activePattern)return;
     storePattern(p,&p->patterns[p->activePattern]);
     Pattern *from=&p->patterns[target];
-    if(!(p->patternMask&(1<<target))){memcpy(p->sound[target],p->sound[p->activePattern],sizeof p->sound[0]);memcpy(p->stepFX[target],p->stepFX[p->activePattern],sizeof p->stepFX[0]);memcpy(p->cuts[target],p->cuts[p->activePattern],STEPS);memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
+    if(!(p->patternMask&(1<<target))){memcpy(p->detail[target],p->detail[p->activePattern],sizeof p->detail[0]);memcpy(p->sound[target],p->sound[p->activePattern],sizeof p->sound[0]);memcpy(p->stepFX[target],p->stepFX[p->activePattern],sizeof p->stepFX[0]);memcpy(p->cuts[target],p->cuts[p->activePattern],STEPS);memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
     memcpy(p->grid,from->grid,sizeof(from->grid));memcpy(p->accent,from->accent,sizeof(from->accent));
     memcpy(p->chop,from->chop,sizeof(from->chop));memcpy(p->bass,from->bass,sizeof(from->bass));
     memcpy(p->vocalGrid,from->vocalGrid,sizeof(from->vocalGrid));p->bars=from->bars;p->chord=from->chord;p->activePattern=target;
@@ -206,6 +206,7 @@ void compose(Project *p,int answer){
             p->grid[bar][lane]=hits;p->accent[bar][lane]&=keep;
             for(int i=0;i<16;i++)if(!(keep&(1u<<i))){
                 int at=16*bar+i;unsigned motif=beatHash(g->seed+i%8);
+                p->detail[p->activePattern][lane][at]=0;
                 p->chop[lane][at]=0;
                 if(lane==1)p->percHit[p->activePattern][at]=0;
                 if(lane==2){
@@ -297,6 +298,8 @@ void makeFamily(Project *p){
                     if((old|keep)&(1<<j))continue;
                     next=(next&~(1<<i))|(1<<j);
                     int from=16*b+i,to=16*b+j;
+                    p->detail[slot][l][to]=p->detail[slot][l][from];
+                    p->detail[slot][l][from]=0;
                     p->chop[l][to]=p->chop[l][from];
                     if(l==3)p->keys[slot][to]=p->keys[slot][from];
                     if(l==2){p->bass[to]=p->bass[from];p->bassStyle[slot][to]=p->bassStyle[slot][from];}
@@ -308,6 +311,7 @@ void makeFamily(Project *p){
                     for(int i=15;i>=0;i--)if(old&(1<<i)){
                         int j=(i+2)%16;
                         if((old|keep)&(1<<j))continue;
+                        p->detail[slot][l][16*b+j]=p->detail[slot][l][16*b+i];
                         next|=1<<j;p->chop[l][16*b+j]=p->chop[l][16*b+i];
                         if(l==3)p->keys[slot][16*b+j]=p->keys[slot][16*b+i];
                     if(l==2){p->bass[16*b+j]=p->bass[16*b+i];p->bassStyle[slot][16*b+j]=p->bassStyle[slot][16*b+i];}
@@ -412,6 +416,18 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int custom=!hit&&!(p->useFactory&(1<<lane))&&e->own[lane].frames>0;
     int sound=sequence&&!pad&&step>=0&&step<STEPS?p->sound[p->activePattern][lane][step]:0;
     int shape=sound&15,tune=sound>>4;
+    int detail=sequence&&!pad&&step>=0&&step<STEPS?p->detail[p->activePattern][lane][step]:0;
+    int wave=detail>>12,depth=(detail>>4)&15;
+    if(depth&&(lane!=1||hit<=2)){
+        float change=hitMotion(e->detailClock,lane)*depth;
+        int a=(shape?shape:5)+(int)(change*(lane<2?.65f:.39f));
+        shape=a<1?1:a>9?9:a;
+        if(lane>=2){
+            int b=(tune?tune:5)+(int)(change*.72f);
+            tune=b<1?1:b>9?9:b;
+            sound=1;
+        }
+    }
     int hat=lane==1&&!custom&&!slice&&hit<=2;
     int patch=hit?hit-1:p->source[lane];
     int bank=!hit&&!custom?p->timbre[lane]:0;
@@ -514,10 +530,13 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
         if(lane<2&&tune)pitch=exp2f((tune-5)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
+        v->hitDrive=(detail&15)*.54f;
         if(osc){
             int vel=sequence&&!pad?p->shape[p->activePattern][lane][step].velocity:0;
             float touch=(vel?vel*.01f:1.f)*(accented?1.28f:1.f)*retrigGain;
-            oscStart(v,&p->synth[lane-2],lane,note+interval,touch);
+            Patch patchNote=p->synth[lane-2];
+            if(wave)patchNote.wave=((int[]){0,4,1,3,5,2,0,9,14,15})[wave];
+            oscStart(v,&patchNote,lane,note+interval,touch);
         }
         // End the previous note at the new attack, after human timing.
         int mode=lane==2?bassPlayback(p):BASS_RING;
@@ -760,6 +779,7 @@ static void tick(Engine *e,Project *p){
     // Keep the send selective for this entire pattern pass. The eight-bar
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
+    e->detailClock=firstBar?0:e->detailClock+1;
     e->swellStep=firstBar?0:(e->swellStep+1)&1023;
     for(int k=0;k<6;k++)if(firstBar)e->rhythmPulse[k]=0;else if(e->rhythmPulse[k])e->rhythmPulse[k]--;
     driftTick(e,p);
@@ -840,6 +860,8 @@ static void tick(Engine *e,Project *p){
             continue;
         }
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
+        int chance=soundValue(p,l,e->step,4);
+        if(!hitDue(e->detailClock,l,p->activePattern,chance))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
         int rolls=p->shape[p->activePattern][l][e->step].repeats;
         if(building&&l==1&&freeHit&&!rolls&&move<0&&toDrop<=2&&
@@ -971,6 +993,11 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             v->toneLeft+=toneRate*(left-v->toneLeft);
             v->toneRight+=toneRate*(right-v->toneRight);
             left=v->toneLeft;right=v->toneRight;
+        }
+        if(v->hitDrive){
+            float d=v->hitDrive,g=1+.52f*d;
+            left=left*g/(1+d*fabsf(left));
+            right=right*g/(1+d*fabsf(right));
         }
         if(v->noteDamp){
             float c=v->noteCut+v->noteSweep*v->acidEnv;

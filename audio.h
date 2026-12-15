@@ -134,6 +134,7 @@ typedef struct {
     // Low nibble: kick decay / hat opening / resonance. High: tune / cutoff.
     // Zero inherits the instrument. Explicit levels run from 1 through 9.
     uint8_t sound[4][4][STEPS];
+    uint16_t detail[4][4][STEPS]; // drive, evolve, chance, wave
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"
@@ -173,7 +174,7 @@ typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum
     float phase,phase2,phase3,waveColor,waveSweep;
     float hpL,hpR,lpL,lpR;
     float phase4,modPhase,modRate,pressure,strike,hit,shadeMax;
-    float attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
+    float hitDrive,attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
 enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
 typedef struct {
     Section current,next,form[16];int mode,origin,count,bars;
@@ -191,7 +192,7 @@ typedef struct {
     void *noteContext;
     int liveNext,liveNow,recallCount,nextPart;
     StripState fx[5];
-    unsigned swellStep;
+    unsigned swellStep,detailClock;
     float formGain;
     uint8_t rhythmPulse[6];
     float reduction[6],driftNow[6],echoDip,roomDip;

@@ -962,7 +962,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP36, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP37, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -998,7 +998,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP36 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP37 recall");
         {
             static int16_t beats[SR*8*2];
             Sample s={beats,8*SR,SR,2,0,0,NULL};
@@ -1127,7 +1127,20 @@ int main(int argc,char **argv){
             assert(isfinite(a.voice[0].noteLow[0])&&a.voice[0].noteLow[0]!=a.voice[0].noteLow[1]);
             assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&!memcmp(q.sound,p.sound,sizeof p.sound));
             switchPattern(&q,1);assert(q.sound[1][0][0]==0x98);
-            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP36");
+            starter(&p);p.bars=1;p.grid[0][2]=1;p.mute=27;p.feel=0;p.bpm=120;p.swing=50;
+            initPatch(&p.synth[0],2,5);
+            for(int h=2;h<=6;h++)setSoundValue(&p,2,0,h,h==4?0:9);
+            resetEngine(&a);render(&a,&p,block,32);
+            assert(a.voice[0].oscillator==16&&a.voice[0].hitDrive>4&&a.rollLeft[2]==3);
+            assert(a.voice[0].noteDamp>0&&patternPasses(&p)==32);
+            int count=0;
+            for(int i=0;i<512;i++)count+=hitDue(i*16,2,0,5);
+            assert(count>200&&count<310&&hitMotion(0,2)<hitMotion(224,2));
+            setSoundValue(&p,2,0,4,5);
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q));
+            switchPattern(&q,1);assert(q.detail[1][2][0]==0x9599);
+            puts("PASS evolving tone, oscillator, drive, chance, four attacks and reload");
+            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP37");
         }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;

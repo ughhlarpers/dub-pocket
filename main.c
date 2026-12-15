@@ -687,7 +687,14 @@ static void drawSound(int x,int y){
 }
 static void touchSound(int x,int y){
     if(y<78)return;
-    if(y<108){soundHigh=x>=160;return;}
+    if(y<108){
+        if(x>=224)soundHigh=(soundHigh/2*2+2)%(ruleLane<2?6:8);
+        else if(soundHigh<6)soundHigh=(soundHigh&~1)+(x>=112);
+        if(soundHigh==6)tell("Wave changes synth notes only");
+        else if(soundHigh==3)tell("Evolve / move tone or tail over bars");
+        else if(soundHigh==4)tell("Chance / bottom always plays");
+        return;
+    }
     if(synth.trackIndex||synth.stage.mode){tell("Use pattern playback to draw sound");return;}
     if(project.lock&(1<<ruleLane)){tell("Unlock this lane first");return;}
     if(ruleLane==3&&project.texture.slices){tell("For slices use Chops / Step FX");return;}
@@ -1415,7 +1422,7 @@ static void touch(int x,int y){
         else{
             checkpoint();project.grid[editBar][ruleLane]^=bit;project.composer[project.activePattern].pinned[editBar][ruleLane]|=bit;
         }}
-        else if(y>=51&&y<77)ruleLane=x/80;
+        else if(y>=51&&y<77){ruleLane=x/80;if(ruleLane<2&&soundHigh==6)soundHigh=0;}
         else if(soundView)touchSound(x,y);
         else if(y>=79&&y<109)ruleStep=x/20;
         else if(y>=115&&y<149){
