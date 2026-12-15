@@ -113,6 +113,7 @@ typedef struct {
     _Alignas(4) uint8_t byLane,echoSend[6],roomSend[6];
     uint8_t drone,droneLevel,droneColor;
     struct {uint8_t saved,byLane,echo[6],room[6];} sendMix[2];
+    _Alignas(4) uint8_t swell[6],period[6];
 
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
@@ -151,6 +152,8 @@ typedef struct {
     void *noteContext;
     int liveNext,liveNow,recallCount,nextPart;
     StripState fx[5];
+    unsigned swellStep;
+    float reduction[6];
     float laneBuf[6][128][2];
     float sends[128][3],sendGain[6][2];
     int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];

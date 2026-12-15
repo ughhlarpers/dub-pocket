@@ -885,7 +885,8 @@ static void padAction(int x,int y){
 
 static void mixMove(int x){
     int i=mixDrag;
-    if(mixEQ==2){
+    if(mixEQ==3)project.swell[i]=limit((x-147)*100/161,0,100);
+    else if(mixEQ==2){
         int level=limit((x-62-132*mixPan)*100/118,0,100);
         if(mixPan)project.roomSend[i]=level;else project.echoSend[i]=level;
         project.byLane=1;
@@ -1277,10 +1278,21 @@ static void touch(int x,int y){
                 mixEQ=x<100?0:x<143?1:2;
                 tell(mixEQ==2?"Drag Echo or Room / zero keeps that lane dry":
                      mixEQ?"Low and High center is flat / Comp left is off":"Drag volume and pan / hold name for solo");
+            }else if(x<256){
+                mixEQ=3;tell("Tap bars for speed / drag depth to fade");
+            }else if(mixEQ==3){
+                checkpoint();memset(project.swell,0,6);changed();tell("All fades off / Undo restores them");
             }else if(mixEQ==2){
                 checkpoint();project.byLane=!project.byLane;
                 tell(project.byLane?"By lane / sends start at saved levels":"Full mix / saved sends kept");
             }else{checkpoint();project.ducking=(project.ducking+1)%3;}
+        }else if(mixEQ==3&&y<208){
+            int l=(y-46)/27;
+            if(x<56)tell("Depth zero keeps a steady level");
+            else if(x<138){
+                checkpoint();project.period[l]=(project.period[l]+1)%5;changed();
+                tell("One full fade and return in this many bars");
+            }else{checkpoint();mixDrag=l;mixMove(x);tell("Depth / left steady / right fades to silence");}
         }else if(mixEQ==2&&y<208){
             int l=(y-46)/27;
             if(x<56)tell(l==5?"Air includes Ink, Bowl, weather and drone":"Use Mix to mute or solo a lane");
@@ -1289,7 +1301,7 @@ static void touch(int x,int y){
                 mixDrag=l;mixPan=x>=188;checkpoint();mixMove(x);
                 tell(mixPan?"Room by lane / R boosts selected sends":"Echo by lane / L boosts selected sends");
             }
-        }else if(mixEQ!=2&&y<201){
+        }else if(mixEQ<2&&y<201){
             int l=(y-46)/31;
             if(x>=56){
                 mixDrag=l;mixPan=mixEQ?2+(x-56)/88:x>=195;checkpoint();mixMove(x);
@@ -1623,7 +1635,7 @@ int main(void){
             pendingGrid=0;
         }
         if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);morphDrag=page==FX&&t.py>=25&&t.py<60;breathDrag=page==VOICE&&!project.vocalFile[0]&&project.whisper==1&&t.py>=105&&t.py<137;feedbackDrag=page==WORD_ECHO&&t.py>=148&&t.py<189;
-            if(page==MIXER&&mixEQ!=2&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
+            if(page==MIXER&&mixEQ<2&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
             else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
             }else touch(t.px,t.py);
@@ -1797,6 +1809,7 @@ int main(void){
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
         }
         panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
+        for(int i=0;i<6;i++)panel.reduction[i]=(int)(100*synth.reduction[i]+.5f);
         if(panel.p.activePattern!=project.activePattern){editBar=0;if(!synth.trackIndex&&!panel.trackIndex&&!synth.stage.mode)changed();}
         editBar%=project.bars;
         if(page==PADS&&!synth.playing)padWrite=0;

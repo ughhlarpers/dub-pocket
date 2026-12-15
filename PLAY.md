@@ -1,4 +1,4 @@
-# Dub Pocket 0.23.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.24.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,17 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the sixteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the seventeen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Let each instrument fade at its own speed
+
+1. Open **Contour 120** from the imports. Press Play. Tap **Grid > Mixer > Move**.
+2. Watch the amber marks. Each shows how far the sound has faded. Tap the bars beside Perc to choose 4, 8, 16, 32 or 64 bars for a complete fade and return.
+3. Slide Depth left to keep a part steady. At 50 it dips to half its usual level. At 100 it dips to silence. The kick starts at zero depth so the beat stays solid.
+4. Try 8 bars for hats, 16 for bass, 32 for chords and 64 for Air +. The lanes start at different points so they take turns coming forward. Air + moves the whole ambience group together. For independent pitch motion, use Air's own Move control.
+5. **Reset** clears all six depths. Undo restores them. Save the project to keep these settings. Use **Cycle** for the full movement or **Save Take** to include your live changes.
+
+The Contour 120 pack holds the starting groove with all instruments available. The video performs the intro, breakdown, sound changes and outro live in a scripted host render.
 
 ## Send just the chords into echo
 
@@ -155,7 +165,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP25. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP26. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

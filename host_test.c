@@ -661,6 +661,17 @@ int main(int argc,char **argv){
             assert(!a.droneRun.chord[0].mode&&!a.droneRun.chord[1].mode);
         }
         puts("PASS three drone timbres, harmony changes, sixth stem sends and release");
+        starter(&p);p.bpm=120;p.bars=4;p.swell[0]=100;p.swell[3]=80;p.period[3]=1;p.swell[5]=50;p.period[5]=4;
+        assert(patternPasses(&p)==16);
+        assert(saveProject("sendtest",&p)&&readProject("sendtest",&q));
+        assert(q.swell[3]==80&&q.period[5]==4);
+        resetEngine(&a);run(&a,&q,4*SR);
+        assert(a.reduction[0]>.97f&&a.reduction[3]<.15f&&a.reduction[5]>.4f);
+        run(&a,&q,4*SR);
+        assert(a.reduction[0]<.02f&&a.reduction[3]>.61f&&a.reduction[5]>.45f);
+        memset(q.swell,0,6);run(&a,&q,SR);
+        assert(!a.reduction[0]&&!a.reduction[3]&&!a.reduction[5]);
+        puts("PASS independent mixer periods, 64-bar Cycle, save and reset");
     }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");

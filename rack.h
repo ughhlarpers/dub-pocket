@@ -16,7 +16,7 @@ typedef struct {
     int grooveTarget,grooveBar,bowlForce,bowlPhase,bowlWriting,bowlSteps;
     PhraseEdit draft;int editingText,voiceBusy,deleteMode,deleteSlot;
     int planStyle,planMin,synthLane,nextPart;
-    int liveNext,liveNow,liveBeat,mixEQ;
+    int liveNext,liveNow,liveBeat,mixEQ,reduction[6];
     int chordBrush,housePick,moodBar,moodStep,moodEdit;int lesson,tools;uint8_t meters[5];int16_t scope[96];
     const WordMap *words;int wordPage,brush,bassBrush;uint8_t flash[5],pitch[64];
     char songs[SONG_PAGE_SIZE][20];int shelf;

@@ -57,7 +57,22 @@ static inline void feedSend(Engine *e,int lane,int i,float l,float r,float delay
     e->sends[i][0]+=l*g[0];e->sends[i][1]+=r*g[0];
     e->sends[i][2]+=(l+r)*.5f*g[1];
 }
+// Phase offsets keep matching periods apart. Smoothstep avoids trig in the render loop.
+static float swellTarget(const Engine *e,const Project *p,int lane){
+    if(!p->swell[lane])return 0;
+    unsigned span=64u<<p->period[lane];
+    unsigned pos=(e->swellStep+span*((const unsigned[]){0,5,2,7,4,3})[lane]/8)&(span-1);
+    float t=(pos>span/2?span-pos:pos)*(2.f/span);
+    return .01f*p->swell[lane]*t*t*(3-2*t);
+}
+static inline float swellGain(Engine *e,int lane,float target){
+    float *r=&e->reduction[lane];
+    *r+=.0007f*(target-*r);
+    if(!target&&*r<.000001f)*r=0;
+    return 1-*r;
+}
 static void processStrip(Engine *e,const Project *p,int l,int frames,float dst[][2]){
+    float target=swellTarget(e,p,l);
     StripState state=e->fx[l];
     Strip s=p->strip[l];
     float bass=s.low*(s.low<0?.055f:.082f),air=s.high*(s.high<0?.055f:.082f);
@@ -78,6 +93,7 @@ static void processStrip(Engine *e,const Project *p,int l,int frames,float dst[]
         float gain=1;
         if(state.env>.12f&&state.amount>.0001f)
             gain-=.82f*state.amount*(state.env-.12f)/state.env;
+        gain*=swellGain(e,l,target);
         dst[i][0]+=gain*x[0];dst[i][1]+=gain*x[1];
         if(p->byLane&&!(p->lastEcho&&l==4))
             feedSend(e,l,i,gain*x[0],gain*x[1],p->echoSend[l]*.01f,p->roomSend[l]*.01f);

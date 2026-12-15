@@ -14,7 +14,15 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.23.0 prerelease
+## Try the 0.24.0 prerelease
+
+[Contour 120 · 4:48 video](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.24.0/Contour-120.mp4) · [Stereo WAV](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.24.0/Contour-120.wav) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.24.0)
+
+Open **Contour 120** and try [Grid > Mixer > Move](PLAY.md#let-each-instrument-fade-at-its-own-speed). Keep the kick steady while hats, bass, chords and ambience rise and fall over different lengths. The editable song is the starting groove for the scripted host performance.
+
+Back up songs and samples first. New saves use DP26. This build reads older songs.
+
+### Mixer sends and drones in 0.23.0
 
 [Return 120 · 2:08](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.23.0/Return-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.23.0) · [Mixer guide](PLAY.md#send-just-the-chords-into-echo)
 

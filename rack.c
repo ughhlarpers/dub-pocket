@@ -615,8 +615,23 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,0,23,56,23,"< Songs",0);
         button(s,56,23,44,23,"Mix",!v->mixEQ);button(s,100,23,43,23,"EQ",v->mixEQ==1);
         button(s,143,23,59,23,"Sends",v->mixEQ==2);
-        if(v->mixEQ==2){
-            button(s,202,23,118,23,v->p.byLane?"By lane":"Full mix",v->p.byLane);
+        button(s,202,23,54,23,"Move",v->mixEQ==3);
+        if(v->mixEQ==3){
+            button(s,256,23,64,23,"Reset",0);
+            for(int i=0;i<6;i++){
+                int y=46+i*27,val=v->p.swell[i];
+                type(s,5,y+10,i<4?lanes[i]:i==4?"Voice":"Air +",i<5&&(v->p.mute&(1<<i))?RED:TXT,1);
+                snprintf(b,sizeof b,"%d bars",4<<v->p.period[i]);
+                button(s,56,y,82,27,b,val!=0);
+                rect(s,139,y+1,180,25,WELL);
+                snprintf(b,sizeof b,"Depth %d",val);
+                type(s,147,y+5,b,TXT,1);
+                rect(s,147,y+18,161,3,MID);
+                rect(s,147,y+18,161*val/100,3,MINT);
+                if(val)rect(s,146+161*v->reduction[i]/100,y+15,3,9,AMB);
+            }
+        }else if(v->mixEQ==2){
+            button(s,256,23,64,23,v->p.byLane?"By lane":"Full mix",v->p.byLane);
             for(int i=0;i<6;i++){
                 int y=46+i*27;
                 type(s,5,y+10,i<4?lanes[i]:i==4?"Voice":"Air +",i<5&&(v->p.mute&(1<<i))?RED:TXT,1);
@@ -630,7 +645,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
                 }
             }
         }else{
-        button(s,202,23,118,23,((const char*[]){"Duck / Off","Duck / Light","Duck / Deep"})[v->p.ducking],v->p.ducking);
+        button(s,256,23,64,23,((const char*[]){"Duck off","Duck 1","Duck 2"})[v->p.ducking],v->p.ducking);
         for(int i=0;i<5;i++){
             int y=46+i*31;
             int muted=v->p.mute&(1<<i),solo=v->soloMask&(1<<i);

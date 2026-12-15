@@ -633,6 +633,7 @@ static void tick(Engine *e,Project *p){
     // Keep the send selective for this entire pattern pass. The eight-bar
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
+    e->swellStep=firstBar?0:(e->swellStep+1)&1023;
     airTick(e,p,firstBar,overlay);
     droneTune(e,p,overlay);
     const Ink *draw=&p->phraseInk;
@@ -1043,7 +1044,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         unsigned processed=0;
         for(int l=0;l<5;l++){
             Strip f=p->strip[l];
-            if((p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
+            if(p->swell[l]||e->reduction[l]||(p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
                 processed|=1u<<l;
                 memset(e->laneBuf[l],0,n*sizeof(e->laneBuf[l][0]));
             }
@@ -1060,7 +1061,8 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }
         for(int l=0;l<5;l++)if(processed&(1u<<l))
             processStrip(e,p,l,n,l<2?kit:ducking&&l<4?duckBus:tonal);
-        int auxSend=p->byLane&&(p->echoSend[5]||p->roomSend[5]||e->sendGain[5][0]||e->sendGain[5][1]);
+        float airTarget=swellTarget(e,p,5);
+        int auxSend=p->swell[5]||e->reduction[5]||(p->byLane&&(p->echoSend[5]||p->roomSend[5]||e->sendGain[5][0]||e->sendGain[5][1]));
         float (*auxDest)[2]=ducking?duckBus:tonal;
         float (*aux)[2]=auxSend?e->laneBuf[5]:auxDest;
         if(auxSend)memset(aux,0,n*sizeof aux[0]);
@@ -1100,8 +1102,10 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if((p->drone||e->droneRun.chord[0].mode||e->droneRun.chord[1].mode)&&
            (!e->stemOnly||e->stemOnly==6))droneMix(e,p,aux,n);
         if(auxSend)for(int i=0;i<n;i++){
+            float amount=swellGain(e,5,airTarget);
+            aux[i][0]*=amount;aux[i][1]*=amount;
             auxDest[i][0]+=aux[i][0];auxDest[i][1]+=aux[i][1];
-            feedSend(e,5,i,aux[i][0],aux[i][1],p->echoSend[5]*.01f,p->roomSend[5]*.01f);
+            if(p->byLane)feedSend(e,5,i,aux[i][0],aux[i][1],p->echoSend[5]*.01f,p->roomSend[5]*.01f);
         }
         if(e->stealLeft){
             int count=e->stealLeft<n?e->stealLeft:n;
