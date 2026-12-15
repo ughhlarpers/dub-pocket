@@ -53,6 +53,12 @@ typedef struct {
     uint8_t chop[4][STEPS],bass[STEPS],bars,chord;
 } Pattern;
 typedef struct {uint8_t pattern,bars,harmony,mutes;} Section;
+enum {RIDE_BARS=48};
+typedef struct {uint8_t amount,target;} RidePoint;
+typedef struct {
+    uint8_t bars,on;
+    RidePoint point[RIDE_BARS*16];
+} Ride;
 typedef struct {uint8_t target,amount,cycle,curve[5],fx;} Blend;
 static inline int blendSpan(int cycle){return ((int[]){0,8,16,32,96})[cycle];}
 static inline int blendLane(int pos,int curve){
@@ -143,6 +149,7 @@ typedef struct {
     uint8_t sound[4][4][STEPS];
     uint16_t detail[4][4][STEPS]; // drive, evolve, chance, wave
     Blend blend[4];
+    _Alignas(4) Ride ride[4];
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"
@@ -240,7 +247,11 @@ typedef struct {
     // Scratch score at the current tick. No allocation or second synth.
     Project blended;
     int blending,blendNow,blendFx,blendMask;
+    Ride scratch;
+    RidePoint hand;
+    int rideState,rideSource,rideCount,rideDone,rideAt,rideTarget,rideOwner;
 } Engine;
+int armRide(Engine *e,const Project *p,int bars);
 typedef struct {
     Engine engine;
     Project song,next;

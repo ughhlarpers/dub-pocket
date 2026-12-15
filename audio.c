@@ -733,9 +733,48 @@ static int rhythmChoice(const Project *p,const Engine *e,int lane,unsigned bits)
 static int mixLock(int a,int b,int pos,int useB){
     return a&&b?(a*(100-pos)+b*pos+50)/100:useB?b:a;
 }
-static Project *blendScore(Engine *e,Project *p){
+// Store gestures on the same swung note clock used by playback and MIDI.
+// The previous take stays intact until the very last point is captured.
+int armRide(Engine *e,const Project *p,int bars){
+    int a=p->activePattern,b=p->blend[a].target-1;
+    if(b<0||b>3||b==a||!(p->patternMask&(1<<b))||p->patterns[b].bars!=p->bars||
+       bars<1||bars>RIDE_BARS||bars%p->bars||e->trackIndex||e->stage.mode)return 0;
+    e->scratch=(Ride){.bars=bars,.on=1};
+    e->rideState=1;e->rideSource=a;e->rideCount=0;
+    e->hand=(RidePoint){p->blend[a].amount,b+1};
+    if(p->ride[a].on||p->blend[a].cycle){
+        e->hand.amount=e->blendNow;
+        if(e->rideOwner==a+1&&e->rideTarget)e->hand.target=e->rideTarget;
+    }
+    return 1;
+}
+static Blend rideTick(Engine *e,Project *p){
     int a=p->activePattern;
     Blend route=p->blend[a];
+    Ride *r=&p->ride[a];
+    int start=e->rideOwner!=a+1||!e->detailClock;
+    e->rideOwner=a+1;
+    if(e->rideState&&(e->rideSource!=a||e->stage.mode||e->trackIndex))e->rideState=0;
+    if(e->rideState==1&&!e->step)e->rideState=2;
+    if(e->rideState==2){
+        e->rideAt=e->rideCount;
+        e->scratch.point[e->rideCount++]=e->hand;
+        route.target=e->hand.target;route.amount=e->hand.amount;route.cycle=0;
+        if(e->rideCount==16*e->scratch.bars){
+            *r=e->scratch;
+            e->rideState=0;e->rideDone=1;
+        }
+    }else if(r->on&&r->bars){
+        e->rideAt=start?0:(e->rideAt+1)%(16*r->bars);
+        RidePoint v=r->point[e->rideAt];
+        route.target=v.target;route.amount=v.amount;route.cycle=0;
+    }else e->rideAt=e->step;
+    e->rideTarget=route.target;
+    return route;
+}
+static Project *blendScore(Engine *e,Project *p){
+    int a=p->activePattern;
+    Blend route=rideTick(e,p);
     int b=route.target-1;
     e->blending=e->blendNow=e->blendFx=e->blendMask=0;
     if(b<0||b>3||a==b||!(p->patternMask&(1<<b))||p->patterns[b].bars!=p->bars)return p;
@@ -926,7 +965,7 @@ static void tick(Engine *e,Project *p){
         }
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
         int chance=soundValue(p,l,e->step,4);
-        int seedSlot=(e->blendMask&(1<<l))?p->blend[p->activePattern].target-1:p->activePattern;
+        int seedSlot=(e->blendMask&(1<<l))?e->rideTarget-1:p->activePattern;
         if(!hitDue(e->detailClock,l,seedSlot,chance))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
         int rolls=p->shape[p->activePattern][l][e->step].repeats;

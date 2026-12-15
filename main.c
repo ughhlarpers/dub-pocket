@@ -19,7 +19,7 @@ static int lesson;
 #define EXPORTS BASE "/exports"
 #define SAMPLES_DIR BASE "/samples"
 #define IMPORTS BASE "/imports"
-u32 __stacksize__=160*1024;
+u32 __stacksize__=224*1024;
 #define BLOCK 256
 static Engine synth;
 static MixHistory past;
@@ -188,7 +188,7 @@ static void startJob(int type){
     }
     jobProject=project;memcpy(jobOwn,synth.own,sizeof(jobOwn));
     LightLock_Unlock(&lock);
-    atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,131072,0x34,-2,false);
+    atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,196608,0x34,-2,false);
     if(!writer){tell("WAV writer unavailable / retry");return;}
     tell(type==9?(jobLive?"Saving live mix / keep playing":"Resampling pattern / keep playing"):type==8?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
 }
@@ -299,7 +299,7 @@ static void restore(Project target){
         discard(&synth.own[l]);synth.own[l]=replacements[l];
     }
     if(newPhrase){discard(&synth.own[4]);synth.own[4]=vocal;}
-    queueLive(&synth,&project,0);stopTrack(&synth,&project);synth.soloMask=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;synth.air.count=0;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
+    queueLive(&synth,&project,0);stopTrack(&synth,&project);synth.soloMask=0;synth.rideState=synth.rideOwner=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;synth.air.count=0;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
     if(bad)tell("Sample missing / check User WAVs");
 }
 static int songBusy(void){
@@ -408,7 +408,7 @@ static void packsTouch(int x,int y){
         if(x>=160){
             if(!save())return;
             if(!readProject(songDir(songSlot),&jobProject)){tell("Could not read saved song");return;}
-            jobType=6;jobOK=0;writer=threadCreate(writeJob,NULL,131072,0x34,-2,false);
+            jobType=6;jobOK=0;writer=threadCreate(writeJob,NULL,196608,0x34,-2,false);
             tell(writer?"Packing song and referenced WAVs":"Pack writer unavailable");return;
         }
         if(!packCount){tell("Add song folders to /3ds/dub-pocket/imports");return;}
@@ -457,7 +457,7 @@ static void startAlbumJob(void){
     }
     jobAlbum=*plan;jobSongs=songs;jobType=4;jobOK=0;albumMessage[0]=0;
     atomic_store(&jobPercent,0);atomic_store(&jobTrack,0);atomic_store(&jobCancel,0);
-    writer=threadCreate(writeJob,NULL,131072,0x34,-2,false);
+    writer=threadCreate(writeJob,NULL,196608,0x34,-2,false);
     if(!writer){free(jobSongs);jobSongs=NULL;tell("Album writer unavailable");return;}
     tell("Rendering numbered WAVs and playlist");
 }
@@ -660,6 +660,7 @@ static void transport(void){
     }
     if(st->mode==STAGE_ARMED)st->mode=STAGE_JAM;
     if(synth.trackIndex){stopTrack(&synth,&project);return;}
+    if(synth.playing)synth.rideState=0;
     if(synth.playing&&synth.breathWrite==BREATH_WRITING)synth.breathWrite=BREATH_IDLE;
     if(synth.playing)queueLive(&synth,&project,0);
     synth.previousBass=0;synth.pending=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.playing=!synth.playing;if(!synth.playing&&synth.queuedPattern)launchPattern(&synth,&project,synth.queuedPattern-1);if(synth.playing){synth.remaining=0;synth.step=-1;}
@@ -999,9 +1000,19 @@ static void mixMove(int x){
     }else if(mixPan)project.pan[i]=limit((x-202)*100/110,0,100);
     else project.level[i]=limit((x-62)*100/126,0,100);
 }
-static int blendView,blendDrag,blendPad;
+static int blendView,blendDrag,blendPad,rideBars=4;
+static void freeRide(void){
+    int a=project.activePattern;
+    if(project.ride[a].on){
+        project.ride[a].on=0;
+        if(synth.rideOwner==a+1&&synth.rideTarget)project.blend[a].target=synth.rideTarget;
+        project.blend[a].amount=synth.blendNow;project.blend[a].cycle=0;
+    }
+}
 static void handBlend(int x){
     Blend *b=&project.blend[project.activePattern];
+    if(synth.rideState){synth.hand.amount=limit((x-8)/3,0,100);return;}
+    freeRide();
     b->cycle=0;b->amount=limit((x-8)/3,0,100);changed();
 }
 static void liveAction(int x,int y){
@@ -1011,21 +1022,47 @@ static void liveAction(int x,int y){
         if(y<53){
             if(x<80){blendView=0;return;}
             int k=(x-80)/60;
-            if(k==a){checkpoint();*b=(Blend){0};tell("Back to the written pattern");return;}
+            if(k==a&&synth.rideState){synth.hand.amount=0;return;}
+            if(k==a){checkpoint();project.ride[a].on=0;*b=(Blend){0};tell("Back to the written pattern");return;}
             if(!(project.patternMask&(1<<k))){tell("Write that pattern first");return;}
             if(project.patterns[k].bars!=project.bars){tell("Choose a pattern with the same bars");return;}
-            checkpoint();b->target=k+1;tell("Drag the bar or move Circle left / right");return;
+            if(synth.rideState){synth.hand.target=k+1;return;}
+            checkpoint();freeRide();b->target=k+1;tell("Drag the bar or move Circle left / right");return;
+        }
+        if(y>=185){
+            Ride *r=&project.ride[a];
+            if(x>=160&&x<240){
+                if(synth.rideState){synth.rideState=0;tell("Cancelled / previous moves kept");return;}
+                if(!armRide(&synth,&project,rideBars)){
+                    tell("Play a pattern / choose a matching target");return;
+                }
+                checkpoint();
+                tell(synth.playing?"Armed / start at step 1":"Armed / press Play to start");return;
+            }
+            if(synth.rideState){tell("Tap Cancel to stop writing moves");return;}
+            if(x>=240){
+                if(!r->bars){tell("Tap Write to capture a move first");return;}
+                checkpoint();
+                if(r->on)freeRide();else{r->on=1;synth.rideOwner=0;}
+                tell(r->on?"Playing saved moves":"Moves paused / hand control");return;
+            }
+            if(x>=80){
+                rideBars=rideBars==4?8:rideBars==8?16:rideBars==16?48:4;
+                tell("Recording length / starts on step one");return;
+            }
+            checkpoint();b->fx=(b->fx+1)%4;return;
         }
         if(!b->target){tell("Choose a second pattern above");return;}
-        if(y<98){checkpoint();blendDrag=1;handBlend(x);}
+        if(synth.rideState&&y>=98){tell("Recording position and destination");return;}
+        if(y<98){if(!synth.rideState)checkpoint();blendDrag=1;handBlend(x);}
         else if(y<158){
             int l=x/64;
             if(l<4&&(project.lock&(1<<l))){tell("Locked lane stays on the original");return;}
             checkpoint();b->curve[l]=(b->curve[l]+1)%4;
         }else if(y<185){
-            checkpoint();if(b->cycle)b->amount=synth.blendNow;
+            checkpoint();freeRide();if(b->cycle)b->amount=synth.blendNow;
             b->cycle=x/64;tell(b->cycle?"Bars each way / follows song clock":"Hand / position held");
-        }else{checkpoint();b->fx=x/80;}
+        }
         return;
     }
     if(y<46&&x>=224){blendView=1;tell("Choose a pattern / tap lane for timing");return;}
@@ -1973,7 +2010,8 @@ int main(void){
         if(!(held&KEY_TOUCH)||!blendView||(down&KEY_Y))blendDrag=0;
         if(blendDrag){
             touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
-            if(project.blend[project.activePattern].target)handBlend(t.px);
+            if(synth.rideDone)blendDrag=0;
+            else if(project.blend[project.activePattern].target)handBlend(t.px);
             LightLock_Unlock(&lock);
         }
         if(!(held&KEY_TOUCH)||page!=STEP_PAGE||!soundView||(down&KEY_Y))soundDrag=0;
@@ -2091,11 +2129,13 @@ int main(void){
         if(down&KEY_CSTICK_UP)fireSiren(&synth,project.siren);
         if(page==STAGE_PAGE&&(down&(KEY_ZL|KEY_ZR)))synth.stage.next.harmony=(synth.stage.next.harmony+(down&KEY_ZL?3:1))%4;
         else if(down&(KEY_ZL|KEY_ZR)){checkpoint();project.moodOn=0;project.chordCycleOn=0;project.chord=(project.chord+(down&KEY_ZL?2:1))%3;playLane(&synth,&project,3);}
-        if(page==LIVE_PAGE&&blendView&&abs(cp.dx)>30&&project.blend[project.activePattern].target){
+        if(synth.rideDone){blendDrag=0;blendPad=2;}
+        if(blendPad==2&&abs(cp.dx)>30){ /* Release before overriding the new loop. */ }
+        else if(page==LIVE_PAGE&&blendView&&abs(cp.dx)>30&&project.blend[project.activePattern].target){
             Blend *b=&project.blend[project.activePattern];
-            if(!blendPad)checkpoint();
+            if(!blendPad&&!synth.rideState)checkpoint();
             blendPad=1;
-            int pos=b->cycle?synth.blendNow:b->amount;
+            int pos=synth.rideState?synth.hand.amount:(b->cycle||project.ride[project.activePattern].on)?synth.blendNow:b->amount;
             handBlend(8+3*(pos+(cp.dx>0?1:-1)*(abs(cp.dx)>100?3:1)));
         }else blendPad=0;
         if(page!=CUE_PAGE&&(abs(cp.dy)>22||(page==GRID&&abs(cp.dx)>22))){
@@ -2131,6 +2171,10 @@ int main(void){
         panel.fxTab=fxTab;panel.fxBar=fxBar%project.bars;panel.rootPad=rootPad;
         panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.hitStep=hitStep;panel.punch=synth.grains.punch;
         for(int i=0;i<4;i++)panel.grainDots[i]=page==PLAY_FX&&fxTab==1?synth.grains.grain[i].age:0;
+        if(synth.rideDone){synth.rideDone=0;changed();tell("Moves saved / replaying now");}
+        panel.rideState=synth.rideState;panel.rideBars=rideBars;
+        panel.rideAt=synth.rideAt;panel.rideTarget=synth.rideTarget;
+        panel.hand=synth.hand;
         panel.blendView=blendView;panel.blendNow=synth.blendNow;
         panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
         for(int i=0;i<6;i++)panel.reduction[i]=mixEQ==5?(synth.rhythmPulse[i]?100:0):(int)(100*(mixEQ==4?synth.driftNow[i]:synth.reduction[i])+.5f);
@@ -2214,6 +2258,7 @@ int main(void){
             panel.pitch[63]=sounding?limit((int)(2*(note-35)),1,64):0;
         }
         panel.bassBrush=bassBrush;panel.brush=brush;panel.wordPage=wordPage;panel.breathWrite=synth.breathWrite;panel.airValue=effectiveBreath(&synth,&project);panel.p=project;
+        if(blendView&&synth.rideState)panel.p.ride[project.activePattern]=synth.scratch;
         if(page==LIVE_PAGE&&synth.playing&&synth.blending&&synth.blended.activePattern==project.activePattern){
             memcpy(panel.p.grid,synth.blended.grid,sizeof panel.p.grid);
             memcpy(panel.p.bass,synth.blended.bass,sizeof panel.p.bass);
@@ -2294,7 +2339,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(!panel.rideState&&!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     closeMicrophone(&micClip);

@@ -1,4 +1,4 @@
-# Dub Pocket 0.38.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.39.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,17 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 52 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 55 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Record and replay a morph
+
+1. Load **Transfer**, **Teclas** or **Mist** from **Grid > New > Open saved songs > Song packs**. Use Track for the full performance. Use pattern playback to write moves. Pick two patterns of equal length.
+2. Open **Grid > Live > Morph**. Choose a destination. Tap the **4 bars** button beside Write to cycle through 4, 8, 16 and 48 bars. The row above controls automatic sweeps separately.
+3. Tap **Write**. If stopped, press Play. Wait for **WRITE** at the next pattern start. Move the Circle Pad left and right or drag the bar. Tap another valid destination during the pass to record that switch too. The original pattern button brings the amount to zero while writing.
+4. At the end, release the pad and watch the graph repeat. **Cancel** during a pass keeps the previous recording. **Undo** restores the previous edit after completion. **Pause** holds the current setting. **Replay** starts the stored movement again. Moving the bar manually takes over without deleting the saved pass.
+5. Save your song. Each source pattern remembers its own moves. Consecutive song sections playing the same pattern continue the pass. Switching source starts its pass from the beginning. For a full cycle try A to B, B to C, C to D and D to A.
+
+Write captures the horizontal position and destination once per sixteenth on the song clock. Lane timing and FX settings remain editable. Vertical filter movement, individual button presses and the final sound are separate. Use **Record** for a stereo take.
 
 ## Morph between patterns
 
@@ -14,7 +24,7 @@
 2. Drag the wide bar or nudge the Circle Pad left or right to take over. **Hand** holds your position. Up and down still change the filter. Tap **Record** to capture the performance, then **Save take**.
 3. Tap the timing under each lane to cycle through **Even**, **Early**, **Late** and **Hold**. Hold keeps the original lane. Locked lanes stay put. Try Bass early and Chord late. Shared notes can change decay, tuning, drive or filter settings smoothly between explicit values. Different notes swap on steps, one attack at a time.
 4. **FX same** keeps your settings. **FX low**, **FX space** and **FX steel** move the existing FX control toward its low, spacious or driven end. Your voice, key, instrument patches and mixer stay shared. Use per-note Wave for contrasting synth sounds.
-5. For your own song, write two patterns of equal length. Play the source, choose **To B** or another available destination and move the bar. A dash means unwritten or a different length. Tap the source marked **OFF** to clear the route. Each source saves its own route. Leaving Live keeps it running. Automatic timing and a held position save with the song. Record a take for freehand gestures.
+5. For your own song, write two patterns of equal length. Play the source, choose **To B** or another available destination and move the bar. A dash means unwritten or a different length. Tap the source marked **OFF** to clear the route. Each source saves its own route. Leaving Live keeps it running. Automatic timing and a held position save with the song. Use Write to loop freehand morph gestures.
 
 ## Make the groove evolve
 
@@ -353,7 +363,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP38. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP39. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

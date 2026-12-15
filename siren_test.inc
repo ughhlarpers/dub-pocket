@@ -8,6 +8,7 @@ static void checkSirenTails(void){
         render(&a,&p,block,n);
         if(i+n>SR/2-128){
             int first=SR/2-128-i;
+            if(first<0)first=0; // The last block can be shorter than 128 frames.
             for(int j=2*first;j<2*n;j++){
                 int sample=block[j],level=sample<0?-sample:sample;
                 if(level>peak)peak=level;

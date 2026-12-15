@@ -387,7 +387,10 @@ void drawBottom(uint8_t *fb,const Panel *v){
     else if(v->page==LIVE_PAGE&&v->blendView){
         int a=v->p.activePattern;
         Blend route=v->p.blend[a];
-        int pos=route.cycle?v->blendNow:route.amount;
+        const Ride *ride=&v->p.ride[a];
+        int pos=route.cycle||ride->on?v->blendNow:route.amount;
+        if(ride->on&&v->rideTarget)route.target=v->rideTarget;
+        if(v->rideState){pos=v->hand.amount;route.target=v->hand.target;}
         int mismatch=route.target&&(!(v->p.patternMask&(1<<(route.target-1)))||
             v->p.patterns[route.target-1].bars!=v->p.bars);
         if(mismatch)pos=0;
@@ -401,6 +404,22 @@ void drawBottom(uint8_t *fb,const Panel *v){
         else if(route.target)snprintf(b,sizeof b,"%c   /   %d%%   /   %c",'A'+a,pos,'A'+route.target-1);
         else snprintf(b,sizeof b,"Choose a matching pattern above");
         type(s,8,60,b,TXT,1);
+        if(!mismatch&&(v->rideState||ride->on)){
+            int bars=v->rideState?v->rideBars:ride->bars;
+            if(v->rideState==1)snprintf(b,sizeof b,"ARM / STEP 01");
+            else snprintf(b,sizeof b,"%s %02d/%02d",v->rideState?"WRITE":"PLAY",1+v->rideAt/16,bars);
+            type(s,207,60,b,AMB,1);
+            if(bars>0&&v->rideState!=1){
+                int now=v->rideAt*64/(bars*16);
+                for(int x=0;x<64;x++){
+                    int j=x*bars*16/64;
+                    if(v->rideState&&j>v->rideAt)break;
+                    int y=69-ride->point[j].amount*13/100;
+                    rect(s,128+x,y,1,2,x<=now?MINT:DIM);
+                }
+                if(now>=0&&now<64)rect(s,128+now,55,1,16,AMB);
+            }
+        }
         rect(s,8,77,304,12,WELL);rect(s,8,77,3*pos+1,12,MINT);
         rect(s,8+3*pos,73,5,20,AMB);
         const char *timing[]={"Even","Early","Late","Hold"};
@@ -413,9 +432,12 @@ void drawBottom(uint8_t *fb,const Panel *v){
             button(s,l*64,129,64,27,locked?"Locked":timing[route.curve[l]],route.curve[l]!=0);
         }
         const char *span[]={"Hand","8 bars","16 bars","32 bars","96 bars"};
-        for(int i=0;i<5;i++)button(s,64*i,158,64,26,span[i],route.cycle==i);
+        for(int i=0;i<5;i++)button(s,64*i,158,64,26,span[i],!ride->on&&!v->rideState&&route.cycle==i);
         const char *goal[]={"FX same","FX low","FX space","FX steel"};
-        for(int i=0;i<4;i++)button(s,80*i,185,80,25,goal[i],route.fx==i);
+        button(s,0,185,80,25,goal[route.fx],route.fx!=0);
+        snprintf(b,sizeof b,"%d bars",v->rideBars);button(s,80,185,80,25,b,0);
+        button(s,160,185,80,25,v->rideState?"Cancel":"Write",v->rideState!=0);
+        button(s,240,185,80,25,v->rideState?"Waiting":ride->on?"Pause":"Replay",ride->on&&!v->rideState);
     }
     else if(v->page==LIVE_PAGE){
         const char *names[]={"Ready","Break","Fill","Answer","Mix A","Mix B"};

@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.38.0 prerelease
+## Try the 0.39.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.39.0) | [Watch the recorder](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Transfer.mp4) | [Transfer, 6:00](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Transfer.mp3) | [Teclas](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Teclas.mp3) | [Mist](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Mist.mp3)
+
+[Record a morph](PLAY.md#record-and-replay-a-morph) in any style. Write captures the Circle Pad position and destination on each sixteenth and loops the result. The 55-song SD ZIP includes all three demos. Back up projects and samples before upgrading to DP39. The demo recordings use scripted input in the host engine.
+
+## Live Morph in 0.38.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.38.0) | [Watch Live Morph](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.38.0/Undertow.mp4) | [Undertow, 6:00](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.38.0/Undertow.mp3)
 
@@ -65,7 +71,7 @@ Open **Record > Resample** to turn a pattern into sixteen chops, a granular pad 
 - [Refraction · 4:43](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Refraction.mp3) turns [these keys](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Keys.wav) into a moving dub pad.
 - [Overtime · 4:21](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Overtime.mp3) cuts [a disco phrase](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Disco.wav) and layers [a string reply](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Strings.wav) over new drums.
 
-Back up songs and samples before upgrading. New saves use DP38. Audio and video were rendered on the host. Hardware tests are pending.
+Back up songs and samples before upgrading. New saves use DP39. Audio and video were rendered on the host. Hardware tests are pending.
 
 ### Play FX in 0.30.0
 

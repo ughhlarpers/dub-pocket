@@ -962,7 +962,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP38, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP39, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -998,7 +998,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP38 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP39 recall");
         {
             static int16_t beats[SR*8*2];
             Sample s={beats,8*SR,SR,2,0,0,NULL};
@@ -1156,7 +1156,29 @@ int main(int argc,char **argv){
             run(&a,&p,16*SR);assert(a.blendNow==0);
             assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.blend[0].target==2);
             puts("PASS pattern morph, rolls, locked lanes, round trip and reload");
-            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP38");
+            for(int kind=0;kind<3;kind++){
+                starter(&p);p.bars=1;p.bpm=((int[]){76,95,128})[kind];p.swing=kind?56:50;
+                for(int i=1;i<4;i++)switchPattern(&p,i);
+                switchPattern(&p,0);p.blend[0]=(Blend){.target=2};
+                resetEngine(&a);assert(armRide(&a,&p,4));
+                for(int i=0;i<64;i++){
+                    a.hand=(RidePoint){i*100/63,2+i/22};
+                    do{render(&a,&p,block,64);}while(a.rideCount<=i);
+                    if(i<63)assert(!p.ride[0].on);
+                }
+                assert(a.rideDone&&p.ride[0].on&&patternPasses(&p)==4);
+                assert(saveProject("sendtest",&p)&&readProject("sendtest",&q));
+                resetEngine(&a);
+                for(int i=0;i<128;i++){
+                    int prev=a.step;
+                    do{render(&a,&q,block,64);}while(a.step==prev);
+                    assert(a.blendNow==i%64*100/63&&a.rideTarget==2+(i%64)/22);
+                }
+                assert(armRide(&a,&q,4));run(&a,&q,2*SR);a.rideState=0;
+                assert(!memcmp(p.ride,q.ride,sizeof q.ride));
+            }
+            puts("PASS morph capture and target replay, cancelled overwrite and two cycles at 76, 95 and 128 BPM");
+            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP39");
         }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;
