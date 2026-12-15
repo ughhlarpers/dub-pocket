@@ -38,13 +38,13 @@ static void studioAction(int x,int y){
     }
     if(y>=23&&y<50){
         studioLane=limit(x/80,0,3);playLane(&synth,&project,studioLane);
-    }else if(y>=53&&y<81){
-        checkpoint();project.timbre[studioLane]=limit(x/40,0,7);
+    }else if(y>=50&&y<98){
+        checkpoint();project.timbre[studioLane]=x*6/320+6*((y-50)/24);
         if(project.timbre[studioLane])project.useFactory|=1<<studioLane;
         tell(studioLane==1?"New drum on Lane steps / painted hits stay":"Drag a control then tap Audition to hear it");
         playLane(&synth,&project,studioLane);
-    }else if(y>=94&&y<181&&x>=90){
-        checkpoint();studioDrag=(y-94)/29;studioMove(x,y);
+    }else if(y>=111&&y<183&&x>=90){
+        checkpoint();studioDrag=(y-111)/24;studioMove(x,y);
     }else if(y>=183&&y<210){
         if(x<104)playLane(&synth,&project,studioLane);
         else if(x<210){checkpoint();project.softness[studioLane]=project.damping[studioLane]=project.shortening[studioLane]=0;}

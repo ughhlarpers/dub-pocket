@@ -10,8 +10,8 @@ static double studioEnergy(Project p,int lane){
 }
 static void checkStudioSounds(void){
     Project p;starter(&p);
-    const int16_t *seen[28]={0};
-    for(int bank=1;bank<=7;bank++)for(int lane=0;lane<4;lane++){
+    const int16_t *seen[44]={0};
+    for(int bank=1;bank<=11;bank++)for(int lane=0;lane<4;lane++){
         p.timbre[lane]=bank;resetEngine(&a);a.playing=0;playLane(&a,&p,lane);
         Sample s=a.voice[0].sample;
         assert(s.frames>SR/10&&s.rate==SR&&s.channels==(lane==3?2:1));
@@ -34,7 +34,7 @@ static void checkStudioSounds(void){
     resetEngine(&a);a.own[2]=factory[2][2];playLane(&a,&p,2);
     assert(a.voice[0].sample.pcm==factory[2][2].pcm);
     p.useFactory=1<<2;playLane(&a,&p,2);assert(a.voice[1].sample.pcm!=factory[2][2].pcm);
-    puts("PASS sixteen independent kit instruments, stereo keys, custom WAV priority and three envelope/tone controls");
+    puts("PASS 44 independent kit instruments, stereo keys, custom WAV priority and three envelope/tone controls");
 }
 static void checkLivePadMotion(void){
     Project p,q;starter(&p);p.bars=1;p.bpm=137;p.swing=61;p.padMotionOn=1;

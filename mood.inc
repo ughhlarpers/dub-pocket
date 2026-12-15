@@ -77,7 +77,8 @@ void generateMood(Project *p,int mood,int another){
     for(int b=0;b<8;b++){
         if((p->moodLocks&(1<<b))||((b+take)%4!=3&&!(m==6&&b%2)))continue;
         int hits=chordHits(p,b%p->bars,b);
-        if(!(hits&255))continue;
+        // Leave a lone stab on the main chord. Two late hits can still answer.
+        if(!(hits&(hits-1)))continue;
         int next=(p->changes[((b+1)%8)*16]-1)%7;
         int pass=(next+6)%7;
         if(pass==(p->changes[b*16]-1)%7)pass=(next+4)%7;

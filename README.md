@@ -12,6 +12,16 @@ New here? The first launch walks you through a beat, a bass note, an editable sa
 
 [Hear all eight styles](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.10.0/Eight-styles.mp4) · [Read the design and sound audit](AUDIT.md)
 
+## Perform from the grid
+
+Tap **Grid → Live**. Store two mixes, recall one on the next bar, or play a one-bar break, fill or answer. Try **New bass** to write a line against your existing kick and chords. **Grid → Mixer → EQ / Comp** shapes each lane. The release includes the editable **Night Ferry Live** song.
+
+![One-bar fill queued](docs/live13.png) ![Low, high and compression per lane](docs/mix13.png)
+
+[Watch a 36-second performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.13.0/DP13-Live.mp4) · [Hear Press, Tine, Drift and Bite](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.13.0/DP13-Soundcheck.wav) · [Play your first set](PLAY.md#play-a-live-set-in-one-minute)
+
+Back up projects and samples before upgrading. Saves now use DP17. Older builds can open a stale song. See [recovery](PLAY.md#recover-an-earlier-song).
+
 ## Draw your own house chords
 
 Tap **Grid → Harmony → House** to try eight progressions. Choose **Draw**, clear a bar, pick a chord and tap **3, 7, 11, 15**. Copy the bar and change its ending. [Follow the steps](PLAY.md#house-chords-in-a-minute) or [hear all eight over the same beat](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.12.0/House-patterns.mp4).

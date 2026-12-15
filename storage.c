@@ -79,7 +79,9 @@ static uint32_t hash(const Project *p,size_t bytes){
 }
 typedef struct {char magic[4];uint32_t seq,sum;Project p;} Save;
 static int slot(const char *dir,int i,Save *s){
-    char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,i);
+    char path[320];
+    if(i==2)snprintf(path,sizeof(path),"%s/pre13.dp",dir);
+    else snprintf(path,sizeof(path),"%s/session%d.dp",dir,i);
     FILE *f=fopen(path,"rb");if(!f)return 0;
     memset(s,0,sizeof(*s));size_t size=fread(s,1,sizeof(*s),f);fclose(f);
     const size_t oldBytes=(offsetof(Project,breath)+1u)&~(size_t)1;
@@ -96,10 +98,11 @@ static int slot(const char *dir,int i,Save *s){
     int v11=!memcmp(s->magic,"DP11",4);
     int v12=!memcmp(s->magic,"DP12",4);
     int v13=!memcmp(s->magic,"DP13",4);
+    int v16=!memcmp(s->magic,"DP16",4);
     int v15=!memcmp(s->magic,"DP15",4);
     int v14=!memcmp(s->magic,"DP14",4);
-    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):sizeof(Project);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&memcmp(s->magic,"DP16",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):sizeof(Project);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&memcmp(s->magic,"DP17",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
     if(legacy||v2||v3||v4||v5){
         memset((char*)&s->p+offsetof(Project,accent),0,sizeof(Project)-offsetof(Project,accent));
@@ -113,13 +116,23 @@ static int slot(const char *dir,int i,Save *s){
             StepShape sh=s->p.shape[j][lane][step];if(sh.repeats>3||sh.velocity>127)return 0;
         }
         if(s->p.composer[j].feel>2||s->p.composer[j].scope>3||s->p.composer[j].follow>1)return 0;
-        if(s->p.timbre[j]>7||s->p.softness[j]>100||s->p.damping[j]>100||s->p.shortening[j]>100)return 0;
+        if(s->p.timbre[j]>11||s->p.softness[j]>100||s->p.damping[j]>100||s->p.shortening[j]>100)return 0;
         if(s->p.source[j]>=(j==2?11:6))return 0;
         for(int i=0;i<STEPS;i++)if(s->p.percHit[j][i]>6||s->p.bassStyle[j][i]>2)return 0;
     }
     if(s->p.djEchoMode>3||s->p.djBeat>3||s->p.djSlip>1)return 0;
     if(s->p.resonance>100||s->p.resMotionOn>1)return 0;
     for(int i=0;i<STEPS;i++)if(s->p.motionRes[i]>100)return 0;
+    for(int i=0;i<3;i++){
+        const Snapshot *mix=i?&s->p.snaps[i-1]:NULL;
+        if(mix&&(mix->stored>1||mix->mute>31||mix->filter>100||mix->resonance>100||
+            mix->delay>100||mix->room>100||mix->morph>100))return 0;
+        for(int l=0;l<5;l++){
+            Strip f=mix?mix->strip[l]:s->p.strip[l];
+            if(f.low< -10||f.low>10||f.high< -10||f.high>10||f.squeeze>100)return 0;
+            if(mix&&(mix->pan[l]>100||mix->level[l]>100))return 0;
+        }
+    }
     if(s->p.rhythmChoice>7)return 0;
     for(int b=0;b<8;b++)if(s->p.rhythm[b]>DRAWN_RHYTHM)return 0;
     if(s->p.mood>8||s->p.moodOn>1||s->p.moodTake>=24||(!s->p.mood&&(s->p.moodOn||s->p.moodLocks)))return 0;
@@ -177,6 +190,43 @@ static int latest(const char *dir,Save *result){
     *result=a;return 0;
 }
 int readProject(const char *dir,Project *p){Save s;if(latest(dir,&s)<0)return 0;*p=s.p;return 1;}
+int readBackup(const char *dir,Project *p){
+    Save old;if(!slot(dir,2,&old))return 0;
+    *p=old.p;return 1;
+}
+// Preserve the actual old file, including its original format and checksum.
+// Do this once, before either rotating slot is overwritten by the upgrade.
+static int preserveOld(const char *dir,int prev,Save *old){
+    char path[320],temp[320];struct stat st;
+    snprintf(path,sizeof path,"%s/pre13.dp",dir);
+    unsigned seq=old->seq,sum=old->sum;
+    int exists=!stat(path,&st);
+    if(!exists&&errno!=ENOENT)return 0;
+    if(exists&&slot(dir,2,old)&&old->seq==seq&&old->sum==sum)return 1;
+    snprintf(temp,sizeof temp,"%s/session%d.dp",dir,prev);
+    FILE *in=fopen(temp,"rb");if(!in)return 0;
+    size_t bytes=fread(old,1,sizeof(*old),in);
+    int ok=bytes>=offsetof(Save,p)&&!ferror(in);fclose(in);
+    if(!ok)return 0;
+    snprintf(temp,sizeof temp,"%s/pre13.tmp",dir);
+    FILE *out=fopen(temp,"wb");if(!out)return 0;
+    ok=fwrite(old,1,bytes,out)==bytes;
+    if(fclose(out)||!ok)return 0;
+    if(exists){
+        // A restored or downgraded song might have a different old backup.
+        // Archive that file before installing the newer recovery point.
+        char archive[320];int moved=0;
+        for(int n=1;n<=999;n++){
+            snprintf(archive,sizeof archive,"%s/pre13-%03d.dp",dir,n);
+            if(!stat(archive,&st))continue;
+            if(errno!=ENOENT||rename(path,archive))return 0;
+            moved=1;break;
+        }
+        if(!moved)return 0;
+    }
+    if(rename(temp,path))return 0;
+    return slot(dir,2,old)&&old->seq==seq&&old->sum==sum;
+}
 int saveProject(const char *dir,const Project *p){
     Save s={0};int prev=latest(dir,&s);
     if(prev<0){
@@ -186,10 +236,14 @@ int saveProject(const char *dir,const Project *p){
             if(stat(previous,&st)==0||errno!=ENOENT)return 0;
         }
     }
-    s.seq++;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP16",4);
+    uint32_t seq=s.seq;
+    if(prev>=0&&memcmp(s.magic,"DP17",4)&&!preserveOld(dir,prev,&s))return 0;
+    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP17",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
-    int ok=fwrite(&s,sizeof(s),1,f)==1;return fclose(f)==0&&ok;
+    int ok=fwrite(&s,sizeof(s),1,f)==1;
+    if(fclose(f)||!ok)return 0;
+    return slot(dir,prev==0?1:0,&s)&&s.seq==seq+1;
 }
 // Safe on FAT and portable to the desktop transfer companion.
 void songSlug(char out[20],const char *title){

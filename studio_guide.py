@@ -51,17 +51,20 @@ for number, (title, action, why) in enumerate(steps, 1):
     shot = embedded(root/"docs"/"first-loop"/f"step-{number+1:02}.png", "image/png")
     label = str(number) if number <= 14 else f"Bonus {number-14}"
     parts.append(f'<details><summary>{label} · {html.escape(title)}</summary><p><strong>{html.escape(action)}</strong></p><p>{html.escape(why)}</p><img loading="lazy" src="{shot}" alt="{html.escape(action)}"></details>')
-parts.append(f"""<h2>Explore the studio</h2>
-<figure><img src="{embedded(root/'docs'/'styles.png','image/png')}" alt="New song with eight styles"> <img src="{embedded(root/'docs'/'monitor.png','image/png')}" alt="The playing bar and the grid"></figure>""")
-for file, name in ((args.comparison, "Studio palette comparison"), (args.filter_demo, "Cutoff and resonance comparison"), (args.song, "Orchid Room")):
+parts.append(f"""<h2>Take a loop live</h2>
+<p>Tap Grid → Live. Store A, mute the kick, then Store B. Start a take and tap Recall A. Try Fill, Answer, then Break. Each lasts one bar. Tap Save take to keep the performance.</p>
+<figure><img src="{embedded(root/'docs'/'live13.png','image/png')}" alt="Live controls"> <img src="{embedded(root/'docs'/'mix13.png','image/png')}" alt="EQ and compression"></figure>
+<h2>Explore the studio</h2>
+<figure><img src="{embedded(root/'docs'/'styles.png','image/png')}" alt="New song with eight styles"> <img src="{embedded(root/'docs'/'grid13.png','image/png')}" alt="The playing bar and the grid"></figure>""")
+for file, name in ((args.comparison, "Press, Tine, Drift, Bite • eight seconds each"), (args.filter_demo, "Cutoff and resonance comparison"), (args.song, "Night Ferry Live")):
     if file:
         parts.append(f'<figure><figcaption>{name}</figcaption><audio controls preload="none" src="{embedded(file,"audio/wav")}"></audio></figure>')
 if args.video:
-    poster = embedded(root / "docs" / "harmony.png", "image/png")
+    poster = embedded(root / "docs" / "live13.png", "image/png")
     movie = embedded(args.video, "video/mp4")
     parts.append(f'<figure><figcaption>{html.escape(args.video_title)}</figcaption><video style="max-width:100%;height:auto" controls preload="none" playsinline poster="{poster}" src="{movie}"></video></figure>')
 section = False
-for line in manual[manual.index("## Shape the groove"):].splitlines():
+for line in manual[manual.index("## Install"):].splitlines():
     line = line.strip()
     if line.startswith("## "):
         if section:

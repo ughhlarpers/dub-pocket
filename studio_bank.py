@@ -1,4 +1,4 @@
-"""Build Dub Pocket's four original studio palettes from oscillators and seeded noise."""
+"""Build Dub Pocket's original studio palettes from oscillators and seeded noise."""
 
 from math import exp, pi, sin, tanh
 from random import Random
@@ -149,16 +149,73 @@ def circuit(bank,lane):
     return [round(a*scale) for a in data]
 
 
+def producer(bank, lane):
+    """Press, tine, drift and bite. Render at build time for bounded playback cost."""
+    k = bank - 7
+    seconds = ((.5,.26,1.1,1.18),(.55,.24,1.2,2.1),(.8,.48,1.5,3.4),(.38,.18,.94,.83))[k][lane]
+    rng = Random(4853 + 17*bank + lane)
+    pcm = []
+    phase = lp = mid = 0.
+    for i in range(round(RATE*seconds)):
+        t = i/RATE
+        n = rng.uniform(-1,1)
+        lp += .35*(n-lp)
+        mid += .08*(lp-mid)
+        air = n-lp
+        if lane == 0:
+            f = (50,54,43,57)[k] + (157,110,94,191)[k]*exp(-52*t) + 670*exp(-510*t)
+            phase += TAU*f/RATE
+            body = tanh((1.95,1.44,1.25,2.6)[k]*sin(phase)+.31*sin(phase*2+.4)*exp(-21*t))
+            v = body*exp(-(7.6,8.4,5.1,11)[k]*t)
+            v += (.49*air+.3*sin(14200*t))*exp(-390*t) + .18*sin(615*t)*exp(-38*t)
+        elif lane == 1:
+            if k == 1:
+                v = .48*(lp-mid)*sum(exp(-215*(t-s)) for s in (0,.009,.017,.028) if t>=s)
+                v += (.22*air+.68*(lp-mid))*exp(-21*t)
+            else:
+                metal = sum(sin(TAU*f*t+1.6*sin(TAU*.71*f*t)) for f in (3720,5310,6810,8210))*.11
+                v = (air*.78+metal)*(.5*exp(-145*t)+.65*exp(-(23,30,10,48)[k]*t))
+                if k==3:v += .48*sin(2880*t)*exp(-90*t)
+        elif lane == 2:
+            x = TAU*65.40639*t
+            if k==0:v = tanh(1.54*sin(x)+.38*sin(2*x)+.23*sin(3*x)*exp(-9*t))
+            elif k==1:v = sin(x+.9*sin(2*x)*exp(-16*t))+.32*sin(2*x)
+            elif k==2:v = .82*sin(x)+.35*sin(2.006*x)+.21*sin(1.991*x)
+            else:v = sum(sin(x*h)/h*(1 if h%2 else .28) for h in range(1,42))
+            v *= exp(-(3.4,4.3,2.6,2.0)[k]*t)
+        attack = (.00016,.00016,.002,(.004,.003,.115,.002)[k])[lane]
+        env = min(1,t/attack)*min(1,(seconds-t)/(.025 if lane<2 else .09))
+        if lane != 3:
+            pcm.append(env*v)
+            continue
+        for side in (-1,1):
+            x = TAU*261.62556*t*(1+side*.0014)
+            vibrato = sin(4.3*t+side*.85)
+            if k==0:
+                v = sin(x)+.43*sin(2*x)+.32*sin(3*x)+.18*sin(4*x)*exp(-11*t)
+            elif k==1:
+                v = (sin(x+.92*sin(2.002*x)*exp(-7*t))+.26*sin(3.005*x)*exp(-4*t))
+                v += .18*sin(5.02*x)*exp(-19*t)
+                v *= .87+.13*sin(26*t+side*.47)
+            elif k==2:
+                v = .63*sin(x+.37*vibrato)+.39*sin(x*1.006)+.32*sin(x*.994)
+                v += (.23+.21*vibrato)*sin(2.001*x)+.11*sin(3*x+.4*vibrato)
+            else:v = sum(sin(h*x)/h for h in range(1,13))+.33*sin(1.011*x)
+            pcm.append(env*tanh(.87*v)*exp(-(5.2,2.65,.94,7.3)[k]*t))
+    gain = (30800,26400,27700,21900)[lane]/max(map(abs,pcm))
+    return [round(v*gain) for v in pcm]
+
+
 def write_studio_bank(out):
-    for bank in range(7):
+    for bank in range(11):
         for lane in range(4):
-            data = (instrument if bank<4 else circuit)(bank, lane)
+            data = (instrument if bank<4 else circuit if bank<7 else producer)(bank, lane)
             out.write(f'static const int16_t studio{bank}{lane}[]={{\n')
             for i in range(0,len(data),32):
                 out.write(','.join(map(str,data[i:i+32]))+',\n')
             out.write('};\n')
-    out.write('static const Sample studioBank[7][4]={\n')
-    for bank in range(7):
+    out.write('static const Sample studioBank[11][4]={\n')
+    for bank in range(11):
         row=[]
         for lane in range(4):
             name=f'studio{bank}{lane}'

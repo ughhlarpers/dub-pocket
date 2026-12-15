@@ -1,0 +1,66 @@
+// Live gestures do not rewrite pattern steps. Mix recalls are editable.
+// Shared by the sequencer and the upper-screen monitor.
+int liveHits(const Project *p,int gesture,int lane,int bar,int path,int bits){
+    if(lane>=4||(p->lock&(1<<lane)))return bits;
+    int keep=p->composer[p->activePattern].pinned[bar][lane];
+    int next=bits;
+    if(gesture==LIVE_FILL&&lane==1)next|=0xf400;
+    if(gesture==LIVE_ANSWER){
+        if(lane==2)next=(bits&255)|0x9200;
+        if(lane==3&&(!p->moodOn||!(p->moodLocks&(1<<path))))next=(bits&255)|0x4400;
+    }
+    return (bits&keep)|(next&~keep);
+}
+void storeMix(Project *p,int slot){
+    if((unsigned)slot>1)return;
+    Snapshot *s=p->snaps+slot;
+    *s=(Snapshot){.stored=1,.mute=p->mute,.filter=p->filter,.resonance=p->resonance,
+                  .delay=p->delay,.room=p->room,.morph=p->morph};
+    memcpy(s->level,p->level,5);memcpy(s->pan,p->pan,5);
+    memcpy(s->strip,p->strip,sizeof p->strip);
+}
+static void liveBoundary(Engine *e,Project *p){
+    int action=e->liveNext;e->liveNext=0;e->liveNow=0;
+    if(e->trackIndex||e->stage.mode)return;
+    if(action<LIVE_A){e->liveNow=action;return;}
+    Snapshot *s=p->snaps+(action-LIVE_A);
+    if(!s->stored)return;
+    p->mute=s->mute;p->filter=s->filter;p->resonance=s->resonance;
+    p->delay=s->delay;p->room=s->room;p->morph=s->morph;
+    memcpy(p->level,s->level,5);memcpy(p->pan,s->pan,5);
+    memcpy(p->strip,s->strip,sizeof p->strip);e->recallCount++;
+}
+void queueLive(Engine *e,Project *p,int action){
+    if((unsigned)action>LIVE_B)return;
+    if(action>=LIVE_A&&!p->snaps[action-LIVE_A].stored)return;
+    e->liveNext=action;
+    if(!action)e->liveNow=0;
+    if(!e->playing&&action>=LIVE_A)liveBoundary(e,p);
+}
+// Two shelving bands and stereo-linked feed-forward gain reduction.
+// Smooth parameters to avoid abrupt jumps on a snapshot recall.
+static void processStrip(Engine *e,const Project *p,int l,int frames,float dst[][2]){
+    StripState state=e->fx[l];
+    Strip s=p->strip[l];
+    float bass=s.low*(s.low<0?.055f:.082f),air=s.high*(s.high<0?.055f:.082f);
+    float amt=s.squeeze*.01f;
+    for(int i=0;i<frames;i++){
+        float *x=e->laneBuf[l][i];
+        state.low+=.009f*(bass-state.low);
+        state.high+=.009f*(air-state.high);
+        state.amount+=.009f*(amt-state.amount);
+        for(int c=0;c<2;c++){
+            float *lo=&state.lo[c],*mid=&state.mid[c];
+            *lo+=.034f*(x[c]-*lo);*mid+=.42f*(x[c]-*mid);
+            x[c]+=*lo*state.low+(x[c]-*mid)*state.high;
+        }
+        float left=fabsf(x[0]),right=fabsf(x[1]);
+        float peak=left>right?left:right;
+        state.env+=(peak>state.env?.022f:.00032f)*(peak-state.env);
+        float gain=1;
+        if(state.env>.12f&&state.amount>.0001f)
+            gain-=.82f*state.amount*(state.env-.12f)/state.env;
+        dst[i][0]+=gain*x[0];dst[i][1]+=gain*x[1];
+    }
+    e->fx[l]=state;
+}

@@ -26,6 +26,7 @@ static Recorder tape;
 #define takePending (atomic_load(&tape.state)==TAKE_END||atomic_load(&tape.state)==TAKE_RETRY)
 static Project project,history[12],jobProject;
 static int housePick=-1,chordBrush=8;
+static int mixEQ,lastRecall;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
 static int histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
@@ -243,7 +244,7 @@ static void restore(Project target){
         discard(&synth.own[l]);synth.own[l]=replacements[l];
     }
     if(newPhrase){discard(&synth.own[4]);synth.own[4]=vocal;}
-    stopTrack(&synth,&project);synth.soloMask=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
+    queueLive(&synth,&project,0);stopTrack(&synth,&project);synth.soloMask=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
     if(bad)tell("Sample missing / check User WAVs");
 }
 static int songBusy(void){
@@ -271,7 +272,7 @@ static int useSong(int slot,Project *target){
     if(!saveProject(dir,target)){tell("Could not save this song");return 0;}
     revision=target->revision;restore(*target);
     LightLock_Lock(&lock);
-    memset(synth.voice,0,sizeof(synth.voice));synth.step=-1;synth.remaining=0;
+    memset(synth.voice,0,sizeof(synth.voice));memset(synth.fx,0,sizeof(synth.fx));synth.step=-1;synth.remaining=0;
     synth.pending=0;synth.pass=1;synth.selectiveDelay=0;synth.previousBass=0;
     LightLock_Unlock(&lock);
     songSlot=slot;shelf=slot/SONG_PAGE_SIZE;editBar=0;histories=dirty=stamp=0;
@@ -578,6 +579,7 @@ static void transport(void){
     if(st->mode==STAGE_ARMED)st->mode=STAGE_JAM;
     if(synth.trackIndex){stopTrack(&synth,&project);return;}
     if(synth.playing&&synth.breathWrite==BREATH_WRITING)synth.breathWrite=BREATH_IDLE;
+    if(synth.playing)queueLive(&synth,&project,0);
     synth.previousBass=0;synth.pending=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.playing=!synth.playing;if(!synth.playing&&synth.queuedPattern)launchPattern(&synth,&project,synth.queuedPattern-1);if(synth.playing){synth.remaining=0;synth.step=-1;}
 }
 static void vary(void){
@@ -623,7 +625,58 @@ static void padAction(int x,int y){
 #include "studio_control.inc"
 #include "mood_control.inc"
 
+static void mixMove(int x){
+    int i=mixDrag;
+    if(mixPan>=2){
+        int col=mixPan-2,v=limit(x-60-88*col,0,80);
+        if(col==2)project.strip[i].squeeze=v*100/80;
+        else{
+            int gain=(v+2)/4-10;
+            if(!col)project.strip[i].low=gain;else project.strip[i].high=gain;
+        }
+    }else if(mixPan)project.pan[i]=limit((x-202)*100/110,0,100);
+    else project.level[i]=limit((x-62)*100/126,0,100);
+}
+static void liveAction(int x,int y){
+    if(y<46)return;
+    if(y<74){checkpoint();project.mute^=1<<(x/64);tell("Lit lanes play / tap to mute");return;}
+    if(y>=167&&x>=240){page=MIXER;return;}
+    if(synth.trackIndex||synth.stage.mode){tell("Stop Arrange or Stage first");return;}
+    if(y>=75&&y<113){
+        int action=(x/80+1)%4;
+        queueLive(&synth,&project,action);
+        tell(!action?"Back to the groove":synth.playing?"Next bar only / Cancel returns early":"Press Play for one bar");
+    }else if(y>=114&&y<148){
+        int slot=x/160;
+        if(x%160>=98){
+            checkpoint();storeMix(&project,slot);
+            tell("Mix stored / Recall brings it back / Undo safe");
+        }else if(!project.snaps[slot].stored)tell("Tap Store to remember a mix first");
+        else{
+            checkpoint();queueLive(&synth,&project,LIVE_A+slot);
+            tell(synth.playing?"Mix queued / playing motion stays in control":"Mix recalled");
+        }
+    }else if(y>=167&&y<210){
+        int lane=x/80+1;
+        if(project.lock&(1<<lane)){tell("Lane locked / unlock it in Pattern");return;}
+        if(synth.queuedPattern){tell("Wait for the next pattern");return;}
+        if(synth.liveNext>=LIVE_A){tell("Let your mix land first or tap Cancel");return;}
+        checkpoint();
+        int start=synth.step<0?0:(synth.moodBar+8-synth.step/16)&7;
+        const Project *before=&history[histories-1];
+        for(int i=0;i<8;i++){
+            accompany(&project,lane,++randomState,start);
+            if(memcmp(before->grid,project.grid,sizeof project.grid)||
+               memcmp(before->strum,project.strum,sizeof project.strum)||
+               memcmp(before->bass,project.bass,sizeof project.bass)){
+                tell("Part changed / tap again for another / Undo");return;
+            }
+        }
+        project=*before;histories--;tell("No free steps / check locks and pins");
+    }
+}
 static void touch(int x,int y){
+    if(page==LIVE_PAGE&&x>=240&&y>=212){record();return;}
     if(page==CUE_PAGE){cueTouch(x,y);return;}
     if(page==DJ_PAGE&&y>=212&&x>=160&&x<240){
         if(writer||voiceWorker||takePending){tell("Finish the audio job before cueing");return;}
@@ -661,7 +714,7 @@ static void touch(int x,int y){
     if(y<22){
         stamp=padWrite=0;page=((x+1)*6-1)/320;
         if(page==GRID){toolsOpen=gridMode=0;tell("Tap a square to edit / tap a name to mute");}
-        if(page==KIT)tell("Tap to hear / Sound edit for 08 and 09");
+        if(page==KIT)tell("Sound edit / try Bite bass and Drift chords");
         if(page==PATTERN)tell("Set speed and length / lock rows before Change");
         if(page==REC)tell("Take records live / Export loop saves one repeat");
         if(page==FX)tell("Slide for tone / tap a siren to hear the echo");
@@ -676,12 +729,13 @@ static void touch(int x,int y){
         return;
     }
     if(page==GRID&&!lesson&&!toolsOpen&&!gridMode&&y>=23&&y<49){
-        switch(x/64){
+        switch(x*6/320){
         case 0:page=STYLE_PAGE;tell("Pick a style / your current song will be saved");break;
         case 1:LightLock_Lock(&lock);vary();LightLock_Unlock(&lock);break;
         case 2:page=MIXER;tell("Slide for volume or pan / hold a name for solo");break;
-        case 3:if(save())tell("Song saved / Record exports audio");break;
-        case 4:toolsOpen=1;tell("Notes for bass / Song for sections / Grid returns");break;
+        case 3:page=LIVE_PAGE;tell("Lit lanes play / X fills now / L adds echo");break;
+        case 4:if(save())tell("Song saved / Record exports audio");break;
+        case 5:toolsOpen=1;tell("Notes for bass / Song for sections / Grid returns");break;
         }
         return;
     }
@@ -756,6 +810,13 @@ static void touch(int x,int y){
     }
     if(page==HEALTH&&y<212){
         if(y>=23&&y<51&&x<90)page=REC;
+        else if(y>=175&&y<210&&x>=152){
+            static Project old;
+            if(songBusy())return;
+            if(!readBackup(songDir(songSlot),&old)){tell("No pre-13 backup for this song");return;}
+            int dest=nextEmptySong();
+            if(dest>=0&&save()&&useSong(dest,&old)){page=GRID;tell("Backup opened as new song / original kept");}
+        }
         else if(y>=175&&y<210){LightLock_Lock(&lock);mixPeak=queueEmpty=maxVoices=tape.maxBuffered=0;LightLock_Unlock(&lock);tell("Audio counters reset");}
         return;
     }
@@ -789,7 +850,8 @@ static void touch(int x,int y){
         if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
-            if(page==MOOD_PAGE||page==HOUSE_PAGE||page==DRAW_PAGE){
+            if(page==MIXER&&dir>0){page=LIVE_PAGE;tell("Store your mix / tap Recall for next bar");}
+            else if(page==MOOD_PAGE||page==HOUSE_PAGE||page==DRAW_PAGE){
                 int dest=page==MOOD_PAGE?(dir<0?HOUSE_PAGE:DRAW_PAGE):
                     dir<0?MOOD_PAGE:page==HOUSE_PAGE?DRAW_PAGE:HOUSE_PAGE;
                 if(dest==DRAW_PAGE){
@@ -810,6 +872,7 @@ static void touch(int x,int y){
                 if(count){albumSelected=limit(albumSelected+dir,0,count-1);albumPage=albumSelected/8;}
             }else if(page!=PACKS){padWrite=0;page=dir<0?GRID:page==PADS?SONGS:PADS;}
         }
+    }else if(page==LIVE_PAGE){liveAction(x,y);
     }else if(page==DJ_PAGE){djAction(x,y);
     }else if(page>=MOOD_PAGE&&page<=DRAW_PAGE){moodTouch(x,y);
     }else if(page==HARMONY_PAGE){harmonyAction(x,y);
@@ -839,19 +902,18 @@ static void touch(int x,int y){
     }else if(page==PATTERN&&y>=117&&y<138&&x>=180){padWrite=0;page=PADS;
     }else if(page==SONGS){
         if(y>=122&&y<152){checkpoint();launchPattern(&synth,&project,x/80);tell(synth.queuedPattern?"Pattern queued for next bar":"Pattern ready");}
-        if(y>=156&&y<184&&x>=240){enterStage(&synth,&project);page=STAGE_PAGE;}
+        if(y>=156&&y<184&&x>=240){if(synth.liveNext)tell("Stage replaces queued Live action");enterStage(&synth,&project);page=STAGE_PAGE;}
         else if(y>=156&&y<184){checkpoint();varySection(&synth,&project,x<80?0:x<160?1:2,++randomState);tell(synth.queuedPattern?"Edited queued pattern  /  Y undo":"Pattern edited  /  Y undo");}
         if(y>=186&&y<210)page=x<106?GRID:x<212?MIXER:ARRANGE;
     }else if(page==MIXER){
         if(y>=46&&y<201){
             int l=(y-46)/31;
             if(x>=56){
-                mixDrag=l;mixPan=x>=195;checkpoint();
-                if(x<195)project.level[l]=limit((x-62)*100/126,0,100);
-                else project.pan[l]=limit((x-202)*100/110,0,100);
+                mixDrag=l;mixPan=mixEQ?2+(x-56)/88:x>=195;checkpoint();mixMove(x);
             }
             if(x<56){checkpoint();project.mute^=1<<l;}
         }else if(y<46&&x<56)page=SONGS;
+        else if(y<46&&x<156){mixEQ=!mixEQ;tell(mixEQ?"Low and High center is flat / Comp left is off":"Drag volume and pan / hold name for solo");}
         else if(y<46&&x>=156){checkpoint();project.ducking=(project.ducking+1)%3;}
     }else if(page==ARRANGE){
         selected=limit(selected,0,project.sectionCount-1);
@@ -859,7 +921,7 @@ static void touch(int x,int y){
         if(y>=23&&y<50){
             if(x<80)page=SONGS;
             else if(synth.trackIndex)stopTrack(&synth,&project);
-            else startTrack(&synth,&project);
+            else{if(synth.liveNext)tell("Arrangement replaces queued Live action");startTrack(&synth,&project);}
         }else if(y>=52&&y<100){
             int index=x/40+8*((y-52)/24);
             if(index<project.sectionCount)selected=index;
@@ -1212,8 +1274,7 @@ int main(void){
         if(!(held&KEY_TOUCH)||page!=MIXER)mixDrag=-1;
         if(mixDrag>=0&&(held&KEY_TOUCH)){
             touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
-            if(mixPan)project.pan[mixDrag]=limit(((int)t.px-202)*100/110,0,100);
-            else project.level[mixDrag]=limit(((int)t.px-62)*100/126,0,100);
+            mixMove(t.px);
             changed();LightLock_Unlock(&lock);
         }
         if(morphDrag&&(held&KEY_TOUCH)){touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
@@ -1235,7 +1296,15 @@ int main(void){
         circlePosition cp={0};if(!lesson)hidCircleRead(&cp);
         LightLock_Lock(&lock);
         if((down&KEY_A)&&!cue.armed)transport();
-        if(down&KEY_X){if(page==STAGE_PAGE){if(synth.stage.mode!=STAGE_READY)armStage(&synth);}
+        if(down&KEY_X){if(page==LIVE_PAGE){
+                if(synth.playing&&!synth.stage.mode&&!synth.trackIndex&&synth.step>=0&&(synth.step&15)<15){
+                    synth.liveNow=LIVE_FILL;
+                    if(!((project.mute|project.lock)&2)&&
+                       !(project.composer[project.activePattern].pinned[synth.step/16][1]&(1u<<(synth.step&15))))
+                        playLane(&synth,&project,1);
+                    tell("Fill this bar / normal beat returns next bar");
+                }else liveAction(120,91);
+            }else if(page==STAGE_PAGE){if(synth.stage.mode!=STAGE_READY)armStage(&synth);}
             else if(page==PADS)padAccent=!padAccent;else vary();}
         int repeatReady=(page==XY_PAGE||page==DJ_PAGE)&&synth.playing;
         setRepeatMode(&synth,project.djSlip);
@@ -1273,6 +1342,11 @@ int main(void){
             if(page==GRID&&abs(cp.dx)>22)setTone(1,limit(effectiveTone(1)+(cp.dx>0?1:-1)*(abs(cp.dx)>95?3:1),0,100));
         }else padActive=0;
         synth.throwD=deckHold==1||!!(held&(KEY_L|KEY_CSTICK_LEFT));panel.djThrow=synth.throwD;synth.throwR=!!(held&KEY_CSTICK_RIGHT)||(page!=DJ_PAGE&&!!(held&KEY_R));
+        if(lastRecall!=synth.recallCount){
+            lastRecall=synth.recallCount;
+            if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
+        }
+        panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
         if(panel.p.activePattern!=project.activePattern){editBar=0;if(!synth.trackIndex&&!panel.trackIndex&&!synth.stage.mode)changed();}
         editBar%=project.bars;
         if(page==PADS&&!synth.playing)padWrite=0;
@@ -1360,6 +1434,7 @@ int main(void){
             static Panel lastLower;
             static int repaint=2;
             static Panel lower;lower=panel;
+            if(lower.page!=LIVE_PAGE)lower.liveBeat=lower.liveNext=lower.liveNow=0;
             if(lower.page!=MOOD_PAGE&&lower.page!=DRAW_PAGE)lower.moodBar=0;
             if(lower.page!=HARMONY_PAGE)lower.chordBar=0;
             if(lower.page!=XY_PAGE)lower.xyMorph=lower.xyRoom=0;
@@ -1376,7 +1451,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(dirty&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     closeMicrophone(&micClip);

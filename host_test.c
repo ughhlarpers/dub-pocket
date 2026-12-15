@@ -175,7 +175,20 @@ static void checkStudioProjects(void){
     reopened.resonance=83;reopened.resMotionOn=1;reopened.motionRes[7]=45;
     reopened.djEchoMode=3;reopened.djBeat=2;reopened.djSlip=1;
     assert(saveProject(".",&reopened)&&readProject(".",&second)&&!memcmp(&reopened,&second,sizeof(second)));
-    remove("session0.dp");remove("session1.dp");
+    assert(readBackup(".",&second)&&!memcmp(&first,&second,old));
+    // Simulate restoring a different, valid older version into this directory.
+    remove("session1.dp");
+    first.bpm=first.bpm==120?121:120;
+    checksum=2166136261u;
+    for(size_t i=0;i<old;i++)checksum=(checksum^((const uint8_t*)&first)[i])*16777619u;
+    file=fopen("session0.dp","wb");assert(file);
+    assert(fwrite("DP14",1,4,file)==4&&fwrite(&seq,4,1,file)==1&&fwrite(&checksum,4,1,file)==1);
+    assert(fwrite(&first,1,old,file)==old);fclose(file);
+    assert(saveProject(".",&first)&&readBackup(".",&second)&&first.bpm==second.bpm);
+    assert(!remove("pre13.dp")&&!rename("pre13-001.dp","pre13.dp"));
+    assert(readBackup(".",&second)&&first.bpm!=second.bpm);
+    remove("pre13.dp");remove("session0.dp");remove("session1.dp");
+    puts("PASS pre-upgrade backup archives stale copies and preserves both versions");
     puts("PASS repeatable fresh mixes preserve kicks and form; DP14 migration and DJ deck settings round trip");
 }
 static void checkCaptureStorage(void){
@@ -319,7 +332,86 @@ int main(int argc,char **argv){
             setRhythm(&song,1);assert(chordHits(&song,1,1)==0x4444);
         }
         remove("session0.dp");remove("session1.dp");
+        song=base;housePattern(&song,1);song.strum[3]=0x1100;
+        generateMood(&song,1,0);
+        assert(!song.changes[56]&&song.changes[60]);
+        song.strum[3]=0x1000;generateMood(&song,1,0);assert(!song.changes[60]);
         puts("PASS house patterns, draw, rests, locks and reopen");
+    }
+    {
+        Project song;starter(&song);song.bars=1;
+        memset(song.rule,0,sizeof song.rule);
+        housePattern(&song,0);song.rule[song.activePattern][3][2]=12;
+        for(int grid=0;grid<2;grid++)for(int drawn=0;drawn<2;drawn++){
+            song.grid[0][3]=grid*4;song.strum[0]=drawn*4;
+            resetEngine(&a);render(&a,&song,block,128);
+            assert(a.selectiveDelay==drawn);
+            song.moodOn=0;resetEngine(&a);render(&a,&song,block,128);
+            assert(a.selectiveDelay==grid);song.moodOn=1;
+        }
+        song.bars=2;song.bpm=120;song.strum[0]=0;song.strum[1]=4;
+        song.strum[2]=song.strum[3]=0;song.rule[song.activePattern][3][18]=12;
+        resetEngine(&a);render(&a,&song,block,128);assert(a.selectiveDelay);
+        run(&a,&song,SR*2);assert(a.selectiveDelay);
+        run(&a,&song,SR*2);assert(!a.selectiveDelay);
+        // A four-bar launch at harmony bar 6 crosses the eight-bar boundary.
+        song.bars=4;memset(song.strum,0,sizeof song.strum);
+        memset(song.rule,0,sizeof song.rule);song.strum[0]=4;
+        song.rule[song.activePattern][3][34]=12;
+        resetEngine(&a);a.step=63;a.moodBar=5;render(&a,&song,block,128);
+        for(int bar=0;bar<4;bar++){
+            assert(a.moodBar==((6+bar)&7)&&a.selectiveDelay);
+            run(&a,&song,SR*2);
+        }
+        assert(a.moodBar==2&&!a.selectiveDelay);
+        puts("PASS selective delay follows drawn attacks and rests across pattern passes");
+    }
+    {
+        Project p,old;starter(&p);p.bpm=120;p.bars=4;
+        resetEngine(&a);run(&a,&p,1024);old=p;
+        queueLive(&a,&p,LIVE_BREAK);run(&a,&p,2*SR-1024);
+        assert(!a.liveNow&&a.liveNext==LIVE_BREAK);
+        unsigned kick=a.hitSerial[0],bass=a.hitSerial[2];
+        run(&a,&p,2*SR);assert(a.liveNow==LIVE_BREAK&&kick==a.hitSerial[0]&&bass==a.hitSerial[2]);
+        run(&a,&p,1);assert(!a.liveNow&&a.hitSerial[0]>kick);
+        queueLive(&a,&p,LIVE_FILL);run(&a,&p,2*SR);assert(a.liveNow==LIVE_FILL);
+        unsigned hats=a.hitSerial[1];run(&a,&p,2*SR);
+        assert(a.hitSerial[1]>=hats+6&&!a.liveNow&&!memcmp(&old,&p,sizeof p));
+        assert(liveHits(&p,LIVE_ANSWER,2,0,0,0)==0x9200);
+        p.composer[0].pinned[0][2]=0x8000;
+        assert(liveHits(&p,LIVE_ANSWER,2,0,0,0)==0x1200);
+        p.lock=2;assert(liveHits(&p,LIVE_FILL,1,0,0,2)==2);
+        p.strip[0]=(Strip){-7,4,77};p.pan[1]=62;storeMix(&p,0);
+        p.pan[1]=50;p.mute=3;storeMix(&p,1);
+        queueLive(&a,&p,LIVE_A);assert(p.mute==3);run(&a,&p,2*SR);
+        assert(!p.mute&&p.pan[1]==62&&a.recallCount==1);
+        queueLive(&a,&p,LIVE_B);queueLive(&a,&p,LIVE_NONE);
+        run(&a,&p,2*SR);assert(!p.mute&&a.recallCount==1);
+        queueLive(&a,&p,LIVE_B);enterStage(&a,&p);
+        assert(!a.liveNext&&!a.liveNow);leaveStage(&a,&p);
+        assert(offsetof(Project,strip)==7304);
+        assert(saveProject(".",&p)&&readProject(".",&old)&&!memcmp(&old,&p,sizeof p));
+        remove("session0.dp");remove("session1.dp");
+        puts("PASS single bar Live boundaries, protected notes, snapshot cancel and DP17 reopen");
+        starter(&p);housePattern(&p,1);p.moodLocks=1;p.lock=1;
+        p.composer[0].pinned[0][2]=0x10;p.grid[0][2]|=16;p.bass[4]=7;
+        old=p;for(int i=1;i<=3;i++)accompany(&p,i,52,0);
+        assert(p.strum[0]==old.strum[0]&&p.grid[0][0]==old.grid[0][0]);
+        assert(p.bass[4]==7&&(p.grid[0][2]&16));
+        assert(memcmp(p.grid,old.grid,sizeof p.grid)&&p.strum[1]!=old.strum[1]);
+        puts("PASS accompanying parts keep kicks, pinned bass and locked harmony");
+        starter(&p);p.timbre[0]=8;
+        double dry=studioEnergy(p,0);
+        p.strip[0].squeeze=100;assert(studioEnergy(p,0)<.8*dry);
+        p.strip[0]=(Strip){-10,0,0};assert(studioEnergy(p,0)<.75*dry);
+        p.strip[0]=(Strip){0};p.strip[1]=(Strip){9,7,80};
+        assert(studioEnergy(p,0)==dry);
+        p.pan[0]=0;p.delay=p.room=p.morph=0;
+        resetEngine(&a);a.playing=0;playLane(&a,&p,0);render(&a,&p,block,1024);
+        double l=0,r=0;
+        for(int i=0;i<2048;i+=2){l+=fabs(block[i]);r+=fabs(block[i+1]);}
+        assert(l>4*r);
+        puts("PASS per-lane EQ, compressor attenuation, isolated bypass and hard-left pan");
     }
     checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();checkResonance();checkReverseSlip();checkDJEcho();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();

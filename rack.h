@@ -3,11 +3,12 @@
 #include "micclip.h"
 #include "clipview.h"
 #include "album.h"
-enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE};
+enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE};
 static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
 typedef struct {
+    int liveNext,liveNow,liveBeat,mixEQ;
     int chordBrush,housePick,moodBar,moodStep,moodEdit;int lesson,tools;uint8_t meters[5];int16_t scope[96];
     const WordMap *words;int wordPage,brush,bassBrush;uint8_t flash[5],pitch[64];
     char songs[SONG_PAGE_SIZE][20];int shelf;

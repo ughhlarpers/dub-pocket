@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <math.h>
+#include <stdlib.h>
 
 const char *kits[]={"Deep Press","Machine Room","After Hours","Pressure","Iron Yard","Night Wire"};
 const char *chords[]={"Home","Lift","Tension"};
@@ -74,7 +75,7 @@ void drawTop(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette%4];Screen s={fb,400};char text[64];
     int bar=v->step<0?0:v->step/16;
     int harmony=v->stage.mode?v->stage.current.harmony:v->trackIndex?v->p.sections[v->trackIndex-1].harmony:0;
-    int mask=v->p.mute|(v->stage.mode?v->stage.current.mutes:v->trackIndex?v->p.sections[v->trackIndex-1].mutes:0);
+    int mask=v->p.mute|(v->liveNow==LIVE_BREAK?5:0)|(v->stage.mode?v->stage.current.mutes:v->trackIndex?v->p.sections[v->trackIndex-1].mutes:0);
     if(v->soloMask)mask=31&~v->soloMask;
     rect(s,0,0,400,32,BG);rect(s,0,153,400,87,BG);
     rect(s,0,0,4,32,MINT);type(s,10,4,v->p.songName,TXT,2);
@@ -124,7 +125,22 @@ void drawBottom(uint8_t *fb,const Panel *v){
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
     if(v->page>=MOOD_PAGE&&v->page<=DRAW_PAGE)moodScreen(s,v);
-    else if(v->page==STYLE_PAGE){
+    else if(v->page==LIVE_PAGE){
+        const char *names[]={"Ready","Break","Fill","Answer","Mix A","Mix B"};
+        int action=v->liveNext?v->liveNext:v->liveNow;
+        snprintf(b,sizeof b,"%s / %s",v->liveNext?"NEXT BAR":v->liveNow?"ONE BAR":"LIVE",names[action]);
+        type(s,6,31,b,v->liveNext?AMB:MINT,1);
+        for(int i=0;i<16;i++)rect(s,158+10*i,29,8,i%4?7:11,v->playing&&i==v->liveBeat?AMB:i%4?WELL:MID);
+        for(int l=0;l<5;l++)button(s,l*64,46,64,28,l==4?"Voice":lanes[l],!(v->p.mute&(1<<l)));
+        for(int i=0;i<4;i++)button(s,i*80,75,80,38,i==3?"Cancel":names[i+1],i<3&&action==i+1);
+        for(int i=0;i<2;i++){
+            button(s,160*i,114,98,34,i?"Recall B":"Recall A",action==LIVE_A+i);
+            button(s,160*i+98,114,62,34,i?"Store B":"Store A",v->p.snaps[i].stored);
+        }
+        type(s,5,154,"WRITE A PART / UNDO TO GO BACK",DIM,1);
+        const char *parts[]={"New perc","New bass","New stabs","Mixer >"};
+        for(int i=0;i<4;i++)button(s,i*80,167,80,43,parts[i],0);
+    }else if(v->page==STYLE_PAGE){
         button(s,0,23,160,28,"< Back to grid",0);button(s,160,23,160,28,"Open saved songs >",0);
         for(int i=0;i<8;i++){
             int x=(i%2)*160,y=53+(i/2)*39;
@@ -136,8 +152,11 @@ void drawBottom(uint8_t *fb,const Panel *v){
     }else if(v->page==STUDIO_PAGE||v->page==XY_PAGE){studioBottom(s,v);
     }else if(v->page==GRID){
         if(!v->tools&&!v->lesson&&!v->gridMode){
-            static const char *actions[]={"New song","Change","Mixer","Save","Tools >"};
-            for(int i=0;i<5;i++)button(s,64*i,23,64,26,actions[i],0);
+            static const char *actions[]={"New song","Change","Mixer","Live","Save","Tools >"};
+            for(int i=0;i<6;i++){
+                int x=(320*i+5)/6;
+                button(s,x,23,(320*(i+1)+5)/6-x,26,actions[i],0);
+            }
         }else{
         const char *modes[]={"Hits","Notes","Acc","Rules"};
         for(int i=0;i<4;i++)button(s,i*36,23,36,25,modes[i],i==v->gridMode);
@@ -333,13 +352,28 @@ void drawBottom(uint8_t *fb,const Panel *v){
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
         for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
     }else if(v->page==MIXER){
-        button(s,0,23,56,23,"< Songs",0);type(s,61,32,"HOLD LANE: SOLO",DIM,1);
+        button(s,0,23,56,23,"< Songs",0);button(s,56,23,100,23,v->mixEQ?"Vol / Pan":"EQ / Comp",v->mixEQ);
         button(s,156,23,164,23,((const char*[]){"Kick duck / Off","Kick duck / Light","Kick duck / Deep"})[v->p.ducking],v->p.ducking);
         for(int i=0;i<5;i++){
             int y=46+i*31;
             int muted=v->p.mute&(1<<i),solo=v->soloMask&(1<<i);
             rect(s,2,y+2,52,26,solo?MINT:muted?RED:WELL);
             type(s,5,y+10,i<4?lanes[i]:"Voice",solo||muted?BG:TXT,1);
+            if(v->mixEQ){
+                Strip f=v->p.strip[i];
+                int amount[]={f.low,f.high,f.squeeze};
+                for(int j=0;j<3;j++){
+                    int x=56+88*j,val=amount[j];
+                    rect(s,x+1,y+2,86,26,WELL);
+                    if(j==2)snprintf(b,sizeof b,"Comp %d",val);
+                    else snprintf(b,sizeof b,"%s %s%d",j?"Hi":"Low",val>0?"+":"",val);
+                    type(s,x+6,y+7,b,TXT,1);
+                    int start=j==2?0:40,end=j==2?val*80/100:40+val*4;
+                    rect(s,x+4,y+20,80,2,MID);
+                    rect(s,x+4+(start<end?start:end),y+19,abs(end-start)+1,4,j==2?AMB:MINT);
+                }
+                continue;
+            }
             rect(s,57,y+2,136,26,WELL);rect(s,62,y+19,126*v->p.level[i]/100,3,AMB);
             snprintf(b,sizeof b,"%d",v->p.level[i]);type(s,66,y+6,b,TXT,1);
             rect(s,196,y+2,122,26,WELL);rect(s,202,y+19,110,2,MID);rect(s,201+110*v->p.pan[i]/100,y+16,3,7,MINT);
@@ -435,7 +469,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"%d%s",values[i],i<2?"%":i>=4?" ms":"");
             type(s,202,y+5,b,i==2&&values[i]?AMB:TXT,1);
         }
-        button(s,0,175,320,35,"Reset counters",0);
+        button(s,0,175,152,35,"Reset counters",0);button(s,152,175,168,35,"Open pre-13 copy",0);
     }else if(v->page==REC){
         button(s,4,23,128,22,"Audio check >",0);button(s,132,23,70,22,"Guide",0);button(s,202,23,116,22,"Recover takes",0);
         if(v->takeState==4)strcpy(b,"Retry save take");else if(v->takeState==3)strcpy(b,"Finishing WAV");
@@ -556,6 +590,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==ALBUM_PAGE){left="< Track";right="Track >";}
     if(v->page==LIBRARY||v->page==ALBUM_PICK){left="< Shelf";right="Shelf >";}
     if(v->page==PADS)right="Song";
+    if(v->page==LIVE_PAGE)right=v->recording?"Save take":"Record";
+    if(v->page==MIXER)right="Live";
     if(v->page==MOOD_PAGE){left="House";right="Draw";}
     if(v->page==HOUSE_PAGE||v->page==DRAW_PAGE){left="Moods";right=v->page==HOUSE_PAGE?"Draw":"House";}
     button(s,80,212,80,28,v->page==ALBUM_PAGE||v->page==ALBUM_PICK?"Undo album":"Undo",0);

@@ -1,4 +1,4 @@
-# Dub Pocket 0.12.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.13.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,31 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the four supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the five supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Play a live set in one minute
+
+Open **Grid → Live**. The top display follows what plays. The lower row of lit names shows which lanes you enabled. Tap a name to silence that lane. Tap again to bring it back.
+
+1. Tap **Store A**. Mute Kick and turn the filter down with the Circle Pad. Tap **Store B**. Each button replaces its stored mix. Undo can reverse that edit.
+2. Tap **Recall A**. When playing, the mix changes on the next bar. A stopped song changes immediately. The moving dots show your position. A and B remember mutes, levels, pan, EQ, compression, cutoff, resonance, delay amount, room and morph. Recorded movements still drive their controls.
+3. Tap **Record** at bottom right. Tap **Fill** and listen to the last beats of the next bar. Try **Answer** to change the rhythm of bass and chords for one bar. Hold **L** for an echo, then release it and tap **Break** to drop kick and bass for one bar.
+4. Tap **Recall B**, listen, then return to **Recall A**. Tap **Save take** and wait for the filename. Take audio includes performance gestures. The saved song retains the two mixes and the last recalled settings. The sequence of button presses lives in the audio recording.
+5. Tap **Grid → Save**. To repeat the performance with the bundled example, open **Grid → Tools → Song → Library → Song packs**, select **Night Ferry Live**, then **Import a copy**. It already has two mixes.
+
+**One queued action at a time.** Another tap replaces the pending action. **Cancel** clears the queue and ends a temporary gesture. Press **X** on Live for a percussion hit and a fill on the current bar when there is time. At the final step it queues the next bar. Stage and Arrange use their own section controls.
+
+**Write a part** changes the editable song. Try **New bass**, **New perc** or **New stabs**. The generator listens for gaps between kick, chord and bass hits, leaving other lanes, locked rows and pinned cells alone. With a mood on, New stabs changes the rhythm across eight bars and preserves locked bars and the chord progression. Tap **Undo** if you preferred the previous part.
+
+## Shape the sound
+
+Open **Kit → Sound edit**, tap a lane and try any bank. Press has a hard kick, chrome hat, stacked sub and organ. Tine has a clap, FM bass and a stereo electric piano. Drift pairs chorus bass with a moving pad. Bite has a short kick, tick rim, square acid and a sharp stab. Each choice affects one lane. Try Press kick and hat, Bite bass and Tine chords together.
+
+**Grid → Mixer** puts volume and pan under the stylus. Hold a lane name for solo. Tap **EQ / Comp** to drag the low and high bands and linked stereo compression independently for all five lanes. The two tone scales run from -10 through flat at zero to +10. Compression is off at the left. Try Low +2 and Comp 30 on the kick, then Low -3 on keys to leave room for bass. Tap **Vol / Pan** to return. Tap **Live** to store the mix.
+
+## Recover an earlier song
+
+Keep a separate copy of projects and samples before installing. On first save of an older song, Dub Pocket keeps its original project file as **pre13.dp** in the song folder. To recover it, open the upgraded song, then **Record → Audio check → Open pre-13 copy**. Recovery needs a free slot and keeps the current song. If a different pre-upgrade file already exists, it is kept under a numbered name such as pre13-001.dp. The backup references existing samples. It does not contain the WAVs. New 0.13 songs use two rotating saves and have no pre-upgrade copy.
 
 ## Start playing in two taps
 
@@ -20,7 +44,7 @@
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. Songs saved here use DP16, which older builds cannot read. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP17. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -101,7 +125,7 @@ Select **Roll** or **Reverse**. Hold one of the four subdivision pads or use the
 
 ## Make something beyond the starter groove
 
-Open **Kit → Sound edit → Quick start**. The right column holds four original playable songs. **Glass House** pairs a four-on-the-floor kick with syncopated bass. **Pocket Garage** starts with a swung two-step beat. **Faded Lobby** uses wide stereo keys and a sparse backbeat. **Slow Bloom** leaves space for long chords. Tap **As written** in the header to switch to **Fresh mix** before choosing a song. This makes a new version with a different key, instrument envelopes, ghost notes and bass answers while keeping its kick and arrangement. Choosing a song opens a new editable library slot. All sixteen new instrument sounds are embedded.
+Open **Kit → Sound edit → Quick start**. The right column holds four original playable songs. **Glass House** pairs a four-on-the-floor kick with syncopated bass. **Pocket Garage** starts with a swung two-step beat. **Faded Lobby** uses wide stereo keys and a sparse backbeat. **Slow Bloom** leaves space for long chords. Tap **As written** in the header to switch to **Fresh mix** before choosing a song. This makes a new version with a different key, instrument envelopes, ghost notes and bass answers while keeping its kick and arrangement. Choosing a song opens a new editable library slot. All 44 studio instruments are embedded.
 
 **Kit → Sound edit** lets you mix banks one lane at a time. Select a lane, choose a bank and drag **Soft attack**, **Damping** or **Shorten**. Tap **Audition** to hear the envelope. These controls shape the next triggered note, including imported samples. **Reset shape** restores the original envelope. Y undoes a drag.
 
@@ -155,7 +179,7 @@ Tap a numbered slot to select a section. **Pat** cycles through the patterns you
 
 **Duplicate** inserts a copy after the selection. **Remove** deletes it. **Move < / >** swaps it with a neighbor. Use up to 16 sections or 256 bars. **Undo** rolls back an edit. The filled pad shows your selection and the underline follows playback. Playback ends after the final section and returns to your original pattern.
 
-Open **Song → Mixer** and slide the level or pan for kick, percussion, bass, chord, or voice while listening. Tap a lane name to mute it, or hold it for a momentary solo. Release to hear the previous mix again. **Kick duck** lets the kick briefly lower the bass and chords with a Light or Deep setting. The five levels and pan positions apply across the song. **Export track** in Arrange or Record writes the whole arrangement to a numbered stereo WAV with a two-second fading tail. It includes programmed vocals, motion, lane mixes and FX. For live gestures during arrangement playback, use Save Take.
+Open **Grid → Mixer** and slide the level or pan for kick, percussion, bass, chord, or voice while listening. Tap a lane name to mute it, or hold it for a momentary solo. Release to hear the previous mix again. **Kick duck** lets the kick briefly lower the bass and chords with a Light or Deep setting. The five levels and pan positions apply across the song. **Export track** in Arrange or Record writes the whole arrangement to a numbered stereo WAV with a two-second fading tail. It includes programmed vocals, motion, lane mixes and FX. For live gestures during arrangement playback, use Save Take.
 
 ## Make a loop
 

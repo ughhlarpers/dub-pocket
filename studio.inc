@@ -16,14 +16,17 @@ static void studioBottom(Screen s,const Panel *v){
     }
     int lane=v->studioLane;
     for(int i=0;i<4;i++)button(s,i*80,23,80,27,lanes[i],lane==i);
-    const char *banks[]={"Kit","House","Garage","Vapor","Slush","08","09","Reed"};
-    for(int i=0;i<8;i++)button(s,i*40,53,40,28,banks[i],p->timbre[lane]==i);
+    const char *banks[]={"Kit","House","Garage","Vapor","Slush","08","09","Reed","Press","Tine","Drift","Bite"};
+    for(int i=0;i<12;i++){
+        int col=i%6,x=(col*320+5)/6;
+        button(s,x,50+i/6*24,((col+1)*320+5)/6-x,24,banks[i],p->timbre[lane]==i);
+    }
     const char *patch=p->file[lane][0]&&!(p->useFactory&(1<<lane))?p->file[lane]:p->timbre[lane]?timbreName(p->timbre[lane],lane):"Original kit voice";
-    snprintf(label,sizeof label,"%.43s",patch);type(s,6,84,label,MINT,1);
+    snprintf(label,sizeof label,"%.43s",patch);type(s,6,101,label,MINT,1);
     const char *params[]={"Soft attack","Damping","Shorten"};
     int values[]={p->softness[lane],p->damping[lane],p->shortening[lane]};
     for(int i=0;i<3;i++){
-        int y=94+i*29;rect(s,2,y,316,26,WELL);type(s,7,y+9,params[i],TXT,1);
+        int y=111+i*24;rect(s,2,y,316,23,WELL);type(s,7,y+9,params[i],TXT,1);
         rect(s,95,y+15,214,3,MID);rect(s,95,y+15,1+values[i]*213/100,3,MINT);
         rect(s,94+values[i]*213/100,y+10,3,12,AMB);
         snprintf(label,sizeof label,"%d",values[i]);type(s,285,y+2,label,DIM,1);

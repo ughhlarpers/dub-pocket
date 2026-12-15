@@ -19,6 +19,15 @@ typedef struct {
     uint8_t feel,scope,follow;
 } Composer;
 typedef struct {
+    int8_t low,high;
+    uint8_t squeeze;
+} Strip;
+typedef struct {
+    uint8_t stored,mute,filter,resonance,delay,room,morph,level[5],pan[5];
+    Strip strip[5];
+} Snapshot;
+enum {LIVE_NONE,LIVE_BREAK,LIVE_FILL,LIVE_ANSWER,LIVE_A,LIVE_B};
+typedef struct {
     uint16_t grid[4][4];
     uint8_t bpm,bars,swing,kit,key,chord,mute,lock,filter,delay,room;
     uint8_t motionOn,motion[STEPS],root[4];
@@ -47,6 +56,8 @@ typedef struct {
     _Alignas(4) uint8_t mood,moodOn,moodTake,moodLocks,changes[128];
     uint16_t strum[8];
     uint8_t rhythm[8],rhythmChoice;
+    _Alignas(4) Strip strip[5];
+    Snapshot snaps[2];
 } Project;
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -61,7 +72,11 @@ typedef struct {
 } Stage;
 typedef struct {uint8_t lane,degree,drum,slice,accent;} PadNote;
 enum {REPEAT_HISTORY=32768,REPEAT_EDGE=64,REPEAT_MAX=SR*60/70+1};
+typedef struct {float lo[2],mid[2],env,low,high,amount;} StripState;
 typedef struct {
+    int liveNext,liveNow,recallCount;
+    StripState fx[5];
+    float laneBuf[5][128][2];
     int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];
     int repeatReady,repeatDivision,repeatPlaying,repeatAt,repeatValid;
     int repeatLength,repeatPre,repeatPhase,repeatWet;
@@ -92,6 +107,10 @@ static inline void holdTailPad(const Engine *e,Project *p){
         p->morph=p->padMorph[e->step];p->room=p->padRoom[e->step];
     }
 }
+int liveHits(const Project *p,int gesture,int lane,int bar,int path,int bits);
+void storeMix(Project *p,int slot);
+void queueLive(Engine *e,Project *p,int action);
+void accompany(Project *p,int lane,unsigned seed,int firstBar);
 void arrangeDefaults(Project *p);
 void enterStage(Engine *e,Project *p);
 void leaveStage(Engine *e,Project *p);
@@ -150,5 +169,6 @@ int writeSongTake(const char *dir,const char *title,int bpm,const int16_t *pcm,i
 int writeTake(const char *dir,int bpm,const int16_t *pcm,int frames,char *name);
 int loadWav(const char *path,Sample *s);
 int saveProject(const char *dir,const Project *p);
+int readBackup(const char *dir,Project *p);
 int readProject(const char *dir,Project *p);
 
