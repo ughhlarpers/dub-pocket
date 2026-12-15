@@ -38,8 +38,8 @@ int makeSpeech(const char *phrase,int id,int mode,Sample *s){
     cst_voice *speaker=voices[id];
     int whisper=mode==1;
     if(!speaker)return 0;
-    feat_set_float(speaker->features,"int_f0_target_mean",mode==0?78:105);
-    feat_set_float(speaker->features,"duration_stretch",whisper?1.07f:1.15f);
+    feat_set_float(speaker->features,"int_f0_target_mean",mode==0?(id==1?136:86):(id==1?176:id==2?115:108));
+    feat_set_float(speaker->features,"duration_stretch",whisper?1.07f:1.02f);
     cst_utterance *utt=flite_synth_text(phrase,speaker);
     if(!utt)return 0;
     cst_wave *w=utt_wave(utt);
@@ -69,11 +69,17 @@ int makeSpeech(const char *phrase,int id,int mode,Sample *s){
         snprintf(entry->label,sizeof(entry->label),"%s",item_name(word));
     }
     Whisper breath=whisperInit(rate);
-    float peak=1;
+    float peak=1,dc=0,body=0;
     for(int t=0;t<frames;t++){
         float x=w->samples[t]/32768.f;
         float air=0;
         float y=whisper?softWhisper(&breath,x,&air):x;
+        if(!whisper){
+            dc+=.022f*(x-dc);
+            body+=.42f*(x-dc-body);
+            y=x-dc+.16f*(x-dc-body);
+            y=y/(1+1.1f*fabsf(y));
+        }
         out[t*layers]=(int16_t)(fminf(.99f,fmaxf(-.99f,y))*32767);
         if(whisper)out[2*t+1]=(int16_t)(32767*air);
         peak=fmaxf(peak,fabsf(out[t*layers]+.40f*air*32767));

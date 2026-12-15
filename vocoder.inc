@@ -87,14 +87,14 @@ static void vocPad(const Sample *s,VocRange r,int note,int style,int wet,float *
         float carrier=vocSaw(&phase,delta)+.44f*vocSaw(&second,delta*1.009f);
         carrier+=.53f*vocSaw(&third,delta*(style==2?1.4983f:.5f));
         seed=1664525u*seed+1013904223u;
-        carrier+=.10f*((int)(seed>>16)-32768)/32768.f;
+        carrier+=.055f*((int)(seed>>16)-32768)/32768.f;
         float y=0;
         for(int h=0;h<VOC_BANDS;h++){
             float a=fabsf(bandSample(&analysis[h],bright));
-            env[h]+=(a-env[h])*(a>env[h]?.018f:.00155f);
+            env[h]+=(a-env[h])*(a>env[h]?.024f:.00118f);
             y+=bandSample(&synthBand[h],carrier)*env[h]*boost[h];
         }
-        float v=(1-.86f*mix)*x+mix*(2.25f*y+.53f*(x-low));
+        float v=(1-.86f*mix)*x+mix*(2.2f*y+.43f*(x-low));
         out[i]=v*fminf(1,fminf(i/72.f,(VOC_LEN-i-1)/380.f));
     }
 }

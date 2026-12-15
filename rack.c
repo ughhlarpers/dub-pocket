@@ -379,7 +379,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         type(s,202,194,"DELETE",BG,2);return;
     }
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
-    for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&(v->page==WORD_ECHO||v->page==VOCODER_PAGE)));
+    for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&(v->page==WORD_ECHO||v->page==LIVE_VOX||v->page==VOCODER_PAGE)));
     if(v->page==TRACK_PAGE)trackScreen(s,v);
     else if(v->page==SYNTH_PAGE)synthScreen(s,v);
     else if(v->page==TONES_PAGE)toneScreen(s,v);
@@ -973,6 +973,21 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }else button(s,4,95,312,43,b,0);
         button(s,4,142,156,34,"Save project",0);button(s,160,142,156,34,"Mic sampler",0);if(v->writing==3)snprintf(b,sizeof b,"Writing track %d%%",v->jobPercent);else strcpy(b,"Export track");
         button(s,4,178,156,32,b,0);button(s,160,178,156,32,"Album >",0);
+    }else if(v->page==LIVE_VOX){
+        button(s,0,23,320,35,v->singOn?"MIC ON / tap to stop":"Start mic / use headphones",v->singOn);
+        for(int i=0;i<32;i++)rect(s,i*10,59,9,5,i*100<v->singPeak*32?MINT:WELL);
+        for(int i=0;i<3;i++){
+            int x=(i*320+2)/3,w=((i+1)*320+2)/3-x;
+            button(s,x,65,w,33,((const char*[]){"Chord","Low","Pulse"})[i],v->singStyle==i);
+            snprintf(b,sizeof b,"%d bar%s",1<<i,i?"s":"");
+            button(s,x,132,w,34,b,v->singBars==(1<<i));
+        }
+        for(int i=0;i<4;i++){
+            snprintf(b,sizeof b,"Vol %d",25*(i+1));
+            button(s,i*80,99,80,32,b,v->singLevel==25*(i+1));
+        }
+        button(s,0,167,160,44,v->writing==9?"Saving...":v->singReady?"Grab voice":!v->singOn?"Mic off":v->singBars*240>8*v->p.bpm?"Over 8 sec":"Play full bars",v->singReady);
+        button(s,160,167,160,44,"Chops > Chord",v->printLive==2&&v->printReady);
     }else if(v->page==VOCODER_PAGE){
         int busy=v->writing==10;
         button(s,0,23,82,27,"< Voice",0);
@@ -1130,7 +1145,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
     if(v->page==REC)left="Resample";
-    if(v->page==VOCODER_PAGE){left="Voice";right="Play FX";}
+    if(v->page==VOCODER_PAGE){left="Voice";right="Live mic";}
+    if(v->page==LIVE_VOX){left="Vocoder";right="Play FX";}
     if(v->page==PRINT_PAGE){left="Record";right="Play FX";}
     if(v->page==FX)left="Play FX";
     if(v->page==SAMPLES)left="Tone FX";

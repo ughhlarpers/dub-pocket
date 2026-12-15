@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.42.0 prerelease
+## Try the 0.43.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.43.0) | [Watch the live input demo](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.43.0/Relay-Live.mp4) | [Relay · 136 BPM · 4:02](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.43.0/Relay.mp3) | [WAV, MIDI and song pack](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.43.0/Relay-session.zip)
+
+[Sing with the chords](PLAY.md#sing-with-the-chords) and grab the last complete bars of just your processed voice. Relay uses the built-in speech engine as simulated mic input. Video and music rendered on PC with the app engine. The SD ZIP includes 65 projects. Physical microphone, latency and console stability still need testing.
+
+## Offline vocoder in 0.42.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.42.0) | [Watch the vocoder](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.42.0/Voice-to-Pressure.mp4) | [Pressure · 4:06](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.42.0/Pressure.mp3) | [WAV, MIDI and song pack](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.42.0/Pressure-session.zip)
 

@@ -1,4 +1,4 @@
-# Dub Pocket 0.42.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.43.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,16 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 64 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 65 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Sing with the chords
+
+1. Plug in headphones to prevent feedback. Start your groove. Choose **Voice → Vocoder → Live mic**. Tap **Start mic**. Sing or speak and watch the pink input meter. Try **Chord** to keep the words clear, **Low** for a deeper voice or **Pulse** for a sharper sound. Start at **Vol 25** and raise it to taste.
+2. Pick **1, 2 or 4 bars** within the pattern length and eight seconds. Four bars need 120 BPM or faster. Sing from a downbeat. Once the next downbeat completes your phrase, tap **Grab voice** before another bar ends. It saves only the processed voice, before the shared filter, delay and reverb. Leave playback running until the grab starts.
+3. Wait for **Chops > Chord** to light up. Tapping it replaces the shared Chord sound, resets slice settings and writes 16 cuts to the current pattern. **Y** undoes the edit. The WAV stays in the samples folder. Try **Chops** to rearrange the words.
+4. Tap **MIC ON** to stop listening. Leaving this page also stops the mic. Starting it again clears the rolling history. Previously saved WAVs stay on disk.
+
+Try **Song-Relay-136-00001** in Song packs, then **Grid → Track → Play**. The demo feeds built-in speech into the live processor on a PC. It uses a four-bar voice grab and resampled keys. Test on headphones before a performance.
 
 ## Turn a voice into chops
 

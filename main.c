@@ -36,6 +36,7 @@ static int mixEQ,lastRecall,pulseDrag=-1;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
 static int oldest,histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
+#include "livemic.inc"
 static LightEvent refill;
 static ndspWaveBuf waveBuf[3];
 static int16_t *buffers;
@@ -132,7 +133,12 @@ static void stream(void *arg){
             renderSet(&concert,out,BLOCK);past.marks=0;
         }else{
         checkRecorderRoom(&tape,&synth,&project,BLOCK);
+        if(micRing){
+            readVoxRing(&reader,micRing,MIC_RING,micGetLastSampleOffset()/2%MIC_RING,liveInput,BLOCK);
+            voc.input=liveInput;voc.left=BLOCK;synth.liveVox=&voc;
+        }
         mixCueBlock(out,BLOCK);
+        synth.liveVox=NULL;
         rememberMix(&past,out,BLOCK,synth.barEdge,synth.playing?project.bpm:0);
         }
         for(int i=0;i<96;i++){
@@ -162,7 +168,7 @@ static int writeLive(void){
         int n=grab.frames-at;
         if(n>1024)n=1024;
         LightLock_Lock(&lock);
-        int ok=copyMix(&past,grab,at,n,pcm+2*at);
+        int ok=copyMix(jobLive==2?&voc.past:&past,grab,at,n,pcm+2*at);
         LightLock_Unlock(&lock);
         if(!ok){free(pcm);return 0;}
         at+=n;
@@ -192,7 +198,7 @@ static void startJob(int type){
     LightLock_Lock(&lock);
     if(synth.nature.writing){LightLock_Unlock(&lock);tell("Finish the bowl recording first");return;}
     if(type==9&&jobLive){
-        grab=lastMix(&past,jobBars);
+        grab=lastMix(jobLive==2?&voc.past:&past,jobBars);
         if(!grab.frames){LightLock_Unlock(&lock);tell("Play more full bars at one tempo");return;}
     }
     jobProject=project;memcpy(jobOwn,synth.own,sizeof(jobOwn));
@@ -220,9 +226,9 @@ static void reap(int wait){
         discard(&printed);printed=incomingPrint;incomingPrint=(Sample){0};
         LightLock_Unlock(&lock);
         snprintf(printName,sizeof printName,"%s",finalName);
-        printLive=jobLive;printSource=jobFrom;printLength=jobBars;printTempo=jobProject.bpm;
+        printLive=jobLive;printSource=jobFrom;printLength=jobBars;printTempo=jobLive?grab.bpm:jobProject.bpm;
         analyzeClip(&printed,&printView);
-        tell("Ready / Chops or Pad on Chord, Layer on Voice");return;
+        tell(jobLive==2?"Voice saved / Chops replaces Chord / Y undo":"Ready / Chops or Pad on Chord, Layer on Voice");return;
     }
     if(jobType==4){
         free(jobSongs);jobSongs=NULL;
@@ -1228,7 +1234,11 @@ static void printTouch(int x,int y){
         LightLock_Unlock(&lock);tell("Layer on Voice / Y undoes");return;
     }
     discard(&synth.own[3]);synth.own[3]=next;
+    uint32_t edits[4][STEPS];
+    if(printLive==2)memcpy(edits,project.stepFX,sizeof edits);
     usePrint(&project,printName,pad,printSource,printLength);project.printBpm=printTempo;
+    if(printLive==2)for(int k=0;k<4;k++)if(k!=project.activePattern)
+        memcpy(project.stepFX[k],edits[k],sizeof edits[k]);
     LightLock_Unlock(&lock);
     fxTab=pad?1:2;fxBar=0;cutPad=1;page=PLAY_FX;
     tell(!pad?"16 cuts on Chord / Y undoes":"Pad on Chord / try Length and Scatter");
@@ -1314,6 +1324,27 @@ static void touch(int x,int y){
     }
     if(page==MIC_PAGE&&y>=23&&y<48&&x>=230&&micClip.frames&&!micClip.recording){
         page=VOCODER_PAGE;vocMic=1;vocConfirm=0;tell("Using raw mic trim / tap Make WAV");return;
+    }
+    if(page==LIVE_VOX&&y>=23&&y<212){
+        if(y<65){
+            if(micRing){endLive();tell("Mic off / last complete bars kept");}
+            else if(!writer&&!micClip.recording&&!setActive&&!cue.armed)
+                tell(beginLive()?"Mic ON / sing with headphones / leave to stop":"Mic unavailable");
+            else tell("Finish current job or set first");
+        }else if(y<99){
+            LightLock_Lock(&lock);voc.style=x*3/320;LightLock_Unlock(&lock);
+        }else if(y<132){
+            LightLock_Lock(&lock);voc.level=25*(1+x/80);LightLock_Unlock(&lock);
+        }else if(y<167)liveBars=1<<(x*3/320);
+        else if(!songBusy()){
+            if(x<160){
+                if(liveBars*240>8*project.bpm){tell("Over 8 seconds / choose fewer bars");return;}
+                if(liveBars>project.bars){tell("Add bars in Pattern or grab fewer");return;}
+                jobLive=2;jobFrom=PRINT_CHORD;jobBars=liveBars;startJob(9);
+            }else if(printLive==2&&printed.pcm)printTouch(30,190);
+            else tell("Grab voice first / wait for Ready");
+        }
+        return;
     }
     if(page==VOCODER_PAGE&&y<212){vocoderTouch(x,y);return;}
     if(page==MIC_PAGE&&y<212){micAction(x,y);return;}
@@ -1449,7 +1480,8 @@ static void touch(int x,int y){
         else if(x>=160){
             int dir=x<240?-1:1;
             if(page==REC&&dir<0){page=PRINT_PAGE;tell("Live grabs finished bars / includes FX");}
-            else if(page==VOCODER_PAGE)page=dir<0?VOICE:PLAY_FX;
+            else if(page==VOCODER_PAGE)page=dir<0?VOICE:LIVE_VOX;
+            else if(page==LIVE_VOX)page=dir<0?VOCODER_PAGE:PLAY_FX;
             else if(page==PRINT_PAGE)page=dir<0?REC:PLAY_FX;
             else if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
             else if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
@@ -1944,6 +1976,7 @@ int main(void){
     if(!audioThread){fatal("Could not start audio thread");goto cleanup;}
     int pendingGrid=0,gridX=0,gridY=0,soloLane=-1;uint64_t gridStart=0,soloStart=0;
     int frame=0,padActive=0,morphDrag=0,breathDrag=0,feedbackDrag=0;
+    aptHookCookie hook;aptHook(&hook,liveHook,NULL);voc.level=75;
     while(aptMainLoop()){
         hidScanInput();u32 down=hidKeysDown(),held=hidKeysHeld();
         if((down&KEY_START)&&!panel.editingText&&panel.deleteMode!=2)break;
@@ -2056,6 +2089,7 @@ int main(void){
                 tell("Tap Sound to draw each hit or Edit for timing");
             }
         }
+        if(page!=LIVE_VOX&&micRing)endLive();
         if(page!=MIC_PAGE&&micClip.recording)stopMicrophone(&micClip);
         if(page==MIC_PAGE&&updateMicrophone(&micClip))tell(micClip.frames?"Mic clip ready":"No microphone samples received");
         if(!(held&KEY_TOUCH)||page!=MIC_PAGE)micDrag=0;
@@ -2212,6 +2246,9 @@ int main(void){
             lastRecall=synth.recallCount;
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
         }
+        panel.singOn=micRing!=NULL;panel.singLevel=voc.level;panel.singStyle=voc.style;
+        panel.singBars=liveBars;panel.singPeak=micRing?(int)fminf(100,voc.meter*240):0;
+        panel.singReady=lastMix(&voc.past,liveBars).frames!=0;
         panel.liveReady=lastMix(&past,printBars).frames!=0;panel.printLive=printLive;
         panel.printFrom=printFrom;panel.printBars=printBars;panel.printReady=printed.pcm!=NULL;
         panel.vocStyle=vocStyle;panel.vocWet=vocWet;panel.vocPad=0;
@@ -2423,7 +2460,7 @@ int main(void){
         if(!panel.callWrite&&!panel.rideState&&!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
-    closeMicrophone(&micClip);
+    aptUnhook(&hook);endLive();closeMicrophone(&micClip);
     LightLock_Lock(&lock);running=0;LightLock_Unlock(&lock);LightEvent_Signal(&refill);
     threadJoin(audioThread,U64_MAX);threadFree(audioThread);reap(1);
     if(capturing)stopRecorder(&tape,setActive?&concert.engine:&synth,setActive?&concert.song:&project);

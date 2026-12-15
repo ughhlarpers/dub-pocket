@@ -1425,6 +1425,7 @@ static void chordColor(Engine *e,const Project *p,int n){
         e->tapeHead=(e->tapeHead+1)&511;
     }
 }
+#include "livevox.inc"
 void render(Engine *e,Project *p,int16_t *out,int frames){
     int sliceEcho=focusedEcho(e,p);
     int blockFrames=frames;
@@ -1494,6 +1495,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(e->callFlash>0)e->callFlash-=n;
         float siren[SPAN][2]={0};
         float duckBus[SPAN][2]={0},tonal[SPAN][2]={0},kit[SPAN][2]={0},word[SPAN]={0},echoInput[SPAN]={0};
+        if(e->liveVox)liveVoxBlock(e->liveVox,e,p,tonal,n,e->barEdge==blockFrames-frames);
         float breath=effectiveBreath(e,p)*.01f;
         int muted=layerMutes(e,p);
         if(p->byLane)memset(e->sends,0,n*sizeof e->sends[0]);

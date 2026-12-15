@@ -239,6 +239,7 @@ typedef struct {
     int dp,ra,rb,rc; float dark[2],drumLevel[2],low[2],cut,peak[2],echo;
     float resBand[2],resLow[2],resG,resDamping,resTrim,resWet;
     struct {int pad,held,pending,write,stride,pattern,last;unsigned edits;} remix;
+    struct LiveVox *liveVox;
     int barEdge; // frame offset of downbeat in latest device block, or -1
     int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
     double remaining,breathQuarter;
