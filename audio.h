@@ -3,6 +3,18 @@
 #include <stdio.h>
 #define SR 32728
 #define STEPS 64
+#include "air_sound.h"
+typedef struct {
+    uint32_t seed;
+    uint8_t on,tone,level,chance,heads,caught,follow,layout;
+    uint8_t loop[32][4];
+} Air;
+typedef struct {
+    AirSound sound;
+    uint32_t time;
+    uint8_t history[32][4],count,lit[4];
+    float gain;
+} AirRun;
 #define BREATH_POINTS 4
 enum {BREATH_IDLE,BREATH_ARMED,BREATH_WRITING};
 #define PATHLEN 128
@@ -65,6 +77,7 @@ typedef struct {
     uint8_t energy[16],formStyle,formMinutes;
     uint32_t formSeed;
     uint8_t keys[4][STEPS]; // 0 chord, 1..8 keyboard
+    Air air;
 } Project;
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -83,6 +96,7 @@ typedef struct {uint8_t lane,degree,drum,slice,accent;} PadNote;
 enum {REPEAT_HISTORY=32768,REPEAT_EDGE=64,REPEAT_MAX=SR*60/70+1};
 typedef struct {float lo[2],mid[2],env,low,high,amount;} StripState;
 typedef struct {
+    AirRun air;
     void (*noteEvent)(void *,int,int,int);
     void *noteContext;
     int liveNext,liveNow,recallCount,nextPart;
@@ -149,6 +163,8 @@ void setRhythm(Project *p,int rhythm);
 uint16_t chordHits(const Project *p,int bar,int pathBar);
 int moodCode(int degree,int quality,int major);
 int moodAt(const Project *p,int bar,int step);
+void airDefaults(Air *a);
+int airCatch(Engine *e,Project *p);
 int moodTone(int degree,int major);
 void moodLabel(char *out,int key,int code);
 void generateMood(Project *p,int mood,int another);

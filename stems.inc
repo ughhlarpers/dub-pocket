@@ -1,15 +1,15 @@
 // Included by storage.c after its WAV and export-directory helpers.
 // A pass owns its Project and Engine state; caller samples remain read-only.
-static const char *const stemFileTypes[5]={
-    "01-Kick","02-Percussion","03-Bass","04-Chords","05-Voice"
+static const char *const stemFileTypes[6]={
+    "01-Kick","02-Percussion","03-Bass","04-Chords","05-Voice","06-Air"
 };
 
 int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
-    char final[320],partial[328],files[5][48]={{0}};
+    char final[320],partial[328],files[6][48]={{0}};
     if(!reserveExportDir(dir,"Stems",p.songName,name,final,partial))return 0;
 
-    int ok=1,done=0;
-    for(int lane=0;lane<5&&ok;lane++){
+    int ok=1,done=0,lanes=p.air.on?6:5;
+    for(int lane=0;lane<lanes&&ok;lane++){
         ok=renderPass(partial,p,own,files[lane],progress,context,lane+1,stemFileTypes[lane]);
         if(ok)done++;
     }
@@ -22,9 +22,9 @@ int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderP
     if(ok)return 1;
 
     for(int lane=0;lane<done;lane++){
-        char path[400];
-        snprintf(path,sizeof(path),"%s/%s",partial,files[lane]);
-        remove(path);
+        char path[sizeof partial+sizeof files[lane]];
+        int length=snprintf(path,sizeof path,"%s/%s",partial,files[lane]);
+        if(length>=0&&(size_t)length<sizeof path)remove(path);
     }
     dpRmdir(partial);
     return 0;

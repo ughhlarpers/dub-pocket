@@ -290,6 +290,61 @@ int main(int argc,char **argv){
         assert(readProject("library",&otherSong)&&otherSong.revision==4);
         puts("PASS slot deletion, stale selection, sibling isolation, album file and slot reuse");
     }
+    {
+        Project p,q;starter(&p);p.bpm=120;p.bars=1;p.swing=63;
+        airDefaults(&p.air);p.air.heads=4;p.air.chance=100;
+        resetEngine(&a);a.stemOnly=6;
+        run(&a,&p,2*SR);
+        assert(!airCatch(&a,&p)&&a.air.count==16);
+        run(&a,&p,2*SR);assert(a.air.count==32&&airCatch(&a,&p));
+        assert(!airCatch(&a,&p)&&patternPasses(&p)>=2);
+        uint8_t heard[32][4];memcpy(heard,a.air.history,sizeof heard);
+        assert(heard[0][0]&&heard[0][1]&&heard[0][2]&&heard[0][3]);
+        run(&a,&p,4*SR);assert(!memcmp(a.air.history,heard,sizeof heard));
+        assert(!dpMkdir("airtest")&&saveProject("airtest",&p)&&readProject("airtest",&q));
+        assert(!memcmp(&q.air,&p.air,sizeof p.air));
+        resetEngine(&a);run(&a,&q,4*SR);assert(!memcmp(a.air.history,heard,sizeof heard));
+        puts("PASS Air two-bar catch, repeat under swing and project reopen");
+        for(int tone=0;tone<3;tone++){
+            p.air.tone=tone;resetEngine(&a);a.stemOnly=6;double sum=0;
+            for(int i=0;i<80;i++){
+                render(&a,&p,block,512);
+                for(int j=0;j<1024;j++)sum+=(double)block[j]*block[j];
+            }
+            assert(sum>1.e8);
+        }
+        resetEngine(&a);resetEngine(&b);a.stemOnly=b.stemOnly=1;
+        q=p;q.air.on=0;
+        for(int i=0;i<170;i++){
+            render(&a,&p,block,512);render(&b,&q,other,512);
+            assert(!memcmp(block,other,2048));
+        }
+        puts("PASS three Air voices and bit-identical kick stem with Air enabled");
+        p.air.caught=0;resetEngine(&a);resetEngine(&b);q=p;
+        for(int i=0;i<300;i++){
+            render(&a,&p,block,512);render(&b,&q,other,512);
+            assert(!memcmp(block,other,2048));
+        }
+        puts("PASS Air seeded playback repeatability");
+        p.sectionCount=1;p.sections[0]=(Section){0,2,0,0};
+        char airName[48];Sample silence[5]={0};
+        assert(exportStems("airtest",p,silence,airName,NULL,NULL));
+        char path[256];snprintf(path,sizeof path,"airtest/%s/06-Air-00001.wav",airName);
+        Sample rendered={0};assert(loadWav(path,&rendered));
+        assert(rendered.frames==6*SR);free((void *)rendered.pcm);
+        FILE *midi=fopen("airtest/notes.mid","wb");assert(midi&&writeMidi(midi,&p));fclose(midi);
+        puts("PASS six-stem Air export and MIDI");
+        size_t oldSize=offsetof(Project,air);
+        assert(oldSize==7676);
+        uint32_t hash=2166136261u,seq=1;
+        for(size_t i=0;i<oldSize;i++)hash=(hash^((const uint8_t*)&p)[i])*16777619u;
+        assert(!dpMkdir("dp20"));FILE *old=fopen("dp20/session0.dp","wb");assert(old);
+        assert(fwrite("DP20",1,4,old)==4&&fwrite(&seq,4,1,old)==1&&fwrite(&hash,4,1,old)==1);
+        assert(fwrite(&p,1,oldSize,old)==oldSize);fclose(old);
+        assert(readProject("dp20",&q)&&!memcmp(&p,&q,oldSize)&&!q.air.on);
+        assert(saveProject("dp20",&q)&&readBackup("dp20",&q)&&!q.air.on);
+        puts("PASS DP20 migration, silent Air default and legacy backup");
+    }
     checkStudioProjects();
     for(int style=0;style<8;style++){
         Project song;styleStart(&song,style);assert(song.patternMask==15&&song.bars==(style==7?4:2));

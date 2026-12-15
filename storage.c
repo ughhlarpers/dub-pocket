@@ -102,9 +102,15 @@ static int slot(const char *dir,int i,Save *s){
     int v16=!memcmp(s->magic,"DP16",4);
     int v15=!memcmp(s->magic,"DP15",4);
     int v14=!memcmp(s->magic,"DP14",4);
-    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):sizeof(Project);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):!memcmp(s->magic,"DP20",4)?offsetof(Project,air):sizeof(Project);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4)&&memcmp(s->magic,"DP21",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
+    const Air *air=&s->p.air;
+    if(air->on>1||air->tone>2||air->chance>100||air->level>100||air->heads>4||
+       (air->on&&!air->heads)||air->caught>1||air->follow>1||air->layout>2)return 0;
+    for(int i=0;i<32;i++)for(int k=0;k<4;k++){
+        int note=air->loop[i][k];if(note&&(note<36||note>96))return 0;
+    }
     for(size_t k=0;k<sizeof(s->p.keys);k++)if(((uint8_t*)s->p.keys)[k]>8)return 0;
     if(legacy||v2||v3||v4||v5){
         memset((char*)&s->p+offsetof(Project,accent),0,sizeof(Project)-offsetof(Project,accent));
@@ -259,8 +265,8 @@ int saveProject(const char *dir,const Project *p){
         }
     }
     uint32_t seq=s.seq;
-    if(prev>=0&&memcmp(s.magic,"DP20",4)&&!preserveOld(dir,prev,&s))return 0;
-    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP20",4);
+    if(prev>=0&&memcmp(s.magic,"DP21",4)&&!preserveOld(dir,prev,&s))return 0;
+    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP21",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
     int ok=fwrite(&s,sizeof(s),1,f)==1;
@@ -415,7 +421,7 @@ static int renderPass(const char *dir,Project p,const Sample own[5],char *name,R
     int nextUpdate=0;
     for(int at=0;at<body+TAIL;){
         if(progress&&at>=nextUpdate){
-            if(!progress(context,at+(stem?stem-1:0)*(body+TAIL),(stem?5:1)*(body+TAIL))){ok=0;break;}
+            if(!progress(context,at+(stem?stem-1:0)*(body+TAIL),(stem?(p.air.on?6:5):1)*(body+TAIL))){ok=0;break;}
             nextUpdate=at+8192;
         }
         int tail=at>=body,remain=(tail?body+TAIL:body)-at;
@@ -429,7 +435,7 @@ static int renderPass(const char *dir,Project p,const Sample own[5],char *name,R
         if(fwrite(block,4,n,w.file)!=(unsigned)n){ok=0;break;}
         at+=n;
     }
-    if(ok&&progress)ok=progress(context,(stem?stem:1)*(body+TAIL),(stem?5:1)*(body+TAIL));
+    if(ok&&progress)ok=progress(context,(stem?stem:1)*(body+TAIL),(stem?(p.air.on?6:5):1)*(body+TAIL));
     free(e);return finishWave(&w,ok);
 }
 int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
@@ -440,6 +446,7 @@ int exportTrack(const char *dir,Project p,const Sample own[5],char *name){
 }
 int patternPasses(const Project *p){
     int largest=p->moodOn?8/p->bars:p->chordCycleOn ? 4/p->bars : 1;
+    if(p->air.on&&p->bars==1&&largest<2)largest=2;
     for(int lane=0;lane<4;lane++)for(int i=0;i<p->bars*16;i++){
         if(!(p->grid[i/16][lane]&(1u<<(i%16))))continue;
         int rule=p->rule[p->activePattern][lane][i],hit=rule&3,send=(rule>>2)&3;

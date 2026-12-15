@@ -151,7 +151,7 @@ static void startJob(int type){
     LightLock_Unlock(&lock);
     atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
     if(!writer){tell("WAV writer unavailable / retry");return;}
-    tell(type==8?"Rendering 5 stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
+    tell(type==8?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
 }
 static void reap(int wait){
     if(!writer||threadJoin(writer,wait?U64_MAX:0)!=0)return;
@@ -278,7 +278,7 @@ static int useSong(int slot,Project *target){
     if(!saveProject(dir,target)){tell("Could not save this song");return 0;}
     revision=target->revision;restore(*target);
     LightLock_Lock(&lock);
-    memset(synth.voice,0,sizeof(synth.voice));memset(synth.fx,0,sizeof(synth.fx));synth.step=-1;synth.remaining=0;
+    memset(&synth.air,0,sizeof synth.air);memset(synth.voice,0,sizeof(synth.voice));memset(synth.fx,0,sizeof(synth.fx));synth.step=-1;synth.remaining=0;
     synth.pending=0;synth.pass=1;synth.selectiveDelay=0;synth.previousBass=0;
     LightLock_Unlock(&lock);
     songSlot=slot;shelf=slot/SONG_PAGE_SIZE;editBar=0;histories=dirty=stamp=0;
@@ -605,9 +605,41 @@ static void tapPad(PadNote note){
     }
     note.accent=padAccent;playPad(&synth,&project,note,padWrite,padEighth);
 }
+static int airBar;
+static void airAction(int x,int y){
+    Air *a=&project.air;
+    if(y<51||y>=210)return;
+    if(!a->heads){checkpoint();airDefaults(a);synth.air.count=0;tell("Air on / Catch keeps your last two bars");return;}
+    if(y<82){
+        if(x<80){checkpoint();a->on=!a->on;synth.air.count=0;return;}
+        if(x<180){checkpoint();a->tone=(a->tone+1)%3;return;}
+        if(!a->on){tell("Turn Air on first");return;}
+        if(a->caught){
+            checkpoint();a->caught=0;synth.air.count=0;tell("Evolving / Undo brings your loop back");
+        }else if(synth.air.count<32)tell("Play two bars before tapping Catch");
+        else{checkpoint();airCatch(&synth,&project);airBar=0;tell("Kept / tap a dot to clear or add a note");}
+    }else if(y<150){
+        if(!a->caught){tell("Catch two bars to edit the notes");return;}
+        int k=(y-82)/17,i=x/20+16*airBar;
+        uint8_t *note=&a->loop[i][k];
+        checkpoint();*note=*note?0:60+project.key+((const int[]){0,7,12,-5})[k];
+    }else if(y<180){
+        if(a->caught){airBar=x<160?0:1;return;}
+        checkpoint();
+        if(x<80)a->heads=a->heads%4+1;
+        else if(x<160)a->layout=(a->layout+1)%3;
+        else if(x<240)a->follow=!a->follow;
+        else a->seed=a->seed*1664525u+1013904223u;
+    }else{
+        if(x<160&&a->caught){tell("Tap Evolve to change chance");return;}
+        checkpoint();
+        if(x<160)a->chance=a->chance>=100?25:((a->chance/25)+1)*25;
+        else a->level=limit((x-166)*100/146,0,100);
+    }
+}
 static void padAction(int x,int y){
     if(y>=23&&y<49){
-        if(x<64){padWrite=0;page=PATTERN;}else{padMode=x/64-1;if(padMode==3)tell("Overdub writes notes on the Chord row");}
+        if(x<53){padWrite=0;page=PATTERN;}else{padMode=((x+1)*6-1)/320-1;if(padMode==4){padWrite=0;tell("Tap Air to start / Catch saves two bars");}if(padMode==3)tell("Overdub writes notes on the Chord row");}
     }else if(y>=51&&y<174){
         int index=x/80+(y>=112?4:0);PadNote note={0};
         if(padMode==2){
@@ -997,8 +1029,10 @@ static void touch(int x,int y){
             else{*sh=(StepShape){0};hit=send=0;}
             *rule=4*send+hit;
         }
-    }else if(page==PADS){padAction(x,y);
-    }else if(page==PATTERN&&y>=117&&y<138&&x>=180){padWrite=0;page=PADS;
+    }else if(page==PADS){if(padMode==4&&y>=50)airAction(x,y);else padAction(x,y);
+    }else if(page==PATTERN&&y>=117&&y<138&&x>=128){padWrite=0;page=PADS;
+        if(x>=224){padMode=4;tell("Tap Air to start / Catch saves two bars");}
+        else if(padMode==4)padMode=0;
     }else if(page==SONGS){
         if(y>=122&&y<152){checkpoint();launchPattern(&synth,&project,x/80);tell(synth.queuedPattern?"Pattern queued for next bar":"Pattern ready");}
         if(y>=156&&y<184&&x>=240){if(synth.liveNext)tell("Stage replaces queued Live action");enterStage(&synth,&project);page=STAGE_PAGE;}
@@ -1477,6 +1511,10 @@ int main(void){
         editBar%=project.bars;
         if(page==PADS&&!synth.playing)padWrite=0;
         if(page==WORD_ECHO){panel.clipView=clipView;panel.clipEdge=clipEdge;}
+        if(page==PADS&&padMode==4){
+            panel.airAt=(synth.air.time-1)&31;panel.airCount=synth.air.count;panel.airBar=airBar;
+            memcpy(panel.airGrid,project.air.caught?project.air.loop:synth.air.history,sizeof panel.airGrid);
+        }
         panel.padMode=padMode;panel.padWrite=padWrite;panel.padAccent=padAccent;panel.padEighth=padEighth;
         if(!synth.playing)synth.writeMotion=0;
         if(page!=XY_PAGE||!synth.playing)synth.padMotionWrite=0;

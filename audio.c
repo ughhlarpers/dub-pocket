@@ -566,6 +566,7 @@ void padHit(Engine *e,const Project *p,int lane,int slice){
 void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
     v->sirenVoice=1;
     e->sirenLeft=SR*10;}
+#include "air.inc"
 static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||e->stage.mode==STAGE_ARMED;
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
@@ -614,6 +615,7 @@ static void tick(Engine *e,Project *p){
     // Keep the send selective for this entire pattern pass. The eight-bar
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
+    airTick(e,p,firstBar,overlay);
     int firstMoodBar=e->moodBar+8-e->step/16;
     e->selectiveDelay=0;
     for(int l=0;l<4&&!e->selectiveDelay;l++)for(int bar=0;bar<p->bars;bar++){
@@ -1001,6 +1003,14 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }
         for(int l=0;l<5;l++)if(processed&(1u<<l))
             processStrip(e,p,l,n,l<2?kit:ducking&&l<4?duckBus:tonal);
+        if((p->air.on||e->air.gain>0)&&(!e->stemOnly||e->stemOnly==6)){
+            float goal=p->air.on&&!e->soloMask?p->air.level*.01f:0;
+            e->air.gain+=(goal-e->air.gain)*(.004f*n);
+            airMix(&e->air.sound,ducking?duckBus:tonal,n,e->air.gain);
+            if(!p->air.on&&e->air.gain<.0001f){
+                memset(&e->air.sound,0,sizeof e->air.sound);e->air.gain=0;
+            }
+        }
         if(e->stealLeft){
             int count=e->stealLeft<n?e->stealLeft:n;
             for(int i=0;i<count;i++){

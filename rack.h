@@ -9,6 +9,7 @@ static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
 typedef struct {
+    uint8_t airGrid[32][4];int airAt,airCount,airBar;
     PhraseEdit draft;int editingText,voiceBusy,deleteMode,deleteSlot;
     int planStyle,planMin,synthLane,nextPart;
     int liveNext,liveNow,liveBeat,mixEQ;

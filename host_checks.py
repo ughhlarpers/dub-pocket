@@ -32,6 +32,9 @@ with tempfile.TemporaryDirectory() as temp, chdir(temp):
                 assert track.startswith(f'{i+1:02d}-Edition-{i+1:02d}-')
                 assert f.getnframes()==round(32728*240/[122,136,112,132][i%4])+65456
         print('PASS independent headers and order for 32 masters and 14-minute track')
+    with wave.open(str(next(Path('airtest').glob('Stems-*/06-Air*.wav'))),'rb') as f:
+        assert f.getnframes()==6*32728 and any(f.readframes(32728))
+    assert bytes([0x93]) in Path('airtest/notes.mid').read_bytes()
     for name,bars in zip(sorted(Path('.').glob('Loop*.wav')),[1,2,4,4],strict=True):
         with wave.open(str(name),'rb') as f:
             assert (f.getnchannels(),f.getsampwidth(),f.getframerate())==(2,2,32728)

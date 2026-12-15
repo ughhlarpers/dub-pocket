@@ -141,6 +141,41 @@ static void phraseScreen(Screen s,const PhraseEdit *e){
     button(s,0,200,80,40,"Cancel",0);button(s,80,200,80,40,"Clear",0);
     button(s,160,200,160,40,phraseReady(e)?"Apply + hear":"Enter words",phraseReady(e));
 }
+static void airScreen(Screen s,const Panel *v){
+    const Air *a=&v->p.air;char b[40];
+    if(!a->heads){
+        button(s,8,60,304,64,"Start Air",1);
+        type(s,16,140,"Add a melody that follows your chords.",TXT,1);
+        type(s,16,158,"Hear a phrase you like / tap Catch.",TXT,1);
+        type(s,16,176,"Your drums and chords stay as they are.",DIM,1);
+        return;
+    }
+    button(s,0,51,80,31,a->on?"Air on":"Air off",a->on);
+    button(s,80,51,100,31,((const char*[]){"Pluck >","Glass >","Pad >"})[a->tone],0);
+    if(v->airCount<32)snprintf(b,sizeof b,"Listen %d / 32",v->airCount);
+    else strcpy(b,"Catch 2 bars");
+    button(s,180,51,140,31,a->caught?"Evolve":b,a->caught||v->airCount==32);
+    int bar=a->caught?v->airBar:v->airAt/16;
+    for(int j=0;j<16;j++)for(int k=0;k<4;k++){
+        int i=bar*16+j,x=j*20,y=82+17*k;
+        int lit=v->playing&&a->on&&v->airCount&&v->airAt==i;
+        int n=v->airGrid[i][k];
+        if(!a->caught&&((v->airAt+32-i)&31)>=v->airCount)n=0;
+        rect(s,x+1,y+1,18,15,lit?AMB:j%4?WELL:MID);
+        if(n){int h=4+(n%12)/2;rect(s,x+5,y+12-h,10,h,lit?BG:MINT);}
+    }
+    if(a->caught){
+        button(s,0,150,160,30,"Edit bar 1",!bar);button(s,160,150,160,30,"Edit bar 2",bar);
+    }else{
+        snprintf(b,sizeof b,"%d parts",a->heads);button(s,0,150,80,30,b,0);
+        button(s,80,150,80,30,((const char*[]){"Slow","Pulse","Drift"})[a->layout],0);
+        button(s,160,150,80,30,a->follow?"Follow":"Root",a->follow);button(s,240,150,80,30,"New notes",0);
+    }
+    snprintf(b,sizeof b,"Chance %d%%",a->chance);
+    button(s,0,180,160,30,a->caught?"Tap grid to edit":b,0);
+    snprintf(b,sizeof b,"Level %d",a->level);button(s,160,180,160,30,b,0);
+    rect(s,166,204,146*a->level/100,2,AMB);
+}
 void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
     if(v->editingText){phraseScreen(s,&v->draft);return;}
@@ -269,9 +304,10 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,106,185,106,26,b,rule>>2);
         button(s,212,185,108,26,"Reset shape",0);
     }else if(v->page==PADS){
-        button(s,0,23,64,26,"< Back",0);
-        const char *mode[]={"Kit","Bass","Chops","Keys"};
-        for(int i=0;i<4;i++)button(s,64+i*64,23,64,26,mode[i],v->padMode==i);
+        const char *mode[]={"< Back","Kit","Bass","Chops","Keys","Air"};
+        for(int i=0;i<6;i++)button(s,i*320/6,23,(i+1)*320/6-i*320/6,26,mode[i],v->padMode==i-1);
+        if(v->padMode==4)airScreen(s,v);
+        else{
         if(v->padMode==2){
             for(int i=0;i<4;i++)button(s,i*80,51,80,29,lanes[i],v->padLane==i);
             for(int i=0;i<4;i++){snprintf(b,sizeof b,"Slice %d",i+1);button(s,i*80,82,80,91,b,v->padLight&&v->padIndex==i);}
@@ -287,6 +323,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
         button(s,0,177,126,33,v->padWrite?"Overdub on":"Overdub",v->padWrite);
         button(s,126,177,106,33,v->padEighth?"Snap 1/8":"Snap 1/16",0);button(s,232,177,88,33,"Accent",v->padAccent);
+        }
     }else if(v->page==STAGE_PAGE){
         const Stage *st=&v->stage;
         button(s,0,23,80,25,"< Songs",0);
@@ -499,7 +536,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Feel %s",((const char*[]){"Tight","Light","Loose"})[v->p.feel]);button(s,160,23,160,30,b,0);
         for(int i=0;i<4;i++){snprintf(b,sizeof b,"%s%d %c",i<2?"BPM":"SWG",i<2?v->p.bpm:v->p.swing,i%2?'+':'-');button(s,i*80,55,80,29,b,0);}
         for(int i=0;i<3;i++){snprintf(b,sizeof b,"%d bar",1<<i);button(s,i*106,87,106,29,b,v->p.bars==(1<<i));}
-        type(s,8,126,"VARIATION LOCKS",DIM,1);button(s,180,117,140,21,"Play pads >",0);
+        type(s,8,126,"VARIATION LOCKS",DIM,1);button(s,128,117,96,21,"Play pads",0);button(s,224,117,96,21,"Air >",v->p.air.on);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
         button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
     }else if(v->page==FX){
@@ -526,9 +563,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(v->takeState==4)strcpy(b,"Retry save take");else if(v->takeState==3)strcpy(b,"Finishing WAV");
         else if(v->recording)snprintf(b,sizeof b,"Save take   %02d:%02d",v->seconds/60,v->seconds%60);else strcpy(b,"Record take");
         button(s,4,48,312,43,b,v->recording);int passes=patternPasses(&v->p);
-        if(v->writing==2)snprintf(b,sizeof b,"Writing loop %d%%",v->jobPercent);else strcpy(b,"Export loop");
+        if(v->writing==2)snprintf(b,sizeof b,"Writing loop %d%%",v->jobPercent);else if(v->p.air.on)snprintf(b,sizeof b,"Loop / %d bar%s",v->p.bars,v->p.bars==1?"":"s");else strcpy(b,"Export loop");
         if(passes>1){
-            button(s,4,95,156,43,b,0);if(v->writing==5)snprintf(b,sizeof b,"Writing cycle %d%%",v->jobPercent);else snprintf(b,sizeof b,"Cycle / %d passes",passes);button(s,160,95,156,43,b,0);
+            button(s,4,95,156,43,b,0);if(v->writing==5)snprintf(b,sizeof b,"Writing cycle %d%%",v->jobPercent);else if(v->p.air.on)snprintf(b,sizeof b,"Cycle / %d bars",passes*v->p.bars);else snprintf(b,sizeof b,"Cycle / %d passes",passes);button(s,160,95,156,43,b,0);
         }else button(s,4,95,312,43,b,0);
         button(s,4,142,156,34,"Save project",0);button(s,160,142,156,34,"Mic sampler",0);if(v->writing==3)snprintf(b,sizeof b,"Writing track %d%%",v->jobPercent);else strcpy(b,"Export track");
         button(s,4,178,156,32,b,0);button(s,160,178,156,32,"Album >",0);
