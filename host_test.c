@@ -21,6 +21,7 @@ static void run(Engine *e,Project *p,int frames){
     while(frames){int n=frames>1024?1024:frames;render(e,p,block,n);frames-=n;}
 }
 #include "siren_test.inc"
+#include "vocoder_test.inc"
 #include "arp17.h"
 #include "ink.h"
 #include "gravity.h"
@@ -1219,6 +1220,7 @@ int main(int argc,char **argv){
                 render(&b,&p,other,417);render(&b,&p,other+834,607);
                 assert(!memcmp(block,other,sizeof block));
             }
+            checkVocoder();
             puts("PASS 64 siren hit cap, tempo change and split audio buffers");
             puts("PASS siren loop timing, double hit, directions, save, repeat, pause, cancellation and empty pass");
             puts("PASS hand kit, five-step bass, keyboard effects and six directional sirens");

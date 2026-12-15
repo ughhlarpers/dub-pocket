@@ -1,4 +1,4 @@
-# Dub Pocket 0.41.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.42.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,21 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 63 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 64 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Turn a voice into chops
+
+**Start with words.** Open **Voice**. If a recording is assigned, tap **Use synthesized phrase** first. Pick a speaker, tap **Edit**, enter some words and choose **Apply + hear**. Try *Hold me close tonight, feel the rush*. Choose **Clear** for crisp consonants. Tap **Vocoder**.
+
+**Start with your mic.** Open **Voice > Vocoder > Mic**. Use headphones. Tap **Record microphone**, speak or sing with small pauses, then stop within eight seconds. Set **Trim start** and **Trim end** on the waveform. Tap **Vocoder** at the top right. This uses the raw trim, even when a stretch mode is selected. To keep the dry recording on SD, tap **Save WAV** before leaving the mic screen.
+
+1. Pick **Bright**, **Low** for an octave down, or **Fifths** for an extra harmony. Tap **Wet** to step through the blend in tens. After 100 it wraps to zero. For *Pressure* try F minor, Bright and 60% wet.
+2. Tap **Make WAV**. The background worker saves a new eight-second bank in `/3ds/dub-pocket/samples/`. It uses the current key and a minor melody, or major when the opening mood chord uses the major scale. Pitches stay fixed after rendering. Changing a setting or the source needs another **Make WAV**.
+3. Tap any numbered pad or **Hear bank**. The 16 half-second pads use speech word boundaries or gaps in recorded audio. Short phrases cycle at different pitches. Long words may speed up. Closely connected syllables can land together. The amber marks show the first set of cuts.
+4. **Use on Chord** asks before changing your project. **Yes / Replace** assigns the bank as the shared Chord sound, replaces the current pattern's chord steps, resets shared slice effects and mutes Voice. Press **Y** immediately to undo. Other patterns also use the new Chord sound. Save a copy first if you want to keep both versions.
+5. Use **FX > Play FX > Chops** to rearrange the hits, reverse a slice or send a word to echo. Unmute Voice to hear the original lane again. Saving the song keeps the WAV assignment. Keep the sample with your song or export a song pack.
+
+For the finished example, import **Pressure** from **Grid > New > Open saved songs > Song packs** and use **Grid > Track > Play**. The Voice lane holds resampled keys and Chord plays the vocoded words. The original text is still in the project. Restoring synthesized speech replaces the backing on Voice, so work on a copy to experiment.
 
 ## Record sirens
 

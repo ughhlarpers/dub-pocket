@@ -383,6 +383,13 @@ static Voice *start(Engine *e,int lane,Sample s,float delta,float gain){
     *v=(Voice){.sample=s,.delta=delta*s.rate/SR,.gain=gain,.fade=1,.lane=lane,.mixLane=-1,.mixL=-1,.mixR=-1};
     return v;
 }
+void previewVocoder(Engine *e,Sample s,int pad){
+    if(!s.pcm||s.frames<16||pad>=16)return;
+    for(int i=0;i<24;i++)if(e->voice[i].sample.pcm==s.pcm)e->voice[i].gateFrames=-1;
+    int from=0;
+    if(pad>=0){from=pad*s.frames/16;s.frames=(pad+1)*s.frames/16;}
+    Voice *v=start(e,5,s,1,.57f);v->cutFirst=v->pos=from;
+}
 void preview(Engine *e,Sample s){if(s.frames)start(e,5,s,1,.60f);}
 int effectiveBreath(const Engine *e,const Project *p){
     if(!e->playing||e->step<0||!p->breathReplay||e->breathWrite==BREATH_WRITING)return p->breath;

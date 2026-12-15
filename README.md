@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.41.0 prerelease
+## Try the 0.42.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.42.0) | [Watch the vocoder](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.42.0/Voice-to-Pressure.mp4) | [Pressure · 4:06](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.42.0/Pressure.mp3) | [WAV, MIDI and song pack](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.42.0/Pressure-session.zip)
+
+[Turn a voice into chops](PLAY.md#turn-a-voice-into-chops) using speech or a trimmed mic recording. Pressure uses the bundled female speech voice, Bright at 60% wet, and a 134 BPM garage arrangement. The SD ZIP includes 64 projects. Saves remain DP41. Audio and scripted video rendered on PC using the app engine. Physical microphone and console tests pending.
+
+## Siren recorder in 0.41.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.41.0) | [Watch the recorder](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.41.0/Record.mp4) | [Signal Mix · 4:24](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.41.0/Signal-Mix.mp3) | [Play your own sirens](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.41.0/Signal-No-Sirens.mp3)
 

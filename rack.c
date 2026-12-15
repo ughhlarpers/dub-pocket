@@ -379,7 +379,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         type(s,202,194,"DELETE",BG,2);return;
     }
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
-    for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
+    for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&(v->page==WORD_ECHO||v->page==VOCODER_PAGE)));
     if(v->page==TRACK_PAGE)trackScreen(s,v);
     else if(v->page==SYNTH_PAGE)synthScreen(s,v);
     else if(v->page==TONES_PAGE)toneScreen(s,v);
@@ -973,6 +973,27 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }else button(s,4,95,312,43,b,0);
         button(s,4,142,156,34,"Save project",0);button(s,160,142,156,34,"Mic sampler",0);if(v->writing==3)snprintf(b,sizeof b,"Writing track %d%%",v->jobPercent);else strcpy(b,"Export track");
         button(s,4,178,156,32,b,0);button(s,160,178,156,32,"Album >",0);
+    }else if(v->page==VOCODER_PAGE){
+        int busy=v->writing==10;
+        button(s,0,23,82,27,"< Voice",0);
+        button(s,82,23,142,27,v->vocMic?"Use Voice":v->p.vocalFile[0]?"Voice WAV":"Voice text",!v->vocMic);
+        button(s,224,23,96,27,v->vocMic?"Mic trim >":"Mic >",v->vocMic);
+        for(int i=0;i<3;i++){
+            int x=(320*i+2)/3;
+            button(s,x,51,(320*(i+1)+2)/3-x,29,((const char*[]){"Bright","Low","Fifths"})[i],v->vocStyle==i);
+        }
+        snprintf(b,sizeof b,"%s %s / Wet %d%%",notes[v->p.key],v->vocMajor?"Maj":"Min",v->vocWet);
+        button(s,0,81,184,28,b,0);button(s,184,81,136,28,busy?"Making...":"Make WAV",busy);
+        for(int i=0;i<16;i++){
+            int x=(i%8)*40,y=110+(i/8)*34;
+            snprintf(b,sizeof b,"%02d",i+1);
+            if(v->vocReady&&!busy){
+                button(s,x,y,40,34,b,v->vocPad==i+1);
+                if(i<v->vocCount)rect(s,x+12,y+28,16,2,AMB);
+            }else{rect(s,x+1,y+1,38,32,WELL);type(s,x+14,y+13,b,DIM,1);}
+        }
+        button(s,0,178,158,32,"Hear bank / 8 s",0);
+        button(s,158,178,162,32,v->vocConfirm?"Yes / Replace":"Use on Chord >",v->vocConfirm);
     }else if(v->page==VOICE){
         button(s,180,24,140,23,"Word echo >",v->p.lastEcho);
         if(v->p.vocalFile[0]){
@@ -1005,8 +1026,11 @@ void drawBottom(uint8_t *fb,const Panel *v){
             const char *label=v->breathWrite==BREATH_ARMED?"Armed":v->breathWrite==BREATH_WRITING?"Writing":"Write breath";
             button(s,0,178,106,31,label,v->breathWrite!=BREATH_IDLE);
             button(s,106,178,106,31,"Replay",v->p.breathReplay);
-            button(s,212,178,108,31,"B / Fire",0);
-        }else button(s,1,178,318,31,"B   /   Fire phrase",0);
+            button(s,212,178,108,31,"Vocoder >",0);
+        }else{
+            button(s,0,178,212,31,"B / Fire phrase",0);
+            button(s,212,178,108,31,"Vocoder >",0);
+        }
     }else if(v->page==WORD_ECHO){
         int count=v->words?v->words->count:0;
         int selected=v->p.echoWord<count?v->p.echoWord:count-1;
@@ -1048,7 +1072,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             if(v->micTexture&&frames<128)strcpy(b,"WIDEN TRIM");
             else snprintf(b,sizeof b,"OUT %d.%02d SEC",n/SR,100*(n%SR)/SR);
         }
-        type(s,120,32,b,DIM,1);button(s,230,23,90,25,"Vocal WAV >",0);
+        type(s,120,32,b,DIM,1);button(s,230,23,90,25,v->micFrames&&!v->micRecording?"Vocoder >":"Vocal WAV >",0);
         if(v->micFrames&&!v->micRecording){
             const char *modes[]={"Raw","2x time","4x time","Hold"};
             button(s,0,50,80,32,"Record",0);
@@ -1106,6 +1130,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
     if(v->page==REC)left="Resample";
+    if(v->page==VOCODER_PAGE){left="Voice";right="Play FX";}
     if(v->page==PRINT_PAGE){left="Record";right="Play FX";}
     if(v->page==FX)left="Play FX";
     if(v->page==SAMPLES)left="Tone FX";

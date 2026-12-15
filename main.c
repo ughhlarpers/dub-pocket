@@ -41,13 +41,18 @@ static ndspWaveBuf waveBuf[3];
 static int16_t *buffers;
 static int running,jobType,jobOK;
 static Sample printed,incomingPrint;
+static Sample vocalBank,vocInputCopy,vocResult;
+static int vocStyle,vocWet=70,vocMic,vocPieces,vocConfirm;
+static int renderStyle,renderWet,renderMajor,renderCount;
+static char vocName[48];
+static int vocMajor(const Project *p){return p->moodOn&&p->changes[0]>35;}
 static int printFrom,printBars=1,printSource,printLength,printTempo,jobFrom,jobBars;
 static char printName[48];
 static ClipView printView;
 static int mixPct,mixPeak,queueEmpty,maxVoices;
 static AlbumBook albumBook,albumHistory[8];static int albumHistoryCount;
 static int packCount,packSelected;
-static struct {char dir[64],title[20];} packList[64];
+static struct {char dir[64],title[20];} packList[128];
 static int albumPage,albumSelected,pickShelf;
 static AlbumPlan jobAlbum;
 static Project *jobSongs;
@@ -168,7 +173,11 @@ static int writeLive(void){
 }
 static void writeJob(void *arg){
     (void)arg;
-    if(jobType==9&&jobLive)jobOK=writeLive();
+    if(jobType==10){
+        jobOK=vocode(&vocInputCopy,jobProject.key,renderMajor,renderStyle,renderWet,&vocResult,&renderCount);
+        if(jobOK&&!saveVocoder(SAMPLES_DIR,&vocResult,finalName))jobOK=-1;
+        free((void*)vocInputCopy.pcm);vocInputCopy=(Sample){0};
+    }else if(jobType==9&&jobLive)jobOK=writeLive();
     else if(jobType==9)jobOK=printLoop(SAMPLES_DIR,jobProject,jobOwn,jobFrom,jobBars,&incomingPrint,finalName,reportTrack,NULL);
     else if(jobType==8)jobOK=exportStems(EXPORTS,jobProject,jobOwn,finalName,reportTrack,NULL);
     else if(jobType==7)jobOK=exportMidi(EXPORTS,jobProject,finalName);
@@ -190,11 +199,21 @@ static void startJob(int type){
     LightLock_Unlock(&lock);
     atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,196608,0x34,-2,false);
     if(!writer){tell("WAV writer unavailable / retry");return;}
-    tell(type==9?(jobLive?"Saving live mix / keep playing":"Resampling pattern / keep playing"):type==8?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
+    tell(type==10?"Vocoding 16 pads / keep playing":type==9?(jobLive?"Saving live mix / keep playing":"Resampling pattern / keep playing"):type==8?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
 }
 static void reap(int wait){
     if(!writer||threadJoin(writer,wait?U64_MAX:0)!=0)return;
     threadFree(writer);writer=NULL;
+    if(jobType==10){
+        if(jobOK!=1){
+            free((void*)vocResult.pcm);vocResult=(Sample){0};
+            tell(jobOK<0?"Could not save chops / check SD":"No clear voice / try a louder phrase");return;
+        }
+        LightLock_Lock(&lock);discard(&vocalBank);vocalBank=vocResult;vocResult=(Sample){0};LightLock_Unlock(&lock);
+        snprintf(vocName,sizeof vocName,"%s",finalName);
+        vocPieces=renderCount;vocConfirm=0;
+        tell("16 chops saved / tap pads to hear");return;
+    }
     if(jobType==9){
         if(!jobOK){tell("No capture / check sound and free SD space");return;}
         LightLock_Lock(&lock);
@@ -384,7 +403,7 @@ static void scanPacks(void){
     packCount=packSelected=0;
     DIR *d=opendir(IMPORTS);if(!d)return;
     struct dirent *entry;static Project probe;
-    while(packCount<64&&(entry=readdir(d))){
+    while(packCount<(int)(sizeof packList/sizeof packList[0])&&(entry=readdir(d))){
         const char *name=entry->d_name;
         if(strncmp(name,"Song-",5)||strlen(name)>=sizeof(packList[0].dir)||strpbrk(name,"/\\:."))continue;
         char dir[180];snprintf(dir,sizeof(dir),"%s/%.63s",IMPORTS,name);
@@ -1214,6 +1233,7 @@ static void printTouch(int x,int y){
     fxTab=pad?1:2;fxBar=0;cutPad=1;page=PLAY_FX;
     tell(!pad?"16 cuts on Chord / Y undoes":"Pad on Chord / try Length and Scatter");
 }
+#include "vocoder_control.inc"
 static void touch(int x,int y){
     if(page==TRACK_PAGE&&y>=178&&y<210&&x>=254){
         if(!songBusy())startJob(8);
@@ -1260,7 +1280,7 @@ static void touch(int x,int y){
         LightLock_Unlock(&lock);return;
     }
     if(y<22){
-        stamp=padWrite=0;page=((x+1)*6-1)/320;
+        vocConfirm=0;stamp=padWrite=0;page=((x+1)*6-1)/320;
         if(page==GRID){toolsOpen=gridMode=0;tell("Tap a square to edit / tap a name to mute");}
         if(page==KIT)tell("Sound edit / try Bite bass and Drift chords");
         if(page==PATTERN)tell("Set speed and length / lock rows before Change");
@@ -1289,6 +1309,13 @@ static void touch(int x,int y){
         return;
     }
     if(y>=212 && x>=80&&x<160){padWrite=0;if(page==ALBUM_PAGE||page==ALBUM_PICK)undoAlbum();else undo();return;}
+    if(page==VOICE&&x>=212&&y>=178&&y<209){
+        page=VOCODER_PAGE;vocMic=vocConfirm=0;tell("Make pads from Voice or record a mic clip");return;
+    }
+    if(page==MIC_PAGE&&y>=23&&y<48&&x>=230&&micClip.frames&&!micClip.recording){
+        page=VOCODER_PAGE;vocMic=1;vocConfirm=0;tell("Using raw mic trim / tap Make WAV");return;
+    }
+    if(page==VOCODER_PAGE&&y<212){vocoderTouch(x,y);return;}
     if(page==MIC_PAGE&&y<212){micAction(x,y);return;}
     if((page==SAMPLES&&x>=218&&y>=24&&y<50)||(page==REC&&x>=160&&y>=142&&y<176)){page=MIC_PAGE;return;}
     if(page==VOICE&&y>=24&&y<47&&x>=180){
@@ -1422,6 +1449,7 @@ static void touch(int x,int y){
         else if(x>=160){
             int dir=x<240?-1:1;
             if(page==REC&&dir<0){page=PRINT_PAGE;tell("Live grabs finished bars / includes FX");}
+            else if(page==VOCODER_PAGE)page=dir<0?VOICE:PLAY_FX;
             else if(page==PRINT_PAGE)page=dir<0?REC:PLAY_FX;
             else if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
             else if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
@@ -2186,6 +2214,16 @@ int main(void){
         }
         panel.liveReady=lastMix(&past,printBars).frames!=0;panel.printLive=printLive;
         panel.printFrom=printFrom;panel.printBars=printBars;panel.printReady=printed.pcm!=NULL;
+        panel.vocStyle=vocStyle;panel.vocWet=vocWet;panel.vocPad=0;
+        if(page==VOCODER_PAGE&&vocalBank.pcm){
+            for(int i=0;i<24;i++){
+                const Voice *hit=&synth.voice[i];
+                if(hit->sample.pcm==vocalBank.pcm&&hit->pos<hit->sample.frames&&hit->fade>0&&hit->gateFrames>=0)
+                    panel.vocPad=1+16*hit->pos/vocalBank.frames;
+            }
+        }
+        panel.vocReady=vocalBank.pcm!=NULL;panel.vocMic=vocMic;panel.vocCount=vocPieces;
+        panel.vocConfirm=vocConfirm;panel.vocMajor=vocMajor(&project);
         panel.printSource=printSource;panel.printLength=printLength;panel.printTempo=printTempo;
         memcpy(panel.printPeaks,printView.peak,sizeof panel.printPeaks);
         panel.remix=remixView;panel.remixWrite=remixWrite;panel.remixRate=remixRate;
@@ -2394,7 +2432,7 @@ int main(void){
     freeRecorder(&tape);
     if(setMode)closeConcert();
     finishCue(1);freeCueSamples(cue.incoming);
-    finishVoice(1);save();free((void*)printed.pcm);
+    finishVoice(1);save();free((void*)printed.pcm);free((void*)vocalBank.pcm);
 cleanup:
     ndspSetCallback(NULL,NULL);ndspChnWaveBufClear(0);ndspExit();linearFree(buffers);gfxExit();return 0;
 }

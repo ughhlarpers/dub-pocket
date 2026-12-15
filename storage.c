@@ -438,6 +438,7 @@ static int wav(const char *dir,const char *type,const char *title,int bpm,
     return finishWave(&w,fwrite(pcm,channels*2,frames,w.file)==(size_t)frames);
 }
 #include "resample.inc"
+#include "vocoder.inc"
 int writeMicClip(const char *dir,const int16_t *pcm,int frames,char name[48]){
     if(!pcm||frames<1||frames>8*SR)return 0;
     return wav(dir,"Mic",NULL,0,pcm,frames,1,name);
