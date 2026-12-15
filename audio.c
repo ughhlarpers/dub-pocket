@@ -58,7 +58,7 @@ void switchPattern(Project *p,int target){
     if(target==p->activePattern)return;
     storePattern(p,&p->patterns[p->activePattern]);
     Pattern *from=&p->patterns[target];
-    if(!(p->patternMask&(1<<target))){memcpy(p->stepFX[target],p->stepFX[p->activePattern],sizeof p->stepFX[0]);memcpy(p->cuts[target],p->cuts[p->activePattern],STEPS);memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
+    if(!(p->patternMask&(1<<target))){memcpy(p->sound[target],p->sound[p->activePattern],sizeof p->sound[0]);memcpy(p->stepFX[target],p->stepFX[p->activePattern],sizeof p->stepFX[0]);memcpy(p->cuts[target],p->cuts[p->activePattern],STEPS);memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
     memcpy(p->grid,from->grid,sizeof(from->grid));memcpy(p->accent,from->accent,sizeof(from->accent));
     memcpy(p->chop,from->chop,sizeof(from->chop));memcpy(p->bass,from->bass,sizeof(from->bass));
     memcpy(p->vocalGrid,from->vocalGrid,sizeof(from->vocalGrid));p->bars=from->bars;p->chord=from->chord;p->activePattern=target;
@@ -410,6 +410,9 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int feel=sequence&&lane!=0?p->feel:0;
     int hit=pad?pad->drum:(sequence&&lane==1)?p->percHit[p->activePattern][step]:0;
     int custom=!hit&&!(p->useFactory&(1<<lane))&&e->own[lane].frames>0;
+    int sound=sequence&&!pad&&step>=0&&step<STEPS?p->sound[p->activePattern][lane][step]:0;
+    int shape=sound&15,tune=sound>>4;
+    int hat=lane==1&&!custom&&!slice&&hit<=2;
     int patch=hit?hit-1:p->source[lane];
     int bank=!hit&&!custom?p->timbre[lane]:0;
     if(bank>(lane<2?19:12))bank=0;
@@ -429,6 +432,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     else if(bank)s=studioBank[bank-1][lane];
     else if(lane==2&&patch>=6&&patch<=10)s=extraBass[patch-6];
     else s=factory[patch<6?patch:0][lane];
+    if(hat&&shape)s=drum15Bank[1][1];
     if(p->level[lane])e->hitSerial[lane]++;
     float g=(float[]){.70,.43,.44,.24}[lane];
     if(lane==1 && (step%4==3))g*=.64f;
@@ -508,6 +512,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         }
         int osc=lane>=2&&p->synth[lane-2].on&&!slice;
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
+        if(lane<2&&tune)pitch=exp2f((tune-5)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
         if(osc){
             int vel=sequence&&!pad?p->shape[p->activePattern][lane][step].velocity:0;
@@ -556,6 +561,32 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             float x=fminf(1,p->shortening[lane]*.01f);
             v->releaseGain=1.f;
             v->releaseMultiplier=expf(-x*x*(lane<2?160.f:68.f)/SR);
+        }
+        if(lane<2&&shape&&(lane==0||hit<=2)){
+            // Additional decay leaves the source transient and pitch intact.
+            // At level nine play the complete original tail.
+            static const float kickRate[]={0,66,48,34,24,16,10,6,3,0};
+            static const float hatRate[]={0,168,115,80,54,34,21,12,6,0};
+            float rate=(lane?hatRate:kickRate)[shape];
+            v->releaseGain=1;
+            v->releaseMultiplier=rate?expf(-rate/SR):0;
+            v->openHat=hat;
+        }
+        if(hat){
+            for(int z=0;z<24;z++){
+                Voice *old=&e->voice[z];
+                if(old!=v&&old->openHat&&old->pos<old->sample.frames&&old->gateFrames==0)
+                    old->gateFrames=1+feel*((groove>>8)%109);
+            }
+        }
+        if(lane>=2&&sound){
+            // Resonance and brightness ride the note, including a slide.
+            // Bound both coefficients independently at extreme accents.
+            float brightness=tune?(tune-1)*.125f:.48f;
+            v->noteDamp=shape?1.14f-.12f*(shape-1):.95f-.18f*p->squelch;
+            v->noteCut=.013f+.102f*brightness*brightness;
+            v->noteSweep=.044f+.39f*brightness;
+            v->acidEnv=accented?1.32f:1;
         }
         v->wait=feel*((groove>>8)%109);
         if(lane==3&&p->strumMode&&voices>1&&!slice){
@@ -941,7 +972,19 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             v->toneRight+=toneRate*(right-v->toneRight);
             left=v->toneLeft;right=v->toneRight;
         }
-        if(v->acid){
+        if(v->noteDamp){
+            float c=v->noteCut+v->noteSweep*v->acidEnv;
+            v->acidEnv*=.99945f;
+            float pair[2]={left,right};
+            int stereo=v->mixLane==3||v->sample.channels==2;
+            for(int ch=0;ch<=stereo;ch++){
+                v->noteLow[ch]+=c*v->noteBand[ch];
+                v->noteBand[ch]+=c*(pair[ch]-v->noteLow[ch]-v->noteDamp*v->noteBand[ch]);
+                float x=v->noteLow[ch];
+                pair[ch]=1.17f*x/(1.f+.96f*fabsf(x));
+            }
+            left=pair[0];right=pair[stereo];
+        }else if(v->acid){
             // Resonant state-variable low-pass. Bounds keep the filter stable.
             float cutoff=.034f+(.12f+.055f*p->squelch)*v->acidEnv;
             float damping=.95f-.18f*p->squelch;

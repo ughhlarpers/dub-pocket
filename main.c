@@ -672,7 +672,37 @@ static void vary(void){
     checkpoint();memcpy(project.grid,trial.grid,sizeof project.grid);
     tell("Beat changed / tap Undo to go back");
 }
-static int velocityDrag;
+static int velocityDrag,soundView,soundHigh,soundDrag,soundPrev,soundLast;
+static void drawSound(int x,int y){
+    int j=limit(x/20,0,15),val=limit((182-y)*10/74,0,9);
+    int dist=abs(j-soundPrev),dir=j>=soundPrev?1:-1;
+    for(int i=0;i<=dist;i++){
+        int at=16*editBar+soundPrev+dir*i;
+        if(soundHit(&project,ruleLane,at,soundHigh)){
+            int value=dist?soundLast+(val-soundLast)*i/dist:val;
+            setSoundValue(&project,ruleLane,at,soundHigh,value);
+        }
+    }
+    ruleStep=soundPrev=j;soundLast=val;changed();
+}
+static void touchSound(int x,int y){
+    if(y<78)return;
+    if(y<108){soundHigh=x>=160;return;}
+    if(synth.trackIndex||synth.stage.mode){tell("Use pattern playback to draw sound");return;}
+    if(project.lock&(1<<ruleLane)){tell("Unlock this lane first");return;}
+    if(ruleLane==3&&project.texture.slices){tell("For slices use Chops / Step FX");return;}
+    checkpoint();
+    if(y<182){
+        soundDrag=1;soundPrev=x/20;drawSound(x,y);return;
+    }
+    if(x<212){
+        int n=soundRamp(&project,ruleLane,soundHigh,x>=106);
+        tell(n?"Whole pattern / pinned hits kept / Y undo":"No free hits / check pins");
+    }else{
+        for(int i=0;i<16;i++)setSoundValue(&project,ruleLane,16*editBar+i,soundHigh,0);
+        tell("This control follows the lane again");
+    }
+}
 static int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight,padFirst;
 static void tapPad(PadNote note){
     if(padWrite){
@@ -1379,10 +1409,14 @@ static void touch(int x,int y){
     }else if(page==STEP_PAGE){
         int at=16*editBar+ruleStep,bit=1<<ruleStep;
         StepShape *sh=&project.shape[project.activePattern][ruleLane][at];
-        if(y>=23&&y<49){if(x<76)page=GRID;else if(x>=224){
+        if(y>=23&&y<49){if(x<76)page=GRID;
+        else if(x<224)soundView=!soundView;
+        else if(soundView)editBar=(editBar+1)%project.bars;
+        else{
             checkpoint();project.grid[editBar][ruleLane]^=bit;project.composer[project.activePattern].pinned[editBar][ruleLane]|=bit;
         }}
         else if(y>=51&&y<77)ruleLane=x/80;
+        else if(soundView)touchSound(x,y);
         else if(y>=79&&y<109)ruleStep=x/20;
         else if(y>=115&&y<149){
             checkpoint();velocityDrag=1;sh->velocity=limit(1+(x-8)*126/303,1,127);
@@ -1560,11 +1594,14 @@ static void touch(int x,int y){
         }
     }else if(page==GRID&&y>=182&&y<210){if(gridMode==3){
         uint8_t *rule=&project.rule[project.activePattern][ruleLane][16*editBar+ruleStep];
-        if(x>=260){page=STEP_PAGE;LightLock_Unlock(&lock);return;}
+        if(x>=192){
+            soundView=x<256;soundHigh=0;
+            if(soundView)tell("Draw on hits / bottom resets / Rise spans bars");
+            page=STEP_PAGE;LightLock_Unlock(&lock);return;}
         if(!(project.grid[editBar][ruleLane]&(1u<<ruleStep)))tell("Place a hit first in Hits mode");
         else{
             checkpoint();int hit=*rule&3,send=*rule>>2;
-            if(x<130)hit=hit<=1?2:hit==2?3:0;else send=(send+1)%4;
+            if(x<96)hit=hit<=1?2:hit==2?3:0;else send=(send+1)%4;
             *rule=(send<<2)|hit;
         }
     }else if(gridMode==1)bassDegree=limit(x/40+1,1,8);else if(x>=240){page=MOOD_PAGE;tell("Tap a mood to change chords / Undo goes back");}
@@ -1882,7 +1919,7 @@ int main(void){
             else if(!(held&KEY_TOUCH)){pendingGrid=0;touch(gridX,gridY);}
             else if(osGetTime()-gridStart>=350){
                 pendingGrid=0;toolsOpen=1;gridMode=3;tell("Hit sets when it plays / Echo sets repeats");ruleLane=(gridY-60)/30;ruleStep=limit((gridX-47)/17,0,15);
-                tell("Step rules / hit and echo are independent");
+                tell("Tap Sound to draw each hit or Edit for timing");
             }
         }
         if(page!=MIC_PAGE&&micClip.recording)stopMicrophone(&micClip);
@@ -1895,6 +1932,13 @@ int main(void){
             if(clipEdge)project.clipEchoEnd=limit(value,project.clipEchoStart+1,1000);
             else project.clipEchoStart=limit(value,0,project.clipEchoEnd-1);
             changed();LightLock_Unlock(&lock);
+        }
+        if(!(held&KEY_TOUCH)||page!=STEP_PAGE||!soundView||(down&KEY_Y))soundDrag=0;
+        if(soundDrag){
+            touchPosition pos;hidTouchRead(&pos);LightLock_Lock(&lock);
+            if(pos.py>=108&&pos.py<182&&!synth.trackIndex&&!synth.stage.mode&&!(project.lock&(1<<ruleLane)))
+                drawSound(pos.px,pos.py);
+            LightLock_Unlock(&lock);
         }
         if(!(held&KEY_TOUCH)||page!=STEP_PAGE)velocityDrag=0;
         if(velocityDrag){
@@ -2100,7 +2144,7 @@ int main(void){
         int readXY=project.padMotionOn&&!synth.padMotionWrite&&synth.playing&&synth.step>=0;
         panel.xyMorph=readXY?project.padMorph[synth.step]:project.morph;panel.xyRoom=readXY?project.padRoom[synth.step]:project.room;
         panel.padLane=padLane;panel.padIndex=padIndex;panel.padLight=padLight;if(padLight)padLight--;
-        panel.soloMask=synth.soloMask;panel.stage=synth.stage;panel.queued=synth.queuedPattern;panel.song=songSlot;panel.ruleLane=ruleLane;panel.ruleStep=ruleStep;panel.pass=synth.pass;panel.gridMode=gridMode;panel.degree=bassDegree;
+        panel.soloMask=synth.soloMask;panel.stage=synth.stage;panel.queued=synth.queuedPattern;panel.song=songSlot;panel.soundView=soundView;panel.soundHigh=soundHigh;panel.ruleLane=ruleLane;panel.ruleStep=ruleStep;panel.pass=synth.pass;panel.gridMode=gridMode;panel.degree=bassDegree;
         panel.cueSlot=cue.selected;panel.cueReady=cue.ready;panel.cueBpm=cue.ready?cue.next.bpm:0;
         panel.cueArmed=cue.armed;panel.cueEcho=cue.echo;
         panel.shelf=page==ALBUM_PICK?pickShelf:(page==LIBRARY||page==CUE_PAGE)?shelf:songSlot/8;memcpy(panel.songs,&songNames[8*panel.shelf],sizeof(panel.songs));panel.words=synth.own[4].words;
@@ -2187,7 +2231,7 @@ int main(void){
                 for(int i=0;i<5;i++)lower.flash[i]=lower.flash[i]>5;
             }else memset(lower.flash,0,sizeof(lower.flash));
             memset(lower.scope,0,sizeof lower.scope);memset(lower.meters,0,sizeof lower.meters);
-            memset(lower.pitch,0,sizeof(lower.pitch));if(lower.page!=PLAY_FX||lower.fxTab!=2)lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
+            memset(lower.pitch,0,sizeof(lower.pitch));if(!(lower.page==STEP_PAGE&&lower.soundView)&&(lower.page!=PLAY_FX||lower.fxTab!=2))lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
             memset(lower.status,0,sizeof(lower.status));if(lower.page!=REC)lower.seconds=0;
             if(memcmp(&lastLower,&lower,sizeof(lower))){lastLower=lower;repaint=2;}
             drawTop(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),&panel);

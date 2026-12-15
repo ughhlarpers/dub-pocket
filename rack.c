@@ -455,8 +455,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(v->gridMode==3){
             int rule=v->p.rule[v->p.activePattern][v->ruleLane][v->bar*16+v->ruleStep];
             const char *cycles[]={"All","All","Every 2","Every 4"};
-            snprintf(b,sizeof b,"Hit / %s",cycles[rule&3]);button(s,0,182,130,28,b,0);
-            snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,130,182,130,28,b,rule>>2);button(s,260,182,60,28,"Edit >",0);
+            snprintf(b,sizeof b,"Hit / %s",cycles[rule&3]);button(s,0,182,96,28,b,0);
+            snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,96,182,96,28,b,rule>>2);button(s,192,182,64,28,"Sound >",1);button(s,256,182,64,28,"Edit >",0);
         }else if(v->gridMode==1){for(int i=0;i<8;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*40,182,40,28,b,v->degree==i+1);}}
         else{
             for(int i=0;i<3;i++)button(s,i*80,182,80,28,chords[i],!v->p.moodOn&&!v->p.chordCycleOn&&v->p.chord==i);
@@ -481,7 +481,35 @@ void drawBottom(uint8_t *fb,const Panel *v){
         int at=v->bar*16+v->ruleStep,bit=1<<v->ruleStep;
         StepShape sh=v->p.shape[v->p.activePattern][v->ruleLane][at];
         int velocity=sh.velocity?sh.velocity:100,rule=v->p.rule[v->p.activePattern][v->ruleLane][at];
-        button(s,0,23,76,26,"< Grid",0);snprintf(b,sizeof b,"BAR %d   STEP %02d",v->bar+1,v->ruleStep+1);type(s,88,33,b,TXT,1);
+        button(s,0,23,76,26,"< Grid",0);
+        if(v->soundView){
+            int lane=v->ruleLane,high=v->soundHigh;
+            snprintf(b,sizeof b,"Step %02d / Timing >",v->ruleStep+1);button(s,76,23,148,26,b,0);
+            snprintf(b,sizeof b,"Bar %d/%d >",v->bar+1,v->p.bars);button(s,224,23,96,26,b,0);
+            for(int l=0;l<4;l++)button(s,l*80,51,80,26,lanes[l],lane==l);
+            for(int h=0;h<2;h++){
+                const char *name=h?(lane<2?"Tune":"Cutoff"):lane==0?"Kick decay":lane==1?"Hat open":"Resonance";
+                int val=soundValue(&v->p,lane,at,h);
+                if(!val||!soundHit(&v->p,lane,at,h))snprintf(b,sizeof b,"%s / Auto",name);
+                else if(h&&lane<2)snprintf(b,sizeof b,"%s / %+d",name,val-5);
+                else snprintf(b,sizeof b,"%s / %d",name,val);
+                button(s,160*h,78,160,30,b,h==high);
+            }
+            for(int j=0;j<16;j++){
+                int x=20*j,a=16*v->bar+j,val=soundValue(&v->p,lane,a,high);
+                int active=soundHit(&v->p,lane,a,high),selected=j==v->ruleStep;
+                rect(s,x+1,109,18,72,selected?MID:WELL);
+                if(active){
+                    int h=val?val*6:2;
+                    rect(s,x+4,167-h,12,h,val?MINT:DIM);
+                }
+                snprintf(b,sizeof b,"%02d",j+1);type(s,x+4,171,b,active?TXT:DIM,1);
+                if(v->playing&&v->step==a)rect(s,x+1,109,18,4,AMB);
+            }
+            button(s,0,183,106,28,"Rise all",0);button(s,106,183,106,28,"Fall all",0);
+            button(s,212,183,108,28,"Clear bar",0);
+        }else{
+        snprintf(b,sizeof b,"B%d S%02d / Sound >",v->bar+1,v->ruleStep+1);button(s,76,23,148,26,b,0);
         int on=!!(v->p.grid[v->bar][v->ruleLane]&bit);button(s,224,23,96,26,on?"Hit on":"Hit off",on);
         for(int i=0;i<4;i++)button(s,i*80,51,80,26,lanes[i],v->ruleLane==i);
         for(int i=0;i<16;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*20,79,20,30,b,v->ruleStep==i);
@@ -493,6 +521,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Hit / %s",cycles[rule&3]);button(s,0,185,106,26,b,0);
         snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,106,185,106,26,b,rule>>2);
         button(s,212,185,108,26,"Reset shape",0);
+        }
     }else if(v->page==PADS){
         if(v->padMode==5)natureScreen(s,v);
         else if(v->padMode==6)grooveScreen(s,v);

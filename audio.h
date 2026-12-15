@@ -131,8 +131,12 @@ typedef struct {
     uint8_t layerBpm,printColor;
     _Alignas(4) SliceFX sliceFX[16];
     uint32_t stepFX[4][STEPS];
+    // Low nibble: kick decay / hat opening / resonance. High: tune / cutoff.
+    // Zero inherits the instrument. Explicit levels run from 1 through 9.
+    uint8_t sound[4][4][STEPS];
 } Project;
 #include "stepfx.h"
+#include "soundsteps.h"
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
 static inline int bassPlayback(const Project *p){
     if(p->bassMode)return p->bassMode;
@@ -156,6 +160,8 @@ static inline int sliceFrame(const Sample *s,int i,int smart){
 }
 extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
+    float noteDamp,noteCut,noteSweep,noteLow[2],noteBand[2];
+    int openHat;
     int cutFirst,backwards;float sliceLow,sliceL,sliceR,sliceSend;
     struct PadReader {
         struct PadHead {float pos,rate,pan,inv;int age,length;} head[4];

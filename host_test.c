@@ -962,7 +962,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP35, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP36, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -998,7 +998,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP35 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP36 recall");
         {
             static int16_t beats[SR*8*2];
             Sample s={beats,8*SR,SR,2,0,0,NULL};
@@ -1099,6 +1099,35 @@ int main(int argc,char **argv){
             remixPress(&a,&p,5,1,1);p.stepFX[0][0]=p.stepFX[0][8];render(&a,&p,block,128);
             assert(!p.stepFX[0][0]&&p.cuts[0][0]==5);
             puts("PASS single-pad hit overrides, inherited controls, cleared hits, independent patterns and reload");
+        }
+        {
+            starter(&p);p.bars=4;p.bpm=120;p.feel=0;p.swing=50;
+            for(int bar=0;bar<4;bar++){
+                p.grid[bar][1]=0x4444;
+                for(int j=2;j<16;j+=4)p.percHit[0][bar*16+j]=1;
+            }
+            p.percHit[0][6]=4;p.composer[0].pinned[1][1]=4;
+            assert(soundRamp(&p,1,0,0)==14&&p.sound[0][1][2]==1&&p.sound[0][1][62]==9);
+            assert(!p.sound[0][1][6]&&!p.sound[0][1][18]);
+            p.lock=2;assert(!soundRamp(&p,1,0,1));p.lock=0;
+            p.grid[0][1]=3;p.percHit[0][0]=p.percHit[0][1]=1;
+            p.mute=29;p.sound[0][1][0]=9;p.sound[0][1][1]=1;
+            resetEngine(&a);run(&a,&p,SR/8+128);
+            assert(a.voice[0].openHat&&a.voice[0].gateFrames<0&&a.voice[1].releaseMultiplier>0);
+            p.mute=30;p.grid[0][0]=1;p.sound[0][0][0]=0x51;
+            resetEngine(&a);render(&a,&p,block,512);float shortKick=a.voice[0].releaseGain;
+            p.sound[0][0][0]=0x98;resetEngine(&a);render(&a,&p,block,512);
+            assert(a.voice[0].releaseGain>shortKick&&a.voice[0].delta>1);
+            initPatch(&p.synth[0],2,5);p.mute=27;p.grid[0][2]=3;p.sound[0][2][0]=0x91;p.sound[0][2][1]=0x99;
+            resetEngine(&a);run(&a,&p,SR/8+32);
+            assert(a.voice[0].noteDamp>1&&a.voice[1].noteDamp<.2f);
+            p.sound[0][2][1]=1;render(&a,&p,block,64);assert(a.voice[1].noteDamp<.2f);
+            initPatch(&p.synth[1],3,8);p.mute=23;p.grid[0][3]=1;p.sound[0][3][0]=0x99;
+            resetEngine(&a);run(&a,&p,2048);
+            assert(isfinite(a.voice[0].noteLow[0])&&a.voice[0].noteLow[0]!=a.voice[0].noteLow[1]);
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&!memcmp(q.sound,p.sound,sizeof p.sound));
+            switchPattern(&q,1);assert(q.sound[1][0][0]==0x98);
+            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP36");
         }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;

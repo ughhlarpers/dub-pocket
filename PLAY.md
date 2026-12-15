@@ -1,4 +1,4 @@
-# Dub Pocket 0.35.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.36.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,15 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-seven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 50 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Draw sound per note
+
+1. Open **Grid > New > Open saved songs > Song packs** and load **Contact**. Play pattern B. In **Grid** choose **Hits**, hold a lit step and tap **Sound**.
+2. Tap **Bass > Resonance**. Drag up on one lit column for a sharper whistle. Drag across several notes to draw a shape. **Cutoff** changes the brightness separately. **Chord** has the same controls. Notes already ringing keep their sound.
+3. Try **Kick > Kick decay**. Leave a long first hit and shorten the next to make room for bass. **Tune** shifts each drum hit by up to four semitones either way.
+4. Select pattern C and try **Perc > Hat open**. **Rise all** spreads the opening over all four bars. Snare and clap hits stay put. Try **Fall all** to hear the opposite. Both skip pinned hits. Unlock a locked lane before editing.
+5. Drag to the bottom for **Auto** on one step. **Clear bar** resets the selected control for this bar. **Undo** reverses the last edit. Return to pattern playback to edit if the arrangement is running.
 
 ## Edit a single hit
 
@@ -328,7 +336,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP35. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP36. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
