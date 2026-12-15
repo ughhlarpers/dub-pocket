@@ -1,4 +1,4 @@
-# Dub Pocket 0.21.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.21.1 · New Nintendo 3DS / XL
 
 ## Install
 

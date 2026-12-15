@@ -273,6 +273,17 @@ static void checkAlbums(void){
 #include "groove_patterns.h"
 #include "bass_patterns.h"
 int main(int argc,char **argv){
+    int firstPack=argc>1&&!strcmp(argv[1],"--stress")?2:1;
+    if(argc>firstPack){
+        assert(!dpMkdir("bundle-import"));
+        for(int i=firstPack;i<argc;i++){
+            Project bundled;PackImport files;char message[80];
+            if(!loadSongPack(argv[i],"bundle-import",&bundled,&files,message)){
+                fprintf(stderr,"FAIL %s: %s\n",argv[i],message);return 1;
+            }
+        }
+        printf("PASS imported all %d bundled song packs through the player\n",argc-firstPack);
+    }
     testMigration17();
     {
         Project p,q;starter(&p);p.bars=4;p.bpm=120;

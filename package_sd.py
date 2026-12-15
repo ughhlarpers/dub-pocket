@@ -34,6 +34,8 @@ with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=7) as arch
         archive.write(pack/"session0.dp", destination+"/session0.dp")
         archive.writestr(destination+"/samples/", b"")
         for sample in sorted((pack/"samples").glob("*.wav")):
+            if sample.name not in {"Kick.wav","Perc.wav","Bass.wav","Chord.wav","Voice.wav"}:
+                raise ValueError(f"Unexpected sample {sample.name} in {pack.name}. Export through writeSongPack first.")
             archive.write(sample, destination+"/samples/"+sample.name)
     archive.write(root/"transfer.py", "PC/transfer.py")
     if args.studio_guide:

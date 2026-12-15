@@ -19,7 +19,9 @@ with tempfile.TemporaryDirectory() as temp, chdir(temp):
     Path('odd.wav').write_bytes(b'RIFF'+struct.pack('<I',len(body))+body)
     Path('broken.wav').write_bytes(b'x')
     stress='--stress' in sys.argv
-    subprocess.run([Path(temp)/exe]+(['--stress'] if stress else []),check=True)
+    packs=sorted((base/'examples').glob('Song-*'))
+    assert packs, 'No bundled songs found'
+    subprocess.run([Path(temp)/exe]+(['--stress'] if stress else [])+packs,check=True)
     if stress:
         long=Path('long-form')
         with wave.open(str(next(long.glob('Track*.wav')))) as f:

@@ -14,9 +14,9 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.21.0 prerelease
+## Try the 0.21.1 prerelease
 
-[Watch a bell become a chord texture](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.21.0/Texture-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.21.0) · [Mic guide](PLAY.md#record-your-microphone-or-import-a-vocal)
+[Watch a bell become a chord texture](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.21.1/Texture-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.21.1) · [Mic guide](PLAY.md#record-your-microphone-or-import-a-vocal)
 
 Record a sound, trim it, and tap Hold. The ZIP includes Texture 120 and Gravity 120. The video uses a synthesized test bell through the host processing code. Real microphone capture still needs a hardware test.
 
