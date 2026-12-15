@@ -31,7 +31,7 @@ typedef struct {
     Project p; int breathWrite,airValue,slice,stamp;int page,bar,step,playing,recording,seconds,writing,lane,undo,motionWrite;
     float peak[2],echo[64];
     char file[PATHLEN],status[52];
-    int takeState,micLane,micRecording,micFrames,micFirst,micLast,micEdge,micLevel;uint8_t micPeaks[MIC_BINS];
+    int takeState,micTexture,micLane,micRecording,micFrames,micFirst,micLast,micEdge,micLevel;uint8_t micPeaks[MIC_BINS];
 } Panel;
 void drawTop(uint8_t *fb,const Panel *v);
 void drawBottom(uint8_t *fb,const Panel *v);

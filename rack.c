@@ -782,8 +782,20 @@ void drawBottom(uint8_t *fb,const Panel *v){
         type(s,8,197,"ONE REPEAT",DIM,1);type(s,255,197,"LONG TAIL",DIM,1);
     }else if(v->page==MIC_PAGE){
         button(s,0,23,110,25,"< Samples",0);
-        snprintf(b,sizeof b,"%d.%02d / 8 SEC",v->micFrames/SR,100*(v->micFrames%SR)/SR);type(s,120,32,b,DIM,1);button(s,230,23,90,25,"Vocal WAV >",0);
-        button(s,0,50,320,32,v->micRecording?"Stop microphone":"Record microphone",v->micRecording);
+        int frames=v->micLast-v->micFirst;
+        if(v->micRecording||!v->micFrames)snprintf(b,sizeof b,"%d.%02d / 8 SEC",v->micFrames/SR,100*(v->micFrames%SR)/SR);
+        else{
+            int n=v->micTexture==3?4*SR:frames*(1<<v->micTexture);
+            if(n>8*SR)n=8*SR;
+            if(v->micTexture&&frames<128)strcpy(b,"WIDEN TRIM");
+            else snprintf(b,sizeof b,"OUT %d.%02d SEC",n/SR,100*(n%SR)/SR);
+        }
+        type(s,120,32,b,DIM,1);button(s,230,23,90,25,"Vocal WAV >",0);
+        if(v->micFrames&&!v->micRecording){
+            const char *modes[]={"Raw","2x time","4x time","Hold"};
+            button(s,0,50,80,32,"Record",0);
+            for(int i=0;i<4;i++)button(s,80+60*i,50,60,32,modes[i],v->micTexture==i);
+        }else button(s,0,50,320,32,v->micRecording?"Stop microphone":"Record microphone",v->micRecording);
         rect(s,4,84,312,52,WELL);rect(s,8,110,304,1,MID);
         int length=v->micRecording?8*SR:v->micFrames;
         for(int i=0;i<MIC_BINS;i++){

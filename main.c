@@ -1,5 +1,6 @@
 #include <3ds.h>
 #include "rack.h"
+#include "grain.h"
 #include "guide.h"
 static int lesson;
 #include "recorder.h"
@@ -86,7 +87,7 @@ static int deckHold,deckFeedback,echoOutHeld;
 static int gridDialDrag=-1,dialTouched,dialStartX,dialStartY,dialStartValue;
 static int slice=1,stamp=0;
 static MicClip micClip;
-static int micEdge,micDrag,micLane=4;
+static int micEdge,micDrag,micLane=4,micTexture;
 static ClipView clipView;static int clipEdge,clipDrag;
 static unsigned randomState=767;
 static void tell(const char *s){snprintf(status,sizeof(status),"%.51s",s);}
@@ -547,8 +548,14 @@ static void micAction(int x,int y){
     if(y>=23&&y<48){if(x<110||x>=230){if(x>=230)lane=4;stopMicrophone(&micClip);page=SAMPLES;listFiles();}return;}
     if(y>=50&&y<82){
         if(micClip.recording){stopMicrophone(&micClip);tell(micClip.frames?"Mic clip ready":"No microphone samples received");}
+        else if(micClip.frames&&x>=80){
+            int mode=(x-80)/60;
+            if(mode!=micTexture){micTexture=mode;micClip.saved[0]=0;}
+            const char *tips[]={"Raw / original trim","Twice as long / up to 8 seconds","Four times as long / up to 8 seconds","Hold / four seconds from trim center"};
+            tell(tips[mode]);
+        }
         else if(!startMicrophone(&micClip))tell("Microphone unavailable");
-        else tell("Mic recording / tap Stop");
+        else{micTexture=0;tell("Mic recording / tap Stop");}
         return;
     }
     if(y>=84&&y<136){micDrag=1;setMicTrim(x);return;}
@@ -558,7 +565,12 @@ static void micAction(int x,int y){
     }
     if(y<173||y>=210||micClip.recording||!micClip.frames)return;
     if(takePending||(x>=106&&writer)){tell("Finish the WAV before using this clip");return;}
+    if(micTexture&&micClip.last-micClip.first<128){tell("Widen the trim for stretching");return;}
     Sample sample=trimmedMic(&micClip);
+    if(micTexture&&sample.pcm){
+        Sample processed=grainBake(sample,micTexture);
+        free((void*)sample.pcm);sample=processed;
+    }
     if(!sample.pcm){tell("No sample memory available");return;}
     if(x<106){
         LightLock_Lock(&lock);
@@ -1814,7 +1826,7 @@ int main(void){
         if(!(frame%2)){memmove(panel.echo,panel.echo+1,63*sizeof(float));panel.echo[63]=synth.echo;}
         LightLock_Unlock(&lock);
         if(page==MIC_PAGE){
-            panel.micLane=micLane;panel.micRecording=micClip.recording;panel.micFrames=micClip.frames;
+            panel.micTexture=micTexture;panel.micLane=micLane;panel.micRecording=micClip.recording;panel.micFrames=micClip.frames;
             panel.micFirst=micClip.first;panel.micLast=micClip.last;panel.micEdge=micEdge;panel.micLevel=micClip.level;
             memcpy(panel.micPeaks,micClip.peaks,sizeof(panel.micPeaks));
         }

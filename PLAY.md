@@ -1,4 +1,4 @@
-# Dub Pocket 0.20.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.21.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,7 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the fourteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
 ## Add percussion with Gravity
 
@@ -321,6 +321,12 @@ Tap a word directly on **Voice** to echo it and open the feedback strip. **Word 
 ## Record your microphone or import a vocal
 
 Open **Record → Mic sampler → Record microphone**. Tap Stop after speaking, tapping an object, or singing, or let the eight-second buffer finish. The waveform shows the captured sound. Choose **Trim start** or **Trim end** and drag in the waveform. **Preview** auditions the selection. **Save WAV** keeps a numbered mono PCM file under `samples/`. **Save + use** also assigns the selected portion. Voice is the initial destination. Cycle **Lane** for kick, percussion, bass or chord. Each new capture stays in memory until you save it or record another. To include it in a live stereo take, fire the assigned clip after saving it.
+
+After recording, pick a sound above the waveform. **Raw** plays your trim. **2x time** and **4x time** stretch it by overlapping tiny slices. The result is capped at eight seconds. **Hold** turns the center of the trim into a four-second texture. Move the trim to hear another part. OUT shows the result length. Very short trims need widening.
+
+Try recording a single sung note. Select **Hold**, tap **Preview**, then choose **Lane / Chord** and **Save + use**. Start with one chord hit every two bars. For pitched playback set the sample root in User WAVs to match the recorded note. Hold follows the sample's pitch, so a noisy recording will remain noisy.
+
+The waveform always shows the original recording. Save Raw separately before making a new recording if you want to keep it. Switching mode or trim resets the filename for the next save. The effect is baked into a new mono WAV. Imported vocal files do not pass through these mic controls.
 
 For an existing vocal, choose **Mic sampler → Vocal WAV >** and assign a WAV. Press B or program Voice steps. On **Voice → Word echo**, the recorded clip has its own waveform. Tap **Last gap** to find the final phrase after a pause, or choose **Set in / Set out** and drag either edge yourself. **Full** sends the whole clip. The feedback strip controls the repeats. The original dry vocal plays from the beginning, and drum hits stay out of the word delay. For typed lyrics, **Use synthesized phrase** restores the word buttons and the three speech treatments.
 

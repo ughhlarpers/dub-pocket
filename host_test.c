@@ -20,6 +20,7 @@ static void run(Engine *e,Project *p,int frames){
 #include "arp17.h"
 #include "ink.h"
 #include "gravity.h"
+#include "grain.h"
 #include "arpcheck.inc"
 #include "nature_stress.inc"
 static void checkSoundBank(void){
@@ -510,6 +511,44 @@ int main(int argc,char **argv){
         assert(!dpMkdir("gravity")&&saveProject("gravity",&q)&&readProject("gravity",&p));
         assert(!memcmp(&q,&p,sizeof p));
         puts("PASS Gravity preview equals committed stereo under swing and survives reopen");
+    }
+    {
+        static int16_t source[8*SR];
+        for(int i=0;i<8*SR;i++)source[i]=(int16_t)(17000*sin(.0422*i)+5400*sin(.087*i));
+        Sample src={source,SR/2,SR,1,0,0,NULL};
+        uint32_t before=migration17Hash(source,sizeof source);
+        assert(!dpMkdir("grains"));
+        for(int mode=1;mode<=3;mode++){
+            Sample a1=grainBake(src,mode),a2=grainBake(src,mode);
+            assert(a1.pcm&&a2.pcm&&a1.frames==(mode==1?SR:mode==2?2*SR:4*SR));
+            assert(!a1.pcm[0]&&!a1.pcm[a1.frames-1]);
+            int peak=0;
+            for(int n=0;n<a1.frames;n++){
+                assert(a1.pcm[n]==a2.pcm[n]);
+                if(abs(a1.pcm[n])>peak)peak=abs(a1.pcm[n]);
+            }
+            assert(peak>2000&&peak<=22400);
+            char name[48],path[120];assert(writeMicClip("grains",a1.pcm,a1.frames,name));
+            snprintf(path,sizeof path,"grains/%s",name);
+            Sample read={0};assert(loadWav(path,&read)&&read.frames==a1.frames);
+            assert(!memcmp(a1.pcm,read.pcm,a1.frames*sizeof(int16_t)));
+            free((void*)read.pcm);free((void*)a1.pcm);free((void*)a2.pcm);
+        }
+        assert(before==migration17Hash(source,sizeof source));
+        puts("PASS mic textures, repeatable preview, source integrity and exact WAV reload");
+        src.frames=127;assert(!grainBake(src,1).pcm);
+        src.frames=128;Sample tiny=grainBake(src,1);assert(tiny.frames==256);free((void*)tiny.pcm);
+        src.frames=8*SR;Sample full=grainBake(src,2);assert(full.frames==8*SR);free((void*)full.pcm);
+        puts("PASS grain trim boundaries and eight second cap");
+        src.frames=SR/2;
+        for(int i=0;i<src.frames;i++)source[i]=i%2?100:-100;
+        Sample quiet=grainBake(src,3);assert(quiet.pcm);
+        for(int i=0;i<quiet.frames;i++)assert(abs(quiet.pcm[i])<=100);
+        free((void*)quiet.pcm);
+        for(int i=0;i<src.frames;i++)source[i]=1500;
+        Sample soft=grainBake(src,3);assert(soft.pcm&&soft.pcm[SR]==4500);
+        free((void*)soft.pcm);
+        puts("PASS grain gain cap and low noise protection");
     }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");
