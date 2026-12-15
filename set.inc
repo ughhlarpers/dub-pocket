@@ -12,6 +12,10 @@ static void landSet(SetRun *s){
     memset(s->incoming,0,sizeof s->incoming);
     // Leave stereo delay, room, filter and the fractional transport remainder running.
     memset(e->voice,0,sizeof e->voice);
+    // A held oscillator belongs to the outgoing song. Let only its FX tail
+    // cross the boundary, so an incoming freeze catches the new key.
+    memset(e->heads,0,sizeof e->heads);
+    e->shineWrite=0;
     memset(&e->air,0,sizeof e->air);
     memset(&e->nature,0,sizeof e->nature);
     memset(&e->inkRun,0,sizeof e->inkRun);

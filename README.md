@@ -4,11 +4,11 @@
 
 Make music offline on a **New Nintendo 3DS or New Nintendo 3DS XL**. Draw a bassline, sing into the mic, chop the last four bars and play the cuts back over your beat.
 
-**[Download the SD pack · 0.49.0 prerelease](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.0/Dub-Pocket-0.49.0-New3DS.zip)** · [FBI QR · app only](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.0/Dub-Pocket-FBI.png) · [Release notes](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.49.0)
+**[Download the SD pack · 0.49.1 prerelease](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.1/Dub-Pocket-0.49.1-New3DS.zip)** · [FBI QR · app only](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.1/Dub-Pocket-FBI.png) · [Release notes](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.49.1)
 
 ## Listen to Tracking
 
-[Full track · 5:04](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.0/Tracking.mp3) · [VHS off and on · 0:25](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.0/Tracking-AB.mp3) · [Watch the controls · 0:43](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.0/Tracking-Live.mp4) · [Editable song, MIDI and both WAVs](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.0/Tracking-session.zip)
+[Full track · 5:04](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.1/Tracking.mp3) · [VHS off and on · 0:25](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.1/Tracking-AB.mp3) · [Watch the controls · 0:43](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.1/Tracking-Live.mp4) · [Editable song, MIDI and both WAVs](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.49.1/Tracking-session.zip)
 
 A slushwave track built entirely in Dub Pocket. Listen on headphones at 2:03 for the sound of a worn tape. Fragments of the room drift past the felt piano, and the strings bend in pitch.
 

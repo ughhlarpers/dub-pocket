@@ -1,4 +1,4 @@
-# Dub Pocket 0.49.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.49.1 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -17,6 +17,8 @@ Tap **FX → VHS → Worn VHS** while music plays. The top left button shows the
 - **Cassette** softens loud peaks and rolls off the highs across the stereo mix.
 - **Drift** moves the four Heads independently across the stereo field and spreads the reverse and granular returns. Keep kick and bass Room sends down for a steady center.
 - **Wear** bends the pitch of Heads, adds faint hiss that follows the music, darkens the mix and introduces soft dips in volume.
+
+In a live set the room tail carries across the song change. A held part catches a new note in the incoming song.
 
 Each pattern saves its own settings. **Copy to all** replaces the VHS settings on A through D. **Reset** clears only the current pattern. **Y** undoes an edit. The separate Tape switch on each Head stacks with Wear.
 

@@ -2,11 +2,11 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.49.0
+## Playable in 0.49.1
 
 Pattern → Heads now has four drawable in-key phrases, six rates, four traversal modes, twelve sounds, independent tone and levels, and A–D participation. Check playback on a New 3DS XL with all four at maximum rate while recording a take. Listen for glitches when drawing and switching patterns.
 
-## Current priorities after 0.49.0
+## Current priorities after 0.49.1
 
 The [Hiroshi feature overview](https://www.thekyotoconnection.com/hiroshi/) is a useful reference for how separate instruments can share harmony. Dub Pocket already has Air, Ink, Gravity, a bowl and drone, chord-following bass, evolving parts, resampling, pattern morphs and a continuous set mode.
 

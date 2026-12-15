@@ -933,13 +933,21 @@ int main(int argc,char **argv){
         initPatch(&p.synth[1],3,8);q=p;q.bpm=97;initPatch(&q.synth[1],3,11);
         assert(saveProject("sendtest",&q)&&readProject("sendtest",&q)&&q.synth[1].wave==11);
         beginSet(&gig,&p,own,2);gig.next=q;gig.ready=1;
+        startHeads(&gig.song);startHeads(&gig.next);
+        gig.song.heads[0].tone=8;gig.next.heads[0].tone=9;
+        gig.song.ambience.held[0]=gig.next.ambience.held[0]=1;
+        gig.song.video[0]=(Video){{80,76,60,92,71},1};
         int end=(int)ceil(SR*240./123),left=end-1;
         while(left){int n=left>777?777:left;renderSet(&gig,block,n);left-=n;}
         assert(gig.index==0&&gig.engine.trackIndex==1);
+        assert(gig.engine.heads[0].frozen&&gig.engine.film.age>0);
         renderSet(&gig,block,1);
         assert(gig.landed&&gig.index==1&&gig.song.bpm==97&&gig.engine.remaining<=0);
         assert(gig.engine.remaining> -1&&gig.engine.trackIndex==1);
+        assert(!gig.engine.heads[0].frozen&&gig.engine.film.age>0);
         renderSet(&gig,block,256);assert(gig.engine.step==0&&gig.engine.playing);
+        assert(gig.engine.heads[0].frozen&&gig.engine.heads[0].pair[1].tone==9);
+        puts("PASS live set holds the incoming instrument and retains the VHS tail");
         beginSet(&gig,&p,own,2);
         for(int i=0;i<end+256;i+=256)renderSet(&gig,block,256);
         assert(!gig.index&&gig.engine.playing&&gig.engine.trackIndex==1);
