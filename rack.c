@@ -974,20 +974,29 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,4,142,156,34,"Save project",0);button(s,160,142,156,34,"Mic sampler",0);if(v->writing==3)snprintf(b,sizeof b,"Writing track %d%%",v->jobPercent);else strcpy(b,"Export track");
         button(s,4,178,156,32,b,0);button(s,160,178,156,32,"Album >",0);
     }else if(v->page==LIVE_VOX){
-        button(s,0,23,320,35,v->singOn?"MIC ON / tap to stop":"Start mic / use headphones",v->singOn);
-        for(int i=0;i<32;i++)rect(s,i*10,59,9,5,i*100<v->singPeak*32?MINT:WELL);
+        if(v->singOn)button(s,0,23,250,26,((const char*[]){"MIC ON / tap to stop","Words / tap to stop","Hold / tap to stop"})[v->singSource],1);
+        else{
+            button(s,0,23,100,26,"Start mic",0);
+            button(s,100,23,75,26,"Words",0);
+            button(s,175,23,75,26,"Hold",0);
+        }
+        snprintf(b,sizeof b,"Vol %d",v->singLevel);
+        button(s,250,23,70,26,b,0);
+        for(int i=0;i<32;i++)rect(s,i*10,49,9,4,i*100<v->singPeak*32?MINT:WELL);
         for(int i=0;i<3;i++){
             int x=(i*320+2)/3,w=((i+1)*320+2)/3-x;
-            button(s,x,65,w,33,((const char*[]){"Chord","Low","Pulse"})[i],v->singStyle==i);
+            button(s,x,54,w,26,((const char*[]){"Chord","Low","Pulse"})[i],v->singStyle==i);
             snprintf(b,sizeof b,"%d bar%s",1<<i,i?"s":"");
-            button(s,x,132,w,34,b,v->singBars==(1<<i));
+            button(s,x,146,w,28,b,v->singBars==(1<<i));
         }
-        for(int i=0;i<4;i++){
-            snprintf(b,sizeof b,"Vol %d",25*(i+1));
-            button(s,i*80,99,80,32,b,v->singLevel==25*(i+1));
-        }
-        button(s,0,167,160,44,v->writing==9?"Saving...":v->singReady?"Grab voice":!v->singOn?"Mic off":v->singBars*240>8*v->p.bpm?"Over 8 sec":"Play full bars",v->singReady);
-        button(s,160,167,160,44,"Chops > Chord",v->printLive==2&&v->printReady);
+        for(int i=0;i<4;i++)
+            button(s,i*80,81,80,28,((const char*[]){"Classic","Lead","Trio","Choir"})[i],v->singStack==i);
+        snprintf(b,sizeof b,"Deep      Formant %+d      Light",v->singFormant);
+        button(s,0,110,320,26,b,0);
+        rect(s,8,138,304,3,WELL);rect(s,159,136,2,8,MINT);
+        rect(s,156+v->singFormant*19,136,8,8,AMB);
+        button(s,0,175,160,36,v->writing==9?"Saving...":v->singReady?"Grab voice":!v->singOn?"Input off":v->singBars*240>8*v->p.bpm?"Over 8 sec":"Play full bars",v->singReady);
+        button(s,160,175,160,36,"Chops > Chord",v->printLive==2&&v->printReady);
     }else if(v->page==VOCODER_PAGE){
         int busy=v->writing==10;
         button(s,0,23,82,27,"< Voice",0);

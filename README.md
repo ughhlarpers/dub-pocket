@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.43.0 prerelease
+## Try the 0.44.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.44.0) | [Watch a formant sweep](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.44.0/Stay-Live.mp4) | [Stay · 132 BPM · 3:40](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.44.0/Stay.mp3) | [Stereo mix, vocal samples, MIDI and song pack](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.44.0/Stay-session.zip)
+
+[Stack your voice](PLAY.md#stack-your-voice) over a playing groove, drag the vowel tone from deep to light, then grab the performance as stereo chops. Stay uses built-in speech for both parts. The video and track use the app engine on PC. Mic latency and recording stability still need console testing. 66 projects in the SD ZIP. Save format remains DP41.
+
+## Live vocoder in 0.43.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.43.0) | [Watch the live input demo](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.43.0/Relay-Live.mp4) | [Relay · 136 BPM · 4:02](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.43.0/Relay.mp3) | [WAV, MIDI and song pack](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.43.0/Relay-session.zip)
 

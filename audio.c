@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "livevox.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1023,7 +1024,7 @@ static void tick(Engine *e,Project *p){
         for(int l=0;l<5;l++)if(e->pending&(1u<<l))trigger(e,p,l,e->queuedSlice[l],0);
         e->pending=0;
     }
-    if(!(mask&16)&&(p->vocalGrid[e->step/16]&(1u<<(e->step%16))))playLane(e,p,4);
+    if(!(e->liveVox&&e->liveVox->source)&&!(mask&16)&&(p->vocalGrid[e->step/16]&(1u<<(e->step%16))))playLane(e,p,4);
     e->breathQuarter=SR*30.0/p->bpm*(e->step%2?100-p->swing:p->swing)/(100.*BREATH_POINTS);
     e->remaining+=e->breathQuarter*BREATH_POINTS;
     // Cancel floating-point residue at exact sample boundaries after swing pairs.

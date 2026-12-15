@@ -1,4 +1,4 @@
-# Dub Pocket 0.43.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.44.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,18 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 65 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 66 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Stack your voice
+
+1. Plug in headphones. Start the groove and open **Voice → Vocoder → Live mic**. Tap **Vol** to cycle levels. Start low.
+2. Tap **Start mic** and sing a steady note. Switch from **Lead** to **Trio** to **Choir** while singing. Lead follows the nearest chord tone it detects. Trio adds two other tones. Choir adds an octave, detuned doubles and stereo spread. **Classic** uses the chord without tracking your pitch. The original voice stays in the blend for clarity.
+3. Drag **Formant** toward **Deep** or **Light** to change the vowel color. Tap the center to reset. Try **Low** for a lower synth layer or **Pulse** for a buzzy edge.
+4. Tap **Grab voice** after a complete bar. This captures the sound of your changes. The slider moves are baked into the stereo sample. Tap **Chops > Chord** to replace the Chord sound and cut the grab into 16 pieces. **Y** undoes the assignment.
+
+**No mic needed.** In Voice, apply a typed phrase. Back on Live mic, tap **Words** for one word per beat, or **Hold** for one stretched vowel per bar. Playback starts at the next downbeat. The text repeats. Tap the active source at the top to stop before switching inputs. Starting a new input clears unsaved history.
+
+**Try Stay** in Song packs → Song-Stay-132-00001 → Grid → Track → Play. The Voice lane holds a choir made from “Oh, air, you, ah.” Chord plays slices of “Stay with me now. Move a little closer. All I want tonight. You and I, alone.” Both use the built-in speech engine. The demo runs on PC with scripted controls.
 
 ## Sing with the chords
 
