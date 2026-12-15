@@ -54,17 +54,17 @@ static void harmonyAction(int x,int y){
     static const uint8_t paths[3][4]={{0,5,2,6},{0,3,5,4},{0,6,3,0}};
     if(y>=23&&y<50){
         if(x<80)page=PATTERN;
-        else if(x>=180){checkpoint();project.chordCycleOn=!project.chordCycleOn;}
+        else if(x>=180){checkpoint();project.chordCycleOn=project.moodOn||!project.chordCycleOn;project.moodOn=0;}
     }else if(y>=56&&y<99){
         chordSlot=limit(x/80,0,3);
         auditionDegree(&synth,&project,project.chordPath[chordSlot]);
     }else if(y>=114&&y<159){
         int degree=limit(x*7/320,0,6);
         checkpoint();project.chordPath[chordSlot]=degree;
-        project.chordCycleOn=1;auditionDegree(&synth,&project,degree);
+        project.moodOn=0;project.chordCycleOn=1;auditionDegree(&synth,&project,degree);
     }else if(y>=178&&y<209){
         checkpoint();memcpy(project.chordPath,paths[limit(x*3/320,0,2)],4);
-        project.chordCycleOn=1;auditionDegree(&synth,&project,project.chordPath[chordSlot]);
+        project.moodOn=0;project.chordCycleOn=1;auditionDegree(&synth,&project,project.chordPath[chordSlot]);
     }
 }
 static int effectiveTone(int resonance){

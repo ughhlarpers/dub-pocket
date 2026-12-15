@@ -44,6 +44,9 @@ typedef struct {
     _Alignas(4) uint8_t resonance;
     uint8_t resMotionOn,motionRes[STEPS];
     uint8_t djEchoMode,djBeat,djSlip;
+    _Alignas(4) uint8_t mood,moodOn,moodTake,moodLocks,changes[128];
+    uint16_t strum[8];
+    uint8_t rhythm[8],rhythmChoice;
 } Project;
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -79,7 +82,7 @@ typedef struct {
     int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
     double remaining,breathQuarter;
     int breathWrite,breathSub;
-    unsigned noise;int padMotionWrite,chordBar,cycleDegree;
+    int led[5],ledCount,moodBar;unsigned noise;int padMotionWrite,chordBar,cycleDegree;
     Sample own[5];unsigned pending;uint8_t queuedSlice[5];
 } Engine;
 const char *timbreName(int bank,int lane);
@@ -100,6 +103,15 @@ int trackBars(const Project *p);
 typedef int (*RenderProgress)(void *context,int done,int total);
 int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportTrack(const char *dir,Project p,const Sample own[5],char *name);
+extern const char *const moods[8],*const rhythms[8];
+void setRhythm(Project *p,int rhythm);
+uint16_t chordHits(const Project *p,int bar,int pathBar);
+int moodCode(int degree,int quality,int major);
+int moodAt(const Project *p,int bar,int step);
+int moodTone(int degree,int major);
+void moodLabel(char *out,int key,int code);
+void generateMood(Project *p,int mood,int another);
+void previewMood(Engine *e,const Project *p,int code);
 void starter(Project *p);
 void switchPattern(Project *p,int target);
 void launchPattern(Engine *e,Project *p,int target);

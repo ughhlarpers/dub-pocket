@@ -1,4 +1,4 @@
-# Dub Pocket 0.10.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.11.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,7 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the three supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the four supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
 ## Start playing in two taps
 
@@ -20,7 +20,7 @@
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. Versions before 0.10.0 cannot open songs using the new 08, 09 or Reed banks. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. Songs saved here use DP16, which older builds cannot read. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -49,6 +49,22 @@
 **If you get stuck** Press **B** to end the guide. It keeps edits and finishes an active lesson take. To restart, use **Record → Guide**. Each confirmed replay uses a new song slot. On a save or export error, read the bottom line of the upper screen. Retry the outlined action if available. If the card is full, wait for writing to finish, exit and power down before making space. A .part file is unfinished. Use **Record → Recover takes** after making space.
 
 **Try your own idea** On Grid, tap a dark square once to add a hit, tap it again to remove it or use **Undo**. Tap **Bar >** at bottom right to edit bar 2. Tap **Tools → Song A → Rename** to name your song, then **Record → Save project**.
+
+## Pick a mood
+
+**Try this first.** Tap **Grid → Harmony** under the squares. Tap **Deep**, listen for a few bars, then tap **Euphoric**. The notes change while your instruments and drum pattern stay put. Use **Original** to compare, then **Hear mood** to return. If you hear no chords, check that the Chord row is audible and has hits, or choose a Rhythm.
+
+**Another** gives you another eight-bar version of the selected mood. The bass follows the new chord roots, keeping your programmed scale degrees in the song. The engine chooses inversions that keep the notes close as chords change. Some phrases use the last existing chord hit in a bar as a passing chord. Try **Nostalgic**, **Hypnotic**, **Dark**, **Floating**, **Funky** and **Tropical**.
+
+**Rhythm** cycles through Grid, Offbeat, Skip, Sparse, Push, Pulse, Tresillo and Answer. Grid uses your own hits. The seven alternatives replace the timing of chord hits while the mood plays. Pinned grid cells and manually added chord strikes still count. The small marks on each bar show its rhythm. A different rhythm can make a passing chord silent if no note falls on it.
+
+**Tap a bar to keep it.** The highlighted bar keeps its progression and rhythm when you try another mood or rhythm. Tap again to unlock. The moving underline follows the playing bar. Use **Undo** to go back. The top monitor shows what you hear. The lower grid shows the first pass of the pattern, which can differ on later locked bars.
+
+**Edit one chord.** Tap **Edit steps**, choose a bar and one of the sixteen steps, then tap a note name. It sounds immediately and repeats on that step. Tap Major or Minor to switch scales for that change. Cycle the chord button through triad, seventh, ninth, suspended fourth and sixth. Clear change removes a manual change and its extra strike. Grid hits remain. Step one always needs a starting chord. Use Lock bar before generating again.
+
+**Keep the whole phrase.** Use **Save** for the editable song. Tap **Record** and choose **Cycle** for audio of all eight bars. A four-pass rule on a four-bar pattern extends the cycle to sixteen bars. **Export loop** still prints only the current one, two or four bars. Home, Lift, Tension and the back triggers switch to held harmony. Tap the mood again to resume. Stage and Arrange sections with an explicit chord override the mood, so choose Follow to let the progression play.
+
+**Play the demo.** Open **Grid → New song → Open saved songs → Song packs**, tap **Evening Swim**, then **Import a copy**. Tap **Harmony**. The demo starts with Deep. Tap **Another** once for Deep B and again for Deep C. The listening clips use a common level and short fades at the boundaries.
 
 ## Shape the groove while playing
 

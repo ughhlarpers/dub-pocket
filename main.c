@@ -620,6 +620,7 @@ static void padAction(int x,int y){
     }
 }
 #include "studio_control.inc"
+#include "mood_control.inc"
 
 static void touch(int x,int y){
     if(page==CUE_PAGE){cueTouch(x,y);return;}
@@ -799,6 +800,7 @@ static void touch(int x,int y){
             }else if(page!=PACKS){padWrite=0;page=dir<0?GRID:page==PADS?SONGS:PADS;}
         }
     }else if(page==DJ_PAGE){djAction(x,y);
+    }else if(page==MOOD_PAGE||page==MOOD_EDIT){moodTouch(x,y);
     }else if(page==HARMONY_PAGE){harmonyAction(x,y);
     }else if(page==STUDIO_PAGE||page==XY_PAGE){studioAction(x,y);
     }else if(page==FX&&y>=130&&y<160&&x>=138){page=x>=227?DJ_PAGE:XY_PAGE;
@@ -897,7 +899,14 @@ static void touch(int x,int y){
                 }else if(gridMode==2){
                     project.grid[editBar][l]|=1u<<step;project.accent[editBar][l]^=1u<<step;
                 }else if(stamp&&lane==l){project.grid[editBar][l]|=1u<<step;project.chop[l][editBar*16+step]=slice;stamp=0;tell("Chop placed");}
-                else if(!stamp){project.grid[editBar][l]^=1u<<step;project.chop[l][editBar*16+step]=0;}
+                else if(!stamp){
+                    if(l==3&&project.moodOn){
+                        int bit=1<<step;
+                        int on=chordHits(&project,editBar,editBar)&bit;
+                        project.grid[editBar][3]=(project.grid[editBar][3]&~bit)|(on?bit:0);
+                        if(on)for(int b=editBar;b<8;b+=project.bars)if(!(project.moodLocks&(1<<b)))project.strum[b]&=~bit;
+                    }
+                    project.grid[editBar][l]^=1u<<step;project.chop[l][editBar*16+step]=0;}
                 if(!stamp||lane==l)pinEdit(&project,editBar,l,step);
             }
         }
@@ -910,7 +919,8 @@ static void touch(int x,int y){
             if(x<130)hit=hit<=1?2:hit==2?3:0;else send=(send+1)%4;
             *rule=(send<<2)|hit;
         }
-    }else if(gridMode==1)bassDegree=limit(x/40+1,1,8);else{checkpoint();project.chordCycleOn=0;project.chord=limit(x/106,0,2);playLane(&synth,&project,3);}}
+    }else if(gridMode==1)bassDegree=limit(x/40+1,1,8);else if(x>=240){page=MOOD_PAGE;tell("Tap a mood to change chords / Undo goes back");}
+        else{checkpoint();project.moodOn=0;project.chordCycleOn=0;project.chord=limit(x/80,0,2);playLane(&synth,&project,3);}}
     else if(page==KIT){
         if(y>=23&&y<69){
             checkpoint();project.kit=limit(x/106,0,2)+3*((y-23)/23);
@@ -1234,7 +1244,7 @@ int main(void){
         if(down&KEY_CSTICK_DOWN){checkpoint();project.siren=(project.siren+1)%3;}
         if(down&KEY_CSTICK_UP)fireSiren(&synth,project.siren);
         if(page==STAGE_PAGE&&(down&(KEY_ZL|KEY_ZR)))synth.stage.next.harmony=(synth.stage.next.harmony+(down&KEY_ZL?3:1))%4;
-        else if(down&(KEY_ZL|KEY_ZR)){checkpoint();project.chordCycleOn=0;project.chord=(project.chord+(down&KEY_ZL?2:1))%3;playLane(&synth,&project,3);}
+        else if(down&(KEY_ZL|KEY_ZR)){checkpoint();project.moodOn=0;project.chordCycleOn=0;project.chord=(project.chord+(down&KEY_ZL?2:1))%3;playLane(&synth,&project,3);}
         if(page!=CUE_PAGE&&(abs(cp.dy)>22||(page==GRID&&abs(cp.dx)>22))){
             if(!padActive){checkpoint();padActive=1;}
             if(abs(cp.dy)>22)setTone(0,limit(effectiveTone(0)+(cp.dy>0?1:-1)*(abs(cp.dy)>95?3:1),0,100));
@@ -1251,6 +1261,8 @@ int main(void){
         panel.freshMode=freshMode;
         panel.soundingDegree=synth.step<0?project.chordPath[0]:synth.cycleDegree;
         panel.filterNow=effectiveTone(0);panel.resNow=effectiveTone(1);
+        if(page==MOOD_EDIT&&!project.mood)page=MOOD_PAGE;
+        panel.moodEdit=moodEdit;panel.moodStep=moodStep;panel.moodBar=synth.step<0?0:synth.moodBar;
         panel.chordSlot=chordSlot;panel.chordBar=synth.chordBar;
         panel.xyWrite=synth.padMotionWrite;panel.studioLane=studioLane;
         int readXY=project.padMotionOn&&!synth.padMotionWrite&&synth.playing&&synth.step>=0;
@@ -1326,6 +1338,7 @@ int main(void){
             static Panel lastLower;
             static int repaint=2;
             static Panel lower;lower=panel;
+            if(lower.page!=MOOD_PAGE)lower.moodBar=0;
             if(lower.page!=HARMONY_PAGE)lower.chordBar=0;
             if(lower.page!=XY_PAGE)lower.xyMorph=lower.xyRoom=0;
             if(lower.page!=GRID)lower.filterNow=lower.resNow=0;

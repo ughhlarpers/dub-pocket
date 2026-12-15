@@ -263,6 +263,43 @@ int main(int argc,char **argv){
         assert(power>1.e6);run(&a,&siren,SR*9);assert(!a.sirenLeft&&!a.sirenTime);
     }
     puts("PASS eight styles, protected edits and isolated siren returns");
+    {
+        Project base,song,reopened;starter(&base);base.bpm=120;base.bars=1;
+        base.grid[0][3]=0x1001;base.grid[0][2]=1;
+        for(int m=1;m<=8;m++){
+            song=base;generateMood(&song,m,0);assert(patternPasses(&song)==8);
+            assert(!memcmp(base.grid,song.grid,sizeof base.grid));
+            resetEngine(&a);render(&a,&song,block,3);
+            for(int bar=0;bar<8;bar++){
+                assert(a.moodBar==bar&&a.ledCount>=3&&a.ledCount<=5);
+                int code=moodAt(&song,bar,0);
+                assert(a.bassNote==36+moodTone((code-1)%7,code>35));
+                for(int n=0;n<a.ledCount;n++){
+                    assert(a.led[n]>=50&&a.led[n]<=84);
+                    if(n)assert(a.led[n]>a.led[n-1]);
+                }
+                run(&a,&song,SR*2);
+            }
+            assert(!a.moodBar&&song.changes[60]);
+            song.moodLocks=1;
+            setRhythm(&song,1);assert(chordHits(&song,0,1)==0x4444&&chordHits(&song,0,0)==0x1001);
+            assert(!memcmp(base.grid,song.grid,sizeof base.grid));
+            setRhythm(&song,0);assert(chordHits(&song,0,1)==0x1001);
+            Project first=song;
+            generateMood(&song,m,1);
+            assert(!memcmp(song.changes,first.changes,16)&&memcmp(song.changes,first.changes,128));
+            generateMood(&song,1+m%8,0);assert(!memcmp(song.changes,first.changes,16));
+        }
+        song.changes[7]=moodCode(3,1,1);song.strum[0]=128;
+        assert(saveProject(".",&song)&&readProject(".",&reopened)&&!memcmp(&song,&reopened,sizeof song));
+        remove("session0.dp");remove("session1.dp");
+        assert(offsetof(Project,mood)==7132);
+        resetEngine(&a);run(&a,&song,SR);assert(a.hitSerial[3]==2&&a.ledCount==4);
+        char name[48];song.rule[0][0][0]=3;assert(patternPasses(&song)==8);
+        assert(exportPattern(".",song,a.own,1,name,NULL,NULL));
+        FILE *f=fopen(name,"rb");assert(f);fseek(f,0,SEEK_END);assert(ftell(f)==44+SR*16*4);fclose(f);remove(name);
+        puts("PASS eight moods, inversions, protected bars, step changes, adaptive bass, save and cycle export");
+    }
     checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();checkResonance();checkReverseSlip();checkDJEcho();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();
     checkFamilyForm();

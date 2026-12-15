@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "bank.inc"
+#include "mood.inc"
 
 const char *timbreName(int bank,int lane){
     static const char *const names[7][4]={
@@ -358,7 +359,9 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     float g=(float[]){.70,.43,.44,.24}[lane];
     if(lane==1 && (step%4==3))g*=.64f;
     int chord=lane==2?e->bassChord:harmony(e,p);
-    int cycle=audition;
+    int code=audition>=7?audition-7:
+        (lane>=2&&audition<0&&p->moodOn&&!sceneHarmony(e,p)?moodAt(p,e->step<0?0:e->moodBar,e->step<0?0:e->step):0);
+    int cycle=code?(code-1)%7:audition;
     if(cycle<0&&p->chordCycleOn&&!sceneHarmony(e,p))cycle=e->step<0?p->chordPath[0]:e->cycleDegree;
     if(cycle>6)cycle=0;
     int note=(lane==2?36:60)+p->key+(cycle>=0?scaleSemitone(cycle):roots[chord]);
@@ -376,12 +379,22 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             note=36+p->key+scaleSemitone(degree);
         }else if(step%16==14)note+=cycle>=0?scaleSemitone(cycle+4)-scaleSemitone(cycle):7;
     }
+    if(code&&lane==2){
+        int pitch=pad?pad->degree:sequence?p->bass[step]:0;
+        int degree=cycle+(pitch?pitch-1:0);
+        note=36+p->key+moodTone(degree,code>35);
+        while(note>51)note-=12;
+    }
     int root=custom?p->root[lane]:(lane==2?36:60);
     int voices=lane==3?(p->ninth==1?5:3):1;
+    int led[5];
+    if(code&&lane==3)voices=leadChord(e,p->key,code,led);
     if(voices==5)g*=.72f;
+    else if(voices==4)g*=.84f;
     for(int n=0;n<voices;n++){
         int interval=intervals[chord][n];
-        if(lane==3&&cycle>=0){
+        if(lane==3&&code)interval=led[n]-note;
+        else if(lane==3&&cycle>=0){
             // Fold high chord tones into the same keyboard range across all seven roots.
             int tone=scaleSemitone(cycle+2*n);
             if(tone>16)tone-=12;
@@ -456,6 +469,9 @@ int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth){
     }
     triggerAt(e,p,pad.lane,pad.slice,0,at,&pad,1,-1);return at;
 }
+void previewMood(Engine *e,const Project *p,int code){
+    if(code>0&&code<=70)triggerAt(e,p,3,0,0,e->step,NULL,1,7+code);
+}
 void auditionDegree(Engine *e,const Project *p,int degree){
     if(degree<0||degree>6)return;
     triggerAt(e,p,3,0,0,e->step,NULL,1,degree);
@@ -501,6 +517,8 @@ static void tick(Engine *e,Project *p){
     e->breathSub=0;
     sampleBreath(e,p);
     if(!(e->step%16)){
+        if(firstBar)e->ledCount=0;
+        e->moodBar=firstBar?0:(e->moodBar+1)&7;
         e->chordBar=firstBar?0:(e->chordBar+1)&3;
         e->cycleDegree=p->chordPath[e->chordBar]<=6?p->chordPath[e->chordBar]:0;
         e->bassChord=harmony(e,p);
@@ -515,7 +533,9 @@ static void tick(Engine *e,Project *p){
     }
     e->rolling=0;
     for(int l=0;l<4;l++){
-        if((mask&(1<<l))||!(p->grid[e->step/16][l]&(1u<<(e->step%16))))continue;
+        int bits=p->grid[e->step/16][l];
+        if(l==3&&p->moodOn&&!sceneHarmony(e,p))bits=chordHits(p,e->step/16,e->moodBar);
+        if((mask&(1<<l))||!(bits&(1u<<(e->step%16))))continue;
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
         int rolls=p->shape[p->activePattern][l][e->step].repeats;

@@ -38,7 +38,7 @@ static void degreeLabel(char text[9],int key,int degree){
 static void harmonyBottom(Screen s,const Panel *v){
     const Project *p=&v->p;
     button(s,0,23,80,27,"< Pattern",0);type(s,86,32,"CHORD PATH",DIM,1);
-    button(s,180,23,140,27,p->chordCycleOn?"Cycle on":"Cycle off",p->chordCycleOn);
+    button(s,180,23,140,27,p->moodOn?"Use 4 bars":p->chordCycleOn?"Cycle on":"Cycle off",p->chordCycleOn&&!p->moodOn);
     for(int i=0;i<4;i++){
         char chord[9],label[20];degreeLabel(chord,p->key,p->chordPath[i]);
         snprintf(label,sizeof label,"%d / %s",i+1,chord);

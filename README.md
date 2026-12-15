@@ -12,6 +12,16 @@ New here? The first launch walks you through a beat, a bass note, an editable sa
 
 [Hear all eight styles](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.10.0/Eight-styles.mp4) · [Read the design and sound audit](AUDIT.md)
 
+## Same beat, different chords
+
+Tap **Grid → Harmony**. Pick a mood to hear an eight-bar progression. **Another** changes the chords. **Rhythm** changes the timing of chord hits. Tap a bar to protect it from both. **Original** brings back the song underneath.
+
+![The mood picker and its eight bars](docs/harmony.png)
+
+[Listen to the eight moods](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.11.0/Eight-harmony.mp4) · [Compare eight chord rhythms](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.11.0/One-chord-path-eight-rhythms.wav)
+
+The release includes **Evening Swim** as an editable song pack. From Grid choose **New song → Open saved songs → Song packs → Evening Swim → Import a copy**.
+
 ## Play a continuous set
 
 Open **FX → DJ deck → Cue song** during a loop. Choose another saved song, then launch it on the next bar. Keep the current delay ringing or throw the last beat into it. SELECT captures both sides of the transition in a single stereo WAV.

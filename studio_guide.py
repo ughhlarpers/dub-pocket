@@ -39,11 +39,12 @@ details{{border-bottom:1px solid #534356;padding:.6rem 0}}summary{{font-size:1.1
 <h2>Make your first loop</h2>
 <p>On a fresh installation, follow the white outline. Already have songs? Tap <strong>Record → Guide</strong>, then press <strong>A</strong> for a new practice song. Press <strong>B</strong> to leave the lesson.</p>"""]
 manual = (root / "PLAY.md").read_text(encoding="utf8")
-for title in ("Install", "Start playing in two taps", "First loop from start to finish"):
+for title in ("Install", "Pick a mood", "Start playing in two taps", "First loop from start to finish"):
     body = manual.split("## " + title + "\n", 1)[1].split("\n## ", 1)[0]
     parts.append("<details><summary>" + title + "</summary>")
     parts.extend("<p>" + markup(line) + "</p>" for line in body.splitlines() if line.strip())
     parts.append("</details>")
+parts.append(f"""<figure><img src="{embedded(root/'docs'/'harmony.png','image/png')}" alt="Pick a mood or lock a bar"> <img src="{embedded(root/'docs'/'chord-steps.png','image/png')}" alt="Place a chord on a step"></figure>""")
 parts.append("<h2>Follow the two screens</h2><p>Open any step to see both screens. The last seven steps are optional.</p>")
 steps = re.findall(r'\{"([^"]+)","([^"]+)","([^"]+)"', (root/"guide.h").read_text())[1:]
 for number, (title, action, why) in enumerate(steps, 1):
@@ -56,7 +57,7 @@ for file, name in ((args.comparison, "Studio palette comparison"), (args.filter_
     if file:
         parts.append(f'<figure><figcaption>{name}</figcaption><audio controls preload="none" src="{embedded(file,"audio/wav")}"></audio></figure>')
 if args.video:
-    poster = embedded(root / "docs" / "styles.png", "image/png")
+    poster = embedded(root / "docs" / "harmony.png", "image/png")
     movie = embedded(args.video, "video/mp4")
     parts.append(f'<figure><figcaption>{html.escape(args.video_title)}</figcaption><video style="max-width:100%;height:auto" controls preload="none" playsinline poster="{poster}" src="{movie}"></video></figure>')
 section = False

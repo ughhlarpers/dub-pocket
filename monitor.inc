@@ -39,6 +39,7 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
     for(int l=0;l<5;l++){
         int y=49+l*21,mute=mask&(1<<l),c=mute?RED:colors[l];
         int bits=l==4?v->p.vocalGrid[bar]:v->p.grid[bar][l];
+        if(l==3&&v->p.moodOn&&!(v->stage.mode?v->stage.current.harmony:v->trackIndex?v->p.sections[v->trackIndex-1].harmony:0))bits=chordHits(&v->p,bar,v->moodBar);
         instrument(s,l,y+8,mute?0:v->flash[l],c);
         type(s,32,y+5,l==4?"Voice":lanes[l],c,1);
         for(int i=0;i<16;i++){

@@ -80,7 +80,10 @@ void drawTop(uint8_t *fb,const Panel *v){
     rect(s,0,0,4,32,MINT);type(s,10,4,v->p.songName,TXT,2);
     char cycleChord[9];degreeLabel(cycleChord,v->p.key,v->soundingDegree);
     const char *sounding=v->p.chordCycleOn&&!harmony?cycleChord:chords[harmony?harmony-1:v->p.chord];
-    snprintf(text,sizeof text,"%s MIN / %s   %c / BAR %d OF %d",notes[v->p.key],sounding,65+v->p.activePattern,bar+1,v->p.bars);
+    if(v->p.moodOn&&!harmony){
+        char label[10];moodLabel(label,v->p.key,moodAt(&v->p,v->moodBar,v->step<0?0:v->step));
+        snprintf(text,sizeof text,"%s / %s   %c / BAR %d OF %d  PATH %d/8",moods[v->p.mood-1],label,65+v->p.activePattern,bar+1,v->p.bars,v->moodBar+1);
+    }else snprintf(text,sizeof text,"%s MIN / %s   %c / BAR %d OF %d",notes[v->p.key],sounding,65+v->p.activePattern,bar+1,v->p.bars);
     type(s,10,22,text,DIM,1);
     snprintf(text,sizeof text,"%d BPM",v->p.bpm);type(s,269,7,text,AMB,1);
     rect(s,329,4,64,14,v->recording?RED:WELL);type(s,337,8,v->recording?"REC":v->playing?"PLAY":"STOP",v->recording?BG:MINT,1);
@@ -114,12 +117,14 @@ static const char *patches[6][4]={
     {"Deep thud","Alloy hat","Low swell","Drift pad"}
 };
 #include "studio.inc"
+#include "mood_screen.inc"
 
 void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
-    if(v->page==STYLE_PAGE){
+    if(v->page==MOOD_PAGE||v->page==MOOD_EDIT)moodScreen(s,v);
+    else if(v->page==STYLE_PAGE){
         button(s,0,23,160,28,"< Back to grid",0);button(s,160,23,160,28,"Open saved songs >",0);
         for(int i=0;i<8;i++){
             int x=(i%2)*160,y=53+(i/2)*39;
@@ -146,7 +151,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
             int y=60+l*30;int muted=v->p.mute&(1<<l);
             rect(s,2,y,42,28,muted?RED:WELL);type(s,4,y+13,lanes[l],muted?BG:TXT,1);if(muted)rect(s,5,y+24,33,2,BG);
             for(int i=0;i<16;i++){
-                int x=47+i*17;int on=v->p.grid[v->bar][l]&(1u<<i);
+                int x=47+i*17;int bits=v->p.grid[v->bar][l];
+                if(l==3&&v->p.moodOn)bits=chordHits(&v->p,v->bar,v->bar);
+                int on=bits&(1u<<i);
                 rect(s,x,y,16,28,on?(muted?MID:l<2?AMB:MINT):(i%4?WELL:MID));
                 if(v->gridMode==3&&v->ruleLane==l&&v->ruleStep==i){rect(s,x,y,16,2,TXT);rect(s,x,y+25,16,2,TXT);}
                 if(v->gridMode==3&&on&&v->p.rule[v->p.activePattern][l][16*v->bar+i])type(s,x+5,y+9,"R",BG,1);
@@ -161,7 +168,10 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"Hit / %s",cycles[rule&3]);button(s,0,182,130,28,b,0);
             snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,130,182,130,28,b,rule>>2);button(s,260,182,60,28,"Edit >",0);
         }else if(v->gridMode==1){for(int i=0;i<8;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*40,182,40,28,b,v->degree==i+1);}}
-        else for(int i=0;i<3;i++)button(s,i*106,182,106,28,chords[i],!v->p.chordCycleOn&&v->p.chord==i);
+        else{
+            for(int i=0;i<3;i++)button(s,i*80,182,80,28,chords[i],!v->p.moodOn&&!v->p.chordCycleOn&&v->p.chord==i);
+            button(s,240,182,80,28,"Harmony >",v->p.moodOn);
+        }
     }else if(v->page==SONGS){
         snprintf(b,sizeof b,"SONG %d / %.13s",v->song+1,v->p.songName);type(s,5,28,b,TXT,1);
         button(s,164,23,82,20,"Library >",0);button(s,246,23,74,20,"Rename",0);
@@ -406,7 +416,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<3;i++){snprintf(b,sizeof b,"%d bar",1<<i);button(s,i*106,87,106,29,b,v->p.bars==(1<<i));}
         type(s,8,126,"VARIATION LOCKS",DIM,1);button(s,180,117,140,21,"Play pads >",0);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
-        button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s min  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
+        button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
     }else if(v->page==FX){
         rect(s,2,25,316,35,WELL);type(s,8,32,"CLEAN",TXT,1);type(s,148,32,"DUB",MINT,1);type(s,278,32,"STEEL",AMB,1);
         rect(s,8,49,304,3,MID);rect(s,8+v->p.morph*3,44,4,13,AMB);
