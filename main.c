@@ -38,7 +38,24 @@ static int oldest,histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
 #include "livemic.inc"
 static LightEvent refill;
-static ndspWaveBuf waveBuf[3];
+static ndspWaveBuf waveBuf[4];
+static Performance perf;
+static int slots;
+_Static_assert(CFG_MODEL_3DS==0&&CFG_MODEL_3DSXL==1&&CFG_MODEL_N3DS==2&&
+    CFG_MODEL_2DS==3&&CFG_MODEL_N3DSXL==4&&CFG_MODEL_N2DSXL==5,"Update console map");
+
+static void selectConsole(void){
+    u8 model=255;bool fast=false;
+    if(R_SUCCEEDED(cfguInit())){
+        if(R_FAILED(CFGU_GetSystemModel(&model)))model=255;
+        cfguExit();
+    }
+    int hint=-1;
+    if(model>5&&R_SUCCEEDED(APT_CheckNew3DS(&fast)))hint=fast;
+    perf=detectProfile(model,hint);
+    slots=queueDepth(&perf);
+    osSetSpeedupEnable(perf.fast);
+}
 static int16_t *buffers;
 static int running,jobType,jobOK;
 static Sample printed,incomingPrint;
@@ -122,12 +139,15 @@ static void stream(void *arg){
         if(w->status!=NDSP_WBUF_DONE&&w->status!=NDSP_WBUF_FREE){
             LightLock_Unlock(&lock);LightEvent_WaitTimeout(&refill,5000000);continue;
         }
-        if(primed>=3){
-            int empty=1;for(int i=0;i<3;i++)if(waveBuf[i].status==NDSP_WBUF_QUEUED||waveBuf[i].status==NDSP_WBUF_PLAYING)empty=0;
-            if(empty&&!wasEmpty)queueEmpty++;
+        int drained=0;
+        if(primed>=slots){
+            int empty=1;for(int i=0;i<slots;i++)if(waveBuf[i].status==NDSP_WBUF_QUEUED||waveBuf[i].status==NDSP_WBUF_PLAYING)empty=0;
+            if(empty&&!wasEmpty){queueEmpty++;drained=1;}
             wasEmpty=empty;
         }else primed++;
         int16_t *out=buffers+slot*2*BLOCK;u64 mixStart=svcGetSystemTick();
+        Engine *live=setActive?&concert.engine:&synth;
+        live->film.guard=perf.stage==2;
         if(setActive){
             checkRecorderRoom(&tape,&concert.engine,&concert.song,BLOCK);
             renderSet(&concert,out,BLOCK);past.marks=0;
@@ -150,11 +170,12 @@ static void stream(void *arg){
         feedRecorder(&tape,out,BLOCK);
         u64 ticks=svcGetSystemTick()-mixStart;
         mixPct=(int)(100*ticks/(SYSCLOCK_ARM11*(u64)BLOCK/SR));if(mixPct>mixPeak)mixPeak=mixPct;
-        int voices=0;for(int i=0;i<24;i++)if(synth.voice[i].pos<synth.voice[i].sample.frames&&synth.voice[i].fade>0)voices++;
+        observeLoad(&perf,mixPct,drained);
+        int voices=0;for(int i=0;i<24;i++)if(live->voice[i].pos<live->voice[i].sample.frames&&live->voice[i].fade>0)voices++;
         if(voices>maxVoices)maxVoices=voices;
         LightLock_Unlock(&lock);
         DSP_FlushDataCache(out,BLOCK*4);
-        ndspChnWaveBufAdd(0,w);slot=(slot+1)%3;
+        ndspChnWaveBufAdd(0,w);slot=(slot+1)%slots;
     }
 }
 static int reportAlbum(void *context,int track,int percent){
@@ -1299,7 +1320,7 @@ static void touch(int x,int y){
         if(page==KIT)tell("Sound edit / try Bite bass and Drift chords");
         if(page==PATTERN)tell("Set speed and length / lock rows before Change");
         if(page==REC)tell("Take records live / Export loop saves one repeat");
-        if(page==FX)tell("Slide for tone / tap a siren to hear the echo");
+        if(page==FX)tell(perf.fast?"Slide for tone / tap a siren to hear the echo":"D-pad up/down siren / left/right chord");
         if(page==VOICE)tell("Edit the words / B plays your voice");
         return;
     }
@@ -1470,6 +1491,10 @@ static void touch(int x,int y){
     }
     if(page==HEALTH&&y<212){
         if(y>=23&&y<51&&x<90)page=REC;
+        else if(y>=51&&y<79){
+            LightLock_Lock(&lock);cycleProfile(&perf);LightLock_Unlock(&lock);
+            tell(perf.choice==2?"Full / automatic protection off":perf.choice?"Lite / slower display, stereo stays on":"Auto / console profile restored");
+        }
         else if(y>=175&&y<210&&x>=152){
             static Project old;
             if(songBusy())return;
@@ -1989,7 +2014,7 @@ static void fatal(const char *msg){
 }
 #include "guide.inc"
 int main(void){
-    gfxInitDefault();osSetSpeedupEnable(true);
+    gfxInitDefault();selectConsole();
     mkdir("sdmc:/3ds",0777);mkdir(BASE,0777);mkdir(PROJECTS,0777);mkdir(EXPORTS,0777);mkdir(SAMPLES_DIR,0777);mkdir(IMPORTS,0777);
     LightLock_Init(&lock);LightEvent_Init(&refill,RESET_ONESHOT);starter(&project);resetEngine(&synth);
     static Project prior,candidate;tell("New song picks a style / tap a square to edit");
@@ -2016,12 +2041,12 @@ int main(void){
     restore(prior);
     if(!foundProject){lesson=PAUSE_GUIDE;tell("First loop / follow the white outline below");}
     if(R_FAILED(ndspInit())){fatal("Audio DSP unavailable. Check\nsdmc:/3ds/dspfirm.cdc");gfxExit();return 1;}
-    buffers=linearAlloc(3*BLOCK*4);
+    buffers=linearAlloc(slots*BLOCK*4);
     if(!buffers){fatal("Audio buffer allocation failed");ndspExit();gfxExit();return 1;}
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);ndspChnSetRate(0,NDSP_SAMPLE_RATE);
     ndspChnSetInterp(0,NDSP_INTERP_LINEAR);ndspChnSetFormat(0,NDSP_FORMAT_STEREO_PCM16);
     float mix[12]={1,1};ndspChnSetMix(0,mix);
-    for(int i=0;i<3;i++){waveBuf[i].data_vaddr=buffers+2*BLOCK*i;waveBuf[i].nsamples=BLOCK;}
+    for(int i=0;i<slots;i++){waveBuf[i].data_vaddr=buffers+2*BLOCK*i;waveBuf[i].nsamples=BLOCK;}
     ndspSetCallback(audioWake,NULL);running=1;audioThread=threadCreate(stream,NULL,32768,0x24,-2,false);
     if(!audioThread){fatal("Could not start audio thread");goto cleanup;}
     int pendingGrid=0,gridX=0,gridY=0,soloLane=-1;uint64_t gridStart=0,soloStart=0;
@@ -2294,6 +2319,13 @@ int main(void){
                 (held&KEY_DUP)?4:(held&KEY_DDOWN)?1:0;
             down&=~(KEY_DDOWN|KEY_DLEFT|KEY_DRIGHT|KEY_DUP);
         }
+        if(!perf.fast&&page==FX){
+            if(down&KEY_DUP)down|=KEY_CSTICK_UP;
+            if(down&KEY_DDOWN)down|=KEY_CSTICK_DOWN;
+            if(down&KEY_DLEFT)down|=KEY_ZL;
+            if(down&KEY_DRIGHT)down|=KEY_ZR;
+            down&=~(KEY_DDOWN|KEY_DUP|KEY_DLEFT|KEY_DRIGHT);
+        }
         const u32 pads[]={KEY_DDOWN,KEY_DLEFT,KEY_DRIGHT,KEY_DUP,KEY_B};
         for(int l=0;l<5;l++)if(down&pads[l]){
             if((page==XY_PAGE||page==DJ_PAGE)&&l<4)continue;
@@ -2458,14 +2490,18 @@ int main(void){
             panel.flash[l]=lastHit[l]!=synth.hitSerial[l]?10:limit(panel.flash[l]-1,0,10);
             lastHit[l]=synth.hitSerial[l];
         }
-        if(!(frame%2)){
+        panel.perf=perf;
+        int paint=!(frame%drawPeriod(&perf,held&KEY_TOUCH))||!!(hidKeysDown()&KEY_TOUCH);
+        if(paint){
             const Voice *bass=&synth.voice[synth.bassVoice];
             memmove(panel.pitch,panel.pitch+1,63);
             int sounding=synth.bassTargetRate>0&&bass->mixLane==2&&bass->pos<bass->sample.frames&&bass->fade>.01f&&project.level[2];
             float note=sounding?synth.bassNote+12.f*log2f(bass->delta/synth.bassTargetRate):0;
             panel.pitch[63]=sounding?limit((int)(2*(note-35)),1,64):0;
         }
-        panel.bassBrush=bassBrush;panel.brush=brush;panel.wordPage=wordPage;panel.breathWrite=synth.breathWrite;panel.airValue=effectiveBreath(&synth,&project);panel.p=project;
+        panel.bassBrush=bassBrush;panel.brush=brush;panel.wordPage=wordPage;panel.breathWrite=synth.breathWrite;panel.airValue=effectiveBreath(&synth,&project);
+        if(paint){
+        panel.p=project;
         if(blendView&&synth.rideState)panel.p.ride[project.activePattern]=synth.scratch;
         if(page==LIVE_PAGE&&synth.playing&&synth.blending&&synth.blended.activePattern==project.activePattern){
             memcpy(panel.p.grid,synth.blended.grid,sizeof panel.p.grid);
@@ -2473,6 +2509,7 @@ int main(void){
             memcpy(panel.p.accent,synth.blended.accent,sizeof panel.p.accent);
         }
         if(synth.grains.holdOrder)panel.p.texture.order=synth.grains.holdOrder-1;
+        }else panel.p.activePattern=project.activePattern;
         panel.step=synth.step;panel.playing=synth.playing;panel.motionWrite=synth.writeMotion;
         if(page==HEALTH){
             panel.mixPct=mixPct;panel.mixPeak=mixPeak;panel.queueEmpty=queueEmpty;panel.maxVoices=maxVoices;
@@ -2482,7 +2519,7 @@ int main(void){
         panel.recording=capturing||takePending;panel.seconds=atomic_load(&tape.produced)/SR;panel.takeState=atomic_load(&tape.state);
         memcpy(panel.peak,synth.peak,sizeof(panel.peak));
         panel.tools=toolsOpen;
-        if(!(frame%2)){
+        if(paint){
             memcpy(panel.scope,scope,sizeof scope);
             if(page==VHS_PAGE)memcpy(panel.stereo,stereo,sizeof stereo);
             float peaks[5]={0};
@@ -2496,7 +2533,7 @@ int main(void){
                 panel.meters[l]=limit(bars,panel.meters[l]?panel.meters[l]-1:0,18);
             }
         }
-        if(!(frame%2)){memmove(panel.echo,panel.echo+1,63*sizeof(float));panel.echo[63]=synth.echo;}
+        if(paint){memmove(panel.echo,panel.echo+1,63*sizeof(float));panel.echo[63]=synth.echo;}
         LightLock_Unlock(&lock);
         if(page==MIC_PAGE){
             panel.micTexture=micTexture;panel.micLane=micLane;panel.micRecording=micClip.recording;panel.micFrames=micClip.frames;
@@ -2523,7 +2560,7 @@ int main(void){
         panel.lesson=lesson;panel.slice=slice;panel.stamp=stamp;panel.page=page;panel.bar=editBar;panel.lane=lane;panel.writing=writer?jobType:0;
         snprintf(panel.file,sizeof(panel.file),"%s",fileCount?files[fileIndex]:"No WAV files");
         snprintf(panel.status,sizeof(panel.status),"%s",status);
-        if(frame%2==0||(panel.editingText&&(hidKeysDown()&KEY_TOUCH))){
+        if(paint){
             static Panel lastLower;
             static int repaint=2;
             static Panel lower;lower=panel;
@@ -2540,6 +2577,12 @@ int main(void){
             if(lower.page==LOOK){
                 for(int i=0;i<5;i++)lower.flash[i]=lower.flash[i]>5;
             }else memset(lower.flash,0,sizeof(lower.flash));
+            if(lower.page!=HEALTH){
+                lower.perf.cool=lower.perf.hot=lower.perf.stage=0;
+            }else lower.perf.cool=lower.perf.hot=0;
+            memset(lower.stereo,0,sizeof lower.stereo);
+            if(lower.page!=MASTER_PAGE)lower.shineSub=0;
+            if(lower.page!=PADS||lower.padMode!=10)memset(lower.headAt,0,sizeof lower.headAt);
             memset(lower.scope,0,sizeof lower.scope);memset(lower.meters,0,sizeof lower.meters);
             memset(lower.pitch,0,sizeof(lower.pitch));if(!(lower.page==STEP_PAGE&&lower.soundView)&&(lower.page!=PLAY_FX||lower.fxTab!=2))lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
             memset(lower.status,0,sizeof(lower.status));if(lower.page!=REC)lower.seconds=0;

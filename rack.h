@@ -1,5 +1,6 @@
 #pragma once
 #include "audio.h"
+#include "performance.h"
 #include "phrase_edit.h"
 #include "micclip.h"
 #include "clipview.h"
@@ -30,7 +31,7 @@ typedef struct {
     int chordBrush,housePick,moodBar,moodStep,moodEdit;int lesson,tools;uint8_t meters[5];int16_t scope[96],stereo[2][96];
     const WordMap *words;int wordPage,brush,bassBrush;uint8_t flash[5],pitch[64];
     char songs[SONG_PAGE_SIZE][20];int shelf;
-    unsigned soloMask;int mixPct,mixPeak,queueEmpty,bufferMs,bufferPeak,maxVoices;
+    Performance perf;unsigned soloMask;int mixPct,mixPeak,queueEmpty,bufferMs,bufferPeak,maxVoices;
     char packNames[4][20];int packCount,packSelected,packPage;
     ClipView clipView;int clipEdge;
     int cueSlot,cueBpm,cueArmed,cueReady,cueEcho;

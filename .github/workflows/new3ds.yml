@@ -19,6 +19,6 @@ jobs:
       - name: Preserve testable SD package
         uses: actions/upload-artifact@v4
         with:
-          name: dub-pocket-new3ds
-          path: build/Dub-Pocket-*-New3DS.zip
+          name: dub-pocket-3ds-2ds
+          path: build/Dub-Pocket-*-3DS-2DS.zip
           if-no-files-found: error

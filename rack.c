@@ -975,7 +975,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(v->callWrite==1)strcpy(b,"ARMED / STARTS NEXT BAR");
         else if(v->callWrite==2)snprintf(b,sizeof b,"REC %02d/%02d   %d/64 HITS",1+v->callStep/16,bars,v->callCount);
         else if(loop->count)snprintf(b,sizeof b,"%s %02d/%02d   %d HITS",loop->on?"PLAY":"PAUSE",1+v->callStep/16,loop->bars,loop->count);
-        else strcpy(b,"C-STICK UP / DOWN");
+        else strcpy(b,v->perf.fast?"C-STICK UP / DOWN":"D-PAD U/D CALL  L/R CHORD");
         type(s,5,135,"SIRENS",MINT,1);type(s,59,135,b,v->callWrite?AMB:TXT,1);
         if(v->callFlash)type(s,264,135,v->callVoice<6?"TAP":v->callVoice<12?"UP":"DOWN",AMB,1);
         snprintf(b,sizeof b,"%d bar%s",bars,bars==1?"":"s");button(s,0,146,80,29,b,0);
@@ -995,10 +995,15 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
     }else if(v->page==HEALTH){
         button(s,0,23,90,28,"< Record",0);type(s,104,34,"AUDIO CHECK / " DUB_POCKET_VERSION,TXT,1);
+        const Performance *pf=&v->perf;
+        const char *mode=pf->choice==2?"Full":pf->choice==1?"Lite":liteMode(pf)?"Auto Lite":"Auto Full";
+        snprintf(b,sizeof b,"%s / %s / %s >",modelName(pf->model),mode,
+            pf->stage==2?"Guard":pf->stage?"Cool":"Normal");
+        button(s,0,51,320,28,b,1);
         const char *labels[]={"Mix block","Peak block","Empty queue events","Peak voices","SD buffer now","SD buffer peak"};
         int values[]={v->mixPct,v->mixPeak,v->queueEmpty,v->maxVoices,v->bufferMs,v->bufferPeak};
         for(int i=0;i<6;i++){
-            int y=54+19*i;rect(s,2,y,316,18,i%2?BG:WELL);type(s,8,y+5,labels[i],DIM,1);
+            int y=79+16*i;rect(s,2,y,316,15,i%2?BG:WELL);type(s,8,y+5,labels[i],DIM,1);
             snprintf(b,sizeof b,"%d%s",values[i],i<2?"%":i>=4?" ms":"");
             type(s,202,y+5,b,i==2&&values[i]?AMB:TXT,1);
         }

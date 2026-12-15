@@ -47,6 +47,11 @@ static void checkVideo(void){
         for(int j=0;j<510;j++)assert(abs(block[j])<31000);
     }
     assert(a.film.age==32768);
+    a.film.guard=1;
+    run(&a,&p,SR/4);assert(a.film.thinning==1);
+    a.film.guard=0;
+    run(&a,&p,SR/4);assert(!a.film.thinning);
+    puts("PASS live cloud guard fades in and restores full overlap");
     p.video[2].on=0;run(&a,&p,SR);
     assert(!a.film.age&&!a.film.active&&!a.film.smooth[0]&&!a.film.grain[2].speed);
     puts("PASS VHS full drive, odd buffers and ring wrap, clean bypass");

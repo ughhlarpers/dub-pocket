@@ -1,6 +1,6 @@
 # Build Dub Pocket
 
-The source archive includes the project, original kit generator, host tests, and the Flite source directories used by the build. The release uses devkitARM r65, libctru 2.4.1, devkitPro 3dstools 1.3.1, and Python 3.12. The 3DSX startup files come from devkitPro/devkitarm-crtls. The sound path follows devkitPro's audio/streaming example with three NDSP PCM buffers and a higher-priority refill thread.
+The source archive includes the project, original kit generator, host tests, and the Flite source directories used by the build. The release uses devkitARM r65, libctru 2.4.1, devkitPro 3dstools 1.3.1, and Python 3.12. The 3DSX startup files come from devkitPro/devkitarm-crtls. The sound path follows devkitPro's audio/streaming example with three or four NDSP PCM buffers depending on the hardware and a higher-priority refill thread.
 
 With the devkitPro 3DS toolchain installed, run the following from this directory. Set DEVKITPRO or pass its directory to --sdk.
 
@@ -42,6 +42,6 @@ The grid's hands-on motion recording takes a cue from the Pocket Operator's Writ
 
 ## Make a copyable SD layout
 
-After a native build, run `python package_sd.py` to write the install ZIP under `build/`. It contains the three editable song packs, the PC transfer tool and the player guide. Use `python studio_guide.py build/Studio-guide.html` to generate the offline illustrated player guide, then pass `--studio-guide build/Studio-guide.html` to the packager. The guide generator accepts optional `--song`, `--comparison` and `--filter-demo` WAVs plus a `--video` MP4 for offline playback.
+After a native build, run `python package_sd.py` to write the install ZIP under `build/`. It contains the bundled editable song packs, the PC transfer tool and the player guide. Use `python studio_guide.py build/Studio-guide.html` to generate the offline illustrated player guide, then pass `--studio-guide build/Studio-guide.html` to the packager. The guide generator accepts optional `--song`, `--comparison` and `--filter-demo` WAVs plus a `--video` MP4 for offline playback.
 
 GitHub Actions runs the host checks and builds a separate SD package with a pinned devkitPro Docker image. The downloadable CI artifact corresponds to that revision. Versioned player builds are under Releases.

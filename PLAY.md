@@ -1,4 +1,4 @@
-# Dub Pocket 0.49.1 · New Nintendo 3DS / XL
+# Dub Pocket 0.50.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -7,6 +7,25 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 71 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Automatic performance
+
+Use the same download for every 3DS and 2DS. **Record → Audio check** shows what Dub Pocket detected. Model detection runs at startup and needs no internet. Older models are experimental. Test on headphones before playing out.
+
+| Console | Default | Audio queue | Display target at rest |
+| --- | --- | --- | --- |
+| New 3DS, New 3DS XL, New 2DS XL | Auto Full | 3 blocks | 30 fps |
+| Original 3DS, 3DS XL, 2DS | Auto Lite | 4 blocks | 20 fps |
+
+Both profiles keep 32,728 Hz stereo, 24 voice slots, four independent Heads and the same song format. The extra 256 frames give older systems about 7.8 ms more buffering. The queue size stays fixed for the session. A touch starts a redraw immediately. While dragging, Lite targets 30 fps when there is room.
+
+If the model lookup fails, the app asks the system whether it has the faster CPU. If neither check works, it starts in Lite. On older models **FX → D-pad up/down** plays the selected siren rising or falling. **FX → D-pad left/right** changes chords. Use the touch buttons in Stage to queue harmony. L and R still throw echo and room.
+
+**Leave Auto on** for most sessions. Under load the first step slows screen updates. If load stays high, **Guard** fades the live VHS cloud from four overlapping grains to two. A live take or resample captures what you hear. The four grains return automatically as load drops. Offline exports always use the full effect.
+
+Tap the model row to cycle **Auto → Lite → Full → Auto** for this launch. Lite keeps the automatic protections and slows idle visuals. Full turns off the adaptive changes. Nothing here edits your song.
+
+**Quick check** — Play Tracking with VHS on. Reset counters in Audio check, let it run for 30 seconds, then look at Empty queue events. The target is zero. If you hear glitches, note the model, profile, Peak block and Empty queue events.
 
 ## VHS
 

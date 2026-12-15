@@ -26,6 +26,7 @@ static void run(Engine *e,Project *p,int frames){
 #include "heads_test.inc"
 #include "master_test.inc"
 #include "video_test.inc"
+#include "performance_test.inc"
 #include "arp17.h"
 #include "ink.h"
 #include "gravity.h"
@@ -1232,7 +1233,7 @@ int main(int argc,char **argv){
                 render(&b,&p,other,417);render(&b,&p,other+834,607);
                 assert(!memcmp(block,other,sizeof block));
             }
-            checkVocoder();checkLiveVox();checkHeads();checkMaster();checkVideo();
+            checkVocoder();checkLiveVox();checkHeads();checkMaster();checkVideo();checkPerformance();
             puts("PASS 64 siren hit cap, tempo change and split audio buffers");
             puts("PASS siren loop timing, double hit, directions, save, repeat, pause, cancellation and empty pass");
             puts("PASS hand kit, five-step bass, keyboard effects and six directional sirens");

@@ -39,6 +39,10 @@ static void filmRoom(VideoRun *r,const Video *v,float input,float fx[2]){
             left=r->level[0]*1.36f*(a*(1+pan)+b*(1-pan));
             right=r->level[0]*1.36f*(a*(1-pan)+b*(1+pan));
         }
+        // Live overload guard. Fade out alternate grains over 125 ms. Always
+        // advance their clocks so recovery never reads a stale position.
+        if(r->guard&&r->thinning<1)r->thinning+=1.f/2048;
+        if(!r->guard&&r->thinning>0)r->thinning-=1.f/2048;
         if(r->level[1]){
             for(int k=0;k<4;k++){
                 unsigned phase=(at+1024*k)&4095;
@@ -51,10 +55,14 @@ static void filmRoom(VideoRun *r,const Video *v,float input,float fx[2]){
                     r->grain[k].pan=((s>>17)-16384.f)*(1.f/16384);
                 }
                 if(!r->grain[k].speed)continue;
+                if((k&1)&&r->thinning==1){
+                    r->grain[k].at+=r->grain[k].speed;continue;
+                }
                 unsigned pos=r->grain[k].at,ix=pos>>16;
                 float a=filmTap(r,ix),b=filmTap(r,ix+1);
                 float u=1-fabsf(phase*(1.f/2048)-1);
                 float amp=(a+(b-a)*((pos&65535)*(1.f/65536)))*u*u*(3-2*u);
+                if(r->thinning)amp*=k&1?1-r->thinning:1+.38f*r->thinning;
                 float pan=r->grain[k].pan*(.22f+.7f*r->level[3]);
                 left+=amp*(1-pan)*r->level[1];
                 right+=amp*(1+pan)*r->level[1];

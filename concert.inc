@@ -26,6 +26,9 @@ static void startConcert(const AlbumPlan *plan){
 }
 static void concertUI(u32 down,u32 held,int frame){
     static Panel v;
+    LightLock_Lock(&lock);
+    int paint=!(frame%drawPeriod(&perf,held&KEY_TOUCH))||!!(down&KEY_TOUCH);
+    LightLock_Unlock(&lock);
     if(setLoader&&threadJoin(setLoader,0)==0){
         threadFree(setLoader);setLoader=NULL;
         if(!cue.loaded){
@@ -53,7 +56,7 @@ static void concertUI(u32 down,u32 held,int frame){
     if(!setActive){
         if((down&KEY_B)||tap){closeConcert();return;}
         if(setError&&(down&KEY_X))loadNextSetSong(0);
-        if(!(frame%2)){
+        if(paint){
             static Panel wait;wait.p=project;wait.page=ALBUM_PAGE;wait.album=setList;
             snprintf(wait.status,sizeof wait.status,"%.51s",status);
             drawTop(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),&wait);
@@ -93,7 +96,7 @@ static void concertUI(u32 down,u32 held,int frame){
     int pad=(held&KEY_TOUCH)&&t.py>=158&&t.py<203;
     e->throwD=!!(held&KEY_L)||(pad&&t.px<160);
     e->throwR=!!(held&KEY_R)||(pad&&t.px>=160);
-    if(!(frame%2)){
+    if(paint){
         v.p=concert.song;v.page=SET_PAGE;v.setIndex=concert.index;v.setCount=setList.count;
         v.setReady=concert.ready;v.setJump=concert.jump;v.setHold=concert.hold;v.setEcho=concert.echo;v.setEnd=setExit;
         v.step=e->step;v.bar=e->step<0?0:e->step/16;v.playing=e->playing;v.pass=e->pass;v.moodBar=e->moodBar;
@@ -112,7 +115,7 @@ static void concertUI(u32 down,u32 held,int frame){
     freeCueSamples(old);
     if(load>=0)loadNextSetSong(load);
     else if(retry)loadNextSetSong(retry);
-    if(!(frame%2)){
+    if(paint){
         snprintf(v.setNext,sizeof v.setNext,"%.19s",v.setIndex+1<setList.count?songNames[setList.slots[v.setIndex+1]]:"");
         snprintf(v.status,sizeof v.status,"%.51s",v.playing||setExit?status:"Set complete / B twice to exit");
         drawTop(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),&v);

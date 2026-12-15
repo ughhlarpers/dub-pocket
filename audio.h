@@ -71,7 +71,8 @@ typedef struct {
     unsigned time,age,seed;
     struct { unsigned at,speed; float pan; } grain[4];
     float level[5],dc,pre,pre2,wet[2],smooth[2],tint[2],gate;
-    int active;
+    int active,guard;
+    float thinning;
 } VideoRun;
 typedef struct {
     float ring[2048],tank[1151],hold,shine,pre,pre2,high,post;

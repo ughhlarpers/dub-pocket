@@ -20,7 +20,7 @@ if args.studio_guide and not args.studio_guide.is_file():
     parser.error("The supplied studio guide file does not exist")
 
 version = re.search(r'DUB_POCKET_VERSION "([^"]+)"', (root/"version.h").read_text())[1]
-target = args.output or root/"build"/f"Dub-Pocket-{version}-New3DS.zip"
+target = args.output or root/"build"/f"Dub-Pocket-{version}-3DS-2DS.zip"
 target.parent.mkdir(parents=True, exist_ok=True)
 app = "3ds/dub-pocket"
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=7) as archive:
