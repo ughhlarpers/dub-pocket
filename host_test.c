@@ -962,7 +962,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP31, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP32, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -981,6 +981,41 @@ int main(int argc,char **argv){
         assert(waiting>=2);
         q.lock|=2;resetEngine(&a);render(&a,&q,block,64);assert(a.hitSerial[1]);
         puts("PASS Pulse preserves locked percussion and chord strums stagger voices");
+        starter(&p);p.bpm=120;p.bars=1;p.grid[0][3]=1;
+        buildAnswer(&p,0,2,0,6);
+        p.moodLocks=1;int firstChord=p.changes[0];
+        buildAnswer(&p,4,1,1,1);assert(p.changes[0]==firstChord);
+        for(int i=0;i<8;i++)assert(p.changes[16*i]>0&&p.changes[16*i]<=70);
+        p.texture=(struct Texture){90,100,100,1,0,0,0,0};
+        p.snapshots[1]=p.texture;p.stored=2;p.cuts[0][0]=16;
+        assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.cuts[0][0]==16&&q.snapshots[1].wet==90);
+        resetEngine(&a);a.stemOnly=1;run(&a,&p,SR/2);render(&a,&p,reference,512);
+        resetEngine(&a);a.stemOnly=1;q.texture.wet=0;run(&a,&q,SR/2);render(&a,&q,block,512);
+        assert(!memcmp(reference,block,sizeof reference));
+        resetEngine(&a);a.stemOnly=4;p.byLane=1;p.echoSend[3]=p.roomSend[3]=0;
+        initPatch(&p.synth[1],3,15);run(&a,&p,SR/3);render(&a,&p,block,512);
+        int wide=0;for(int i=0;i<512;i++)wide+=abs(block[2*i]-block[2*i+1]);
+        assert(wide>50&&a.grains.valid>10000);
+        for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
+        p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP32 recall");
+        static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
+        p.texture.slices=1;p.mute=23;
+        for(int i=0;i<4;i++){
+            p.texture.order=i;resetEngine(&a);a.own[3]=(Sample){cuts30,16384,SR,1,0,0,NULL};
+            render(&a,&p,block,64);
+            int at=((int[]){2,13,6,0})[i];
+            assert(a.voice[0].pos==at*1024+64&&a.voice[0].sample.frames==(at+1)*1024);
+        }
+        resetEngine(&a);a.own[3]=(Sample){cuts30,16384,SR,1,0,0,NULL};
+        a.grains.holdOrder=2;render(&a,&p,block,64);
+        assert(a.voice[0].pos==13*1024+64&&p.texture.order==3);
+        puts("PASS sixteen slice addressing, reverse, rotate, pair swap and temporary override");
+        starter(&p);p.bpm=120;p.bars=1;p.grid[0][3]=1;p.grid[0][2]=0;
+        buildAnswer(&p,1,2,0,1);p.texture.arp=3;p.texture.acid=1;
+        resetEngine(&a);run(&a,&p,2*SR-1);
+        assert(a.hitSerial[3]==8&&a.hitSerial[2]==4);
+        puts("PASS eight arpeggio attacks and independent four acid replies");
         static uint8_t phrases[64][128];int unique=0;
         starter(&p);generateMood(&p,1,0);p.moodLocks=1;memcpy(phrases[0],p.changes,128);
         for(int i=0;i<64;i++){

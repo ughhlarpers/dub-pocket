@@ -14,7 +14,16 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.29.0 prerelease
+## Try the 0.30.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.30.0) · [Play FX video](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.30.0/Play-FX.mp4) · [Two-tap guide](PLAY.md#play-fx-in-two-taps)
+
+- [Afterimage · 4:55](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.30.0/Afterimage.mp3) uses a generated eight-bar progression, granular chord processing and filtered returns at 118 BPM.
+- [Pressing · 4:02](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.30.0/Pressing.mp3) flips a [two-bar original recording](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.30.0/Pressing-Source.wav) into sixteen playable slices at 120 BPM.
+
+Both are host renders of editable songs included in the SD ZIP. Back up songs and samples first. Saves use DP32. Hardware testing is pending.
+
+### Six sessions in 0.29.0
 
 [Download and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.29.0) · [Watch five songs](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/Showcase.mp4) · [Hear Pulse and strums](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/Pulse.mp4)
 

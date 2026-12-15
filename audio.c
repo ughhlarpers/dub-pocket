@@ -58,7 +58,7 @@ void switchPattern(Project *p,int target){
     if(target==p->activePattern)return;
     storePattern(p,&p->patterns[p->activePattern]);
     Pattern *from=&p->patterns[target];
-    if(!(p->patternMask&(1<<target))){memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
+    if(!(p->patternMask&(1<<target))){memcpy(p->cuts[target],p->cuts[p->activePattern],STEPS);memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
     memcpy(p->grid,from->grid,sizeof(from->grid));memcpy(p->accent,from->accent,sizeof(from->accent));
     memcpy(p->chop,from->chop,sizeof(from->chop));memcpy(p->bass,from->bass,sizeof(from->bass));
     memcpy(p->vocalGrid,from->vocalGrid,sizeof(from->vocalGrid));p->bars=from->bars;p->chord=from->chord;p->activePattern=target;
@@ -388,6 +388,7 @@ static int scaleSemitone(int degree){
     static const int minor[7]={0,2,3,5,7,8,10};
     return 12*(degree/7)+minor[degree%7];
 }
+#include "grain.inc"
 static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence,int step,const PadNote *pad,float retrigGain,int audition){
     if(lane==4){
         if(e->own[4].frames){
@@ -409,6 +410,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int bank=!hit&&!custom?p->timbre[lane]:0;
     if(bank>(lane<2?19:12))bank=0;
     Sample s;
+    if(lane==3&&p->texture.slices&&(!sequence||pad)&&!slice)custom=0;
     if(custom)s=e->own[lane];
     else if(bank==12&&lane>=2)s=houseBank[lane-2];
     else if(bank>=12)s=drum15Bank[lane][bank-12];
@@ -458,8 +460,20 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int voices=lane==3?(p->ninth==1?5:3):1;
     int led[5];
     int keyPad=lane==3&&!slice?(pad?pad->degree:sequence?p->keys[p->activePattern][step]:0):0;
+    if(p->texture.arp&&sequence&&!pad&&code&&!(p->lock&8))keyPad=0;
     if(keyPad){note=60+p->key+scaleSemitone(keyPad-1)-(p->key>6?12:0);code=0;cycle=-1;voices=1;g*=1.72f;}
     if(code&&lane==3)voices=leadChord(e,p->key,code,led);
+    if(lane==3&&sequence&&!pad&&p->texture.slices&&(custom||(e->noteEvent&&p->file[3][0]&&!(p->useFactory&8)))){
+        int part=p->cuts[p->activePattern][step];
+        if(part){cutVoice(e,p,part,step,g*3.1f);return;}
+        if(!slice)return;
+    }
+    if(lane==3&&sequence&&code&&!slice&&!pad&&p->texture.arp&&voices>1&&!(p->lock&8)){
+        int index=(step%16+16*e->moodBar)/2;
+        if(p->texture.arp==2)index=voices-1-index%voices;
+        if(p->texture.arp==3){index%=2*voices-2;if(index>=voices)index=2*voices-2-index;}
+        led[0]=led[index%voices];voices=1;g*=1.8f;
+    }
     if(voices==5)g*=.72f;
     else if(voices==4)g*=.84f;
     for(int n=0;n<voices;n++){
@@ -516,7 +530,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             e->previousBass=note;
         }
         if(mode==BASS_SHORT&&!v->gateFrames)v->gateFrames=SR*12/p->bpm;
-        if(keyPad)v->gateFrames=SR*22/p->bpm;
+        if(keyPad||(!slice&&lane==3&&voices==1&&p->texture.arp))v->gateFrames=SR*22/p->bpm;
         if(sequence){
             int send=p->rule[p->activePattern][lane][step]>>2;
             v->stepEcho=send&&due(send,e->pass);
@@ -745,9 +759,13 @@ static void tick(Engine *e,Project *p){
         e->skipPad[l]=0;
     }
     e->rolling=0;
+    if(p->texture.acid&&!(mask&4)&&!(p->lock&4))acidReply(e,p,overlay);
     for(int l=0;l<4;l++){
         int bits=p->grid[e->step/16][l];
-        if(l==3&&p->moodOn&&!sceneHarmony(e,p))bits=chordHits(p,e->step/16,e->moodBar);
+        if(l==3&&overlay&&!(p->texture.slices&&(e->own[3].frames||(e->noteEvent&&p->file[3][0]))&&!(p->useFactory&8))){
+            bits=chordHits(p,e->step/16,e->moodBar);
+            if(bits&&p->texture.arp&&!(p->lock&8))bits=0x5555;
+        }
         int j=e->step&15;
         int freeHit=!(p->lock&(1<<l))&&!(p->composer[p->activePattern].pinned[e->step/16][l]&(1<<j));
         if(e->liveNow&&(!e->trackIndex||bits))bits=liveHits(p,e->liveNow,l,e->step/16,e->moodBar,bits);
@@ -1166,7 +1184,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         unsigned processed=0;
         for(int l=0;l<5;l++){
             Strip f=p->strip[l];
-            if(p->swell[l]||e->reduction[l]||(p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
+            if((l==3&&(p->texture.wet||e->grains.gain||e->grains.punch))||p->swell[l]||e->reduction[l]||(p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
                 processed|=1u<<l;
                 memset(e->laneBuf[l],0,n*sizeof(e->laneBuf[l][0]));
             }
@@ -1181,6 +1199,8 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             if(e->stemOnly&&e->stemOnly!=v->mixLane+1)v->gain=0;
             addVoice(v,p,silent,breath,v->sirenVoice?siren:bus,p->lastEcho&&v->sample.wordEnd>0?word:NULL,echoInput,p->echoWord,n);
         }
+        if(p->texture.wet||e->grains.gain||e->grains.punch)
+            grains(e,p,n);
         for(int l=0;l<5;l++)if(processed&(1u<<l))
             processStrip(e,p,l,n,l<2?kit:ducking&&l<4?duckBus:tonal);
         float airTarget=swellTarget(e,p,5);

@@ -2,6 +2,11 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
+## Playable in 0.30.0
+
+- Play FX brings in-key progression pads, three arpeggio directions, four granular windows, sixteen sample slices, D-pad overrides, an upper acid reply and two texture snapshots.
+- Hardware checks still needed on New 3DS XL include sustained grain playback while recording to SD, rapid slice retriggers and section changes under load.
+
 ## Playable in 0.29.0
 
 - Four expressive synth voices, independent lane filters and bit reduction, percussion density and strum timing. Six new full-length projects.

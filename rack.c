@@ -123,6 +123,7 @@ static const char *patches[6][4]={
 };
 #include "studio.inc"
 #include "mood_screen.inc"
+#include "playfx_screen.inc"
 
 static void phraseScreen(Screen s,const PhraseEdit *e){
     char b[56];
@@ -632,6 +633,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<5;i++)button(s,i*64,147,64,26,i<4?lanes[i]:"Voice",!(sec.mutes&(1<<i)));
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
         for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
+    }else if(v->page==PLAY_FX){textureScreen(s,v);
     }else if(v->page==PULSE_PAGE){
         const Project *song=&v->p;
         int values[]={song->level[1],100-song->thinning,song->swing,song->ducking};
@@ -959,6 +961,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     button(s,0,212,80,28,transport,v->playing);
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
+    if(v->page==FX)left="Play FX";
     if(v->page==SAMPLES)left="Tone FX";
     if(v->page==CUT_PAGE)left="Samples";
     if(v->page==DJ_PAGE)left="Cue song";
@@ -975,7 +978,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==PADS)right="Song";
     if(v->page==LIVE_PAGE)right=v->recording?"Save take":"Record";
     if(v->page==MIXER){left="Pulse";right="Live";}
-    if(v->page==PULSE_PAGE){left="Mixer";right="Grid";}
+    if(v->page==PULSE_PAGE){left="Mixer";right="Play FX";}
+    if(v->page==CUT_PAGE)right="Chops";
+    if(v->page==PLAY_FX){left="Pulse";right="Grid";}
     if(v->page==MOOD_PAGE){left="House";right="Draw";}
     if(v->page==HOUSE_PAGE||v->page==DRAW_PAGE){left="Moods";right=v->page==HOUSE_PAGE?"Draw":"House";}
     button(s,80,212,80,28,v->page==ALBUM_PAGE||v->page==ALBUM_PICK?"Undo album":"Undo",0);

@@ -1,4 +1,4 @@
-# Dub Pocket 0.29.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.30.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,39 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-two supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Play FX in two taps
+
+Tap **FX > Play FX**. The four pages share one song. Use **Y** for Undo and **Select** to capture the performance. **Record > Save project** keeps your edits.
+
+### Try the two new songs
+
+1. Go to **Grid > New > Open saved songs > Song packs**. Import **Afterimage** or **Pressing**. The SD ZIP includes both and the original keyboard sample. Keep the Pressing samples folder beside session0.dp.
+2. Use **Grid > Track > Play** with the displayed duration for the full arrangement. The regular transport loops a pattern. Track WAV adds two seconds of tail.
+3. On **Afterimage**, open **FX > Play FX > Grains**. Try Amount at zero, then slide it up. Switch Fifth to Oct up. Hold Throw to maximize the octave layer, then release. Tap **Acid / AB > Recall B** for a bouncing arpeggio or **Recall A** to restore the texture.
+4. On **Pressing**, open **FX > Play FX > Chops**. Hold D-pad left to mirror slice numbers, right to rotate four places, up to swap pairs, down for normal order. Release to return to the saved order. The song keeps running. Save a take to hear these temporary changes later.
+
+### Make a progression
+
+Choose **Chords**. Tap Minor or Major, select a chord type and audition the seven pads. Try **9th** for Afterimage. **Build 8 bars** writes an eight-bar chord path. Repeat to try another shape. Lock bars you like in Moods first. Bass notes follow the path. The original note grid stays editable. The chord path uses the current rhythm. **Rhythm** cycles timing and **Draw** opens individual steps. An explicit section harmony can override the chord path during a track.
+
+**Arp up**, **Arp down** and **Bounce** play individual chord tones in eighths on active bars. **Chord** restores normal timing. Unlock the chord lane first. Build or Arp switches away from an active slice map. You can turn Chops back on to use it again.
+
+### Shape the grains
+
+Amount blends a layer of short overlapping fragments from the chord lane. Length adjusts each fragment from about 31 to 154 ms. Scatter spreads the read positions across recent sound. Pitch choices affect the grains only. The dots show the progress of the four windows. Allow a moment for the buffer to fill. The chord lane sends the result into its normal echo and room settings. Drums and bass bypass the granular stage.
+
+### Chop a recording
+
+1. Choose **Chops > Load WAV**. Preview and assign a recording to Chord, or use Mic sampler and Save + use on that lane. Open **Tone FX > Chops** to return. Try a two-bar phrase recorded at the project tempo. The sixteen equal slices play at their recorded speed.
+2. Tap S1 through S16 to hear individual slices. Tap a lower square to place the selected slice. Tap the same square again with the same slice selected to erase. **Bar** moves through the pattern. Each new slice cuts the previous one short.
+3. The order button cycles Normal, Reverse, Rotate and Swap. Reverse mirrors the order without reversing audio inside a slice. Chops uses the chord lane grid. Empty map positions are silent except for explicit four-way chops. Turning off Chops restores the instrument and retains the map.
+4. Try **Tone FX** on Chord with 12 bit and a 150 Hz high pass. Raise Duck in **Grid > Mixer > Pulse** to give the kick more room.
+
+### Add a reply and compare two settings
+
+**Acid / AB** adds an upper acid line on the bass strip. Offbeat, Skip and Drive change its rhythm. Res changes the shared squelch control. Unlock Bass first. **Save FX A** and **Save FX B** store grain settings, arp direction, acid pattern and chop mode/order. Recall changes those controls immediately. The slots leave notes, mix, resonance and sample assignments alone. MIDI carries note events and slice numbers starting at note 60. Use WAV for the sound and effects.
 
 ## Six songs to take apart
 
@@ -230,7 +262,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP31. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP32. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

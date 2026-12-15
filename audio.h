@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #define SR 32728
+struct Texture {uint8_t wet,size,scatter,shift,arp,acid,slices,order;};
 #define STEPS 64
 #include "air_sound.h"
 #include "weather.h"
@@ -121,6 +122,10 @@ typedef struct {
     _Alignas(4) uint8_t highCut[5];
     _Alignas(4) uint8_t lowCut[5];
     uint8_t thinning,strumMode;
+    _Alignas(4) struct Texture texture;
+    struct Texture snapshots[2];
+    uint8_t stored;
+    uint8_t cuts[4][64];
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
 static inline int bassPlayback(const Project *p){
@@ -187,6 +192,12 @@ typedef struct {
     double remaining,breathQuarter;
     int breathWrite,breathSub;
     int led[5],ledCount,moodBar;unsigned noise;int padMotionWrite,chordBar,cycleDegree;
+    struct GrainBus {
+        float ring[16384],gain;
+        struct Grain {float pos,rate,pan,inv; int age,length;} grain[4];
+        unsigned head,seed,valid;
+        int slot,clock,punch,holdOrder;
+    } grains;
     Sample own[5];unsigned pending;uint8_t queuedSlice[5];
 } Engine;
 typedef struct {
@@ -249,6 +260,8 @@ static inline int airSpan(const Project *p){
 int moodTone(int degree,int major);
 void moodLabel(char *out,int key,int code);
 void generateMood(Project *p,int mood,int another);
+void buildAnswer(Project *p,int root,int quality,int major,int variant);
+void playCut(Engine *e,const Project *p,int cut);
 void previewMood(Engine *e,const Project *p,int code);
 void starter(Project *p);
 void switchPattern(Project *p,int target);

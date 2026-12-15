@@ -890,6 +890,7 @@ static void padAction(int x,int y){
 }
 #include "studio_control.inc"
 #include "mood_control.inc"
+#include "playfx_control.inc"
 
 static void pulseMove(int x){
     int v=limit(((x-12)*100+147)/295,0,100);
@@ -1165,6 +1166,9 @@ static void touch(int x,int y){
     if(page==SONGS&&y>=101&&y<122){buildFamily();return;}
     if(page==SONGS&&y>=45&&y<101){openSong(8*(songSlot/8)+x/80+4*((y-45)/28));return;}
     if(page==SONGS&&y>=23&&y<43&&x>=246){renameSong();return;}
+    if(page==PLAY_FX&&fxTab==2&&x<80&&y>=54&&y<86){
+        lane=3;page=SAMPLES;listFiles();tell("Assign Chord WAV / Tone FX then Chops");return;
+    }
     if(page==KIT&&y>=184&&y<209&&x>=160&&x<240){listFiles();page=SAMPLES;return;}
     if((page==REC&&y>=178&&y<210)||(page==ARRANGE&&y>=23&&y<50&&x>=210)){
         if(!capturing&&!takePending&&!voiceWorker)startJob(3);else tell("Finish recording or voice change first");
@@ -1212,8 +1216,11 @@ static void touch(int x,int y){
         if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
-            if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
-            else if(page==PULSE_PAGE)page=dir<0?MIXER:GRID;
+            if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
+            else if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
+            else if(page==PULSE_PAGE)page=dir<0?MIXER:PLAY_FX;
+            else if(page==PLAY_FX)page=dir<0?PULSE_PAGE:GRID;
+            else if(page==CUT_PAGE&&dir>0){page=PLAY_FX;fxTab=2;}
             else if(page==SAMPLES&&dir<0){page=CUT_PAGE;tell("Choose bits or filters / Hear plays lane");}
             else if(page==CUT_PAGE&&dir<0)page=SAMPLES;
             else if(page==KIT&&dir>0){page=SYNTH_PAGE;tell("Presets for sounds / Bright changes tone");}
@@ -1244,6 +1251,7 @@ static void touch(int x,int y){
                 if(count){albumSelected=limit(albumSelected+dir,0,count-1);albumPage=albumSelected/8;}
             }else if(page!=PACKS){padWrite=0;page=dir<0?GRID:page==PADS?SONGS:PADS;}
         }
+    }else if(page==PLAY_FX){textureTouch(x,y);
     }else if(page==PULSE_PAGE){
         if(y>=23&&y<211){checkpoint();pulseDrag=(y-23)/47;pulseMove(x);}
     }else if(page==CUT_PAGE){
@@ -1797,6 +1805,14 @@ int main(void){
             touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
             patchMove(t.px);changed();LightLock_Unlock(&lock);
         }
+        if(!(held&KEY_TOUCH)||page!=PLAY_FX||fxTab!=1){
+            grainDrag=-1;
+            if(synth.grains.punch){LightLock_Lock(&lock);synth.grains.punch=0;LightLock_Unlock(&lock);}
+        }
+        if(grainDrag>=0){
+            touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            textureMove(t.px);changed();LightLock_Unlock(&lock);
+        }
         if(!(held&KEY_TOUCH)||page!=PULSE_PAGE)pulseDrag=-1;
         if(pulseDrag>=0){
             touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
@@ -1855,6 +1871,12 @@ int main(void){
         }
         setBeatRepeat(&synth,division);
         panel.repeatDivision=division;
+        synth.grains.holdOrder=0;
+        if(page==PLAY_FX&&fxTab==2){
+            synth.grains.holdOrder=(held&KEY_DLEFT)?2:(held&KEY_DRIGHT)?3:
+                (held&KEY_DUP)?4:(held&KEY_DDOWN)?1:0;
+            down&=~(KEY_DDOWN|KEY_DLEFT|KEY_DRIGHT|KEY_DUP);
+        }
         const u32 pads[]={KEY_DDOWN,KEY_DLEFT,KEY_DRIGHT,KEY_DUP,KEY_B};
         for(int l=0;l<5;l++)if(down&pads[l]){
             if((page==XY_PAGE||page==DJ_PAGE)&&l<4)continue;
@@ -1877,6 +1899,9 @@ int main(void){
             lastRecall=synth.recallCount;
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
         }
+        panel.fxTab=fxTab;panel.fxBar=fxBar%project.bars;panel.rootPad=rootPad;
+        panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.punch=synth.grains.punch;
+        for(int i=0;i<4;i++)panel.grainDots[i]=page==PLAY_FX&&fxTab==1?synth.grains.grain[i].age:0;
         panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
         for(int i=0;i<6;i++)panel.reduction[i]=mixEQ==5?(synth.rhythmPulse[i]?100:0):(int)(100*(mixEQ==4?synth.driftNow[i]:synth.reduction[i])+.5f);
         if(panel.p.activePattern!=project.activePattern){editBar=0;if(!synth.trackIndex&&!panel.trackIndex&&!synth.stage.mode)changed();}
@@ -1958,7 +1983,9 @@ int main(void){
             float note=sounding?synth.bassNote+12.f*log2f(bass->delta/synth.bassTargetRate):0;
             panel.pitch[63]=sounding?limit((int)(2*(note-35)),1,64):0;
         }
-        panel.bassBrush=bassBrush;panel.brush=brush;panel.wordPage=wordPage;panel.breathWrite=synth.breathWrite;panel.airValue=effectiveBreath(&synth,&project);panel.p=project;panel.step=synth.step;panel.playing=synth.playing;panel.motionWrite=synth.writeMotion;
+        panel.bassBrush=bassBrush;panel.brush=brush;panel.wordPage=wordPage;panel.breathWrite=synth.breathWrite;panel.airValue=effectiveBreath(&synth,&project);panel.p=project;
+        if(synth.grains.holdOrder)panel.p.texture.order=synth.grains.holdOrder-1;
+        panel.step=synth.step;panel.playing=synth.playing;panel.motionWrite=synth.writeMotion;
         if(page==HEALTH){
             panel.mixPct=mixPct;panel.mixPeak=mixPeak;panel.queueEmpty=queueEmpty;panel.maxVoices=maxVoices;
             int lag=atomic_load(&tape.produced)-atomic_load(&tape.consumed);
@@ -2025,7 +2052,7 @@ int main(void){
                 for(int i=0;i<5;i++)lower.flash[i]=lower.flash[i]>5;
             }else memset(lower.flash,0,sizeof(lower.flash));
             memset(lower.scope,0,sizeof lower.scope);memset(lower.meters,0,sizeof lower.meters);
-            memset(lower.pitch,0,sizeof(lower.pitch));lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
+            memset(lower.pitch,0,sizeof(lower.pitch));if(lower.page!=PLAY_FX||lower.fxTab!=2)lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
             memset(lower.status,0,sizeof(lower.status));if(lower.page!=REC)lower.seconds=0;
             if(memcmp(&lastLower,&lower,sizeof(lower))){lastLower=lower;repaint=2;}
             drawTop(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),&panel);

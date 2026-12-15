@@ -4,7 +4,7 @@
 #include "micclip.h"
 #include "clipview.h"
 #include "album.h"
-enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE,SET_PAGE,CUT_PAGE,PULSE_PAGE};
+enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE,SET_PAGE,CUT_PAGE,PULSE_PAGE,PLAY_FX};
 static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
@@ -16,6 +16,7 @@ typedef struct {
     Gravity gravity;int gravityBar;float gravityPhase;
     int grooveTarget,grooveBar,bowlForce,bowlPhase,bowlWriting,bowlSteps;
     PhraseEdit draft;int editingText,voiceBusy,deleteMode,deleteSlot;
+    int fxTab,rootPad,qualityPad,majorPad,cutPad,fxBar,grainDots[4],punch;
     int planStyle,planMin,synthLane,nextPart;
     int liveNext,liveNow,liveBeat,mixEQ,reduction[6];
     int chordBrush,housePick,moodBar,moodStep,moodEdit;int lesson,tools;uint8_t meters[5];int16_t scope[96];

@@ -1,0 +1,104 @@
+// Four overlapping windows read a half-second mono history of the chord strip.
+// No allocation or trigonometry in the audio loop. Delay bounds include the
+// largest octave-up read advance and the slowest half-rate read.
+static void grains(Engine *e,const Project *p,int frames){
+    struct GrainBus *b=&e->grains;
+    struct Texture t=p->texture;
+    float target=b->punch?1.f:t.wet*.01f;
+    int length=1024+40*t.size;
+    if(!b->gain&&!target)return;
+    for(int i=0;i<frames;i++){
+        float *out=e->laneBuf[3][i];
+        if(b->valid<16384)b->valid++;
+        b->ring[b->head]=.5f*(out[0]+out[1]);
+        b->gain+=.002f*(target-b->gain);
+        if(--b->clock<=0){
+            struct Grain *g=&b->grain[b->slot];
+            b->seed=b->seed*1664525u+1013904223u;
+            int age=5300+((b->seed>>16)%76)*t.scatter;
+            g->pos=(float)((b->head-age)&16383);
+            g->rate=((float[]){1,2,.5f,1.498307f})[b->punch?1:t.shift];
+            g->rate+=((int)(b->seed&255)-128)*t.scatter*.000001f;
+            g->pan=((b->seed>>9)&127)*.011f-.7f;
+            g->length=length;g->inv=1.f/length;g->age=0;
+            b->slot=(b->slot+1)&3;b->clock=length/3;
+        }
+        b->head=(b->head+1)&16383;
+        float sumL=0,sumR=0;
+        for(int k=0;k<4;k++){
+            struct Grain *g=&b->grain[k];
+            if(g->age>=g->length)continue;
+            int at=(int)g->pos;
+            float f=g->pos-at;
+            float x=((b->head-at)&16383)<b->valid?
+                b->ring[at]+f*(b->ring[(at+1)&16383]-b->ring[at]):0;
+            g->pos+=g->rate;if(g->pos>=16384)g->pos-=16384;
+            float a=g->age++*g->inv;
+            float w=4*a*(1-a);x*=w*w;
+            sumL+=x*(1-g->pan);sumR+=x*(1+g->pan);
+        }
+        float dry=1-.58f*b->gain;
+        out[0]=out[0]*dry+sumL*.67f*b->gain;
+        out[1]=out[1]*dry+sumR*.67f*b->gain;
+    }
+    if(!target&&b->gain<.0001f){b->gain=0;b->valid=0;b->clock=0;}
+}
+
+void buildAnswer(Project *p,int root,int quality,int major,int variant){
+    if(p->moodLocks==255||root<0||root>6||quality<0||quality>4)return;
+    // Four contours. The second half answers the first with a new cadence.
+    static const int move[4][8]={{0,0,3,3,0,5,1,4},{0,5,3,4,2,5,1,4},
+       {0,2,1,3,0,6,5,3},{0,3,6,2,5,1,4,0}};
+    int style=variant&3;
+    unsigned seed=(unsigned)variant*2246822519u+root*131u+quality;
+    p->mood=major?6:1;p->moodOn=1;
+    for(int b=0;b<8;b++)if(!(p->moodLocks&(1<<b))){
+        int d=(root+move[style][b])%7;
+        if(variant>=8&&b>0&&b<7){
+            seed=seed*1664525u+1013904223u;
+            if(seed&0x40000000u){
+                int last=(p->changes[(b-1)*16]-1)%7;
+                d=(last+((int[]){2,3,4,5})[seed>>30])%7;
+            }
+        }
+        int q=b==0?quality:b==7&&style!=3?3:b==4?2:quality;
+        memset(p->changes+16*b,0,16);
+        p->changes[16*b]=moodCode(d,q,!!major);
+        if((variant&4)&&(b==3||b==7))p->changes[16*b+12]=moodCode((d+3)%7,1,!!major);
+    }
+}
+
+static void cutVoice(Engine *e,const Project *p,int part,int step,float gain){
+    Sample s=e->own[3];
+    if(part<1||part>16)return;
+    int j=part-1;
+    int order=e->grains.holdOrder?e->grains.holdOrder-1:p->texture.order;
+    if(step>=0){
+        if(order==1)j=15-j;
+        if(order==2)j=(j+4)&15;
+        if(order==3)j^=2;
+    }
+    if(e->noteEvent){e->noteEvent(e->noteContext,3,60+j,96);return;}
+    if(s.frames<256)return;
+    for(int i=0;i<24;i++)if(e->voice[i].mixLane==3&&e->voice[i].sample.pcm==s.pcm)
+        e->voice[i].gateFrames=-1;
+    int from=(int)((long long)s.frames*j/16);
+    s.frames=(int)((long long)s.frames*(j+1)/16);
+    Voice *v=start(e,step<0?5:3,s,1,gain);
+    v->pos=from;v->mixLane=3;v->attackStep=1.f/48;
+    if(step<0)e->hitSerial[3]++;
+}
+void playCut(Engine *e,const Project *p,int cut){cutVoice(e,p,cut,-1,.7f);}
+
+static void acidReply(Engine *e,const Project *p,int overlay){
+    int j=e->step&15,mode=p->texture.acid;
+    if(!(((unsigned[]){0,0x4444,0x9292,0x5a4a})[mode]&(1u<<j)))return;
+    int code=overlay?moodAt(p,e->moodBar,j):1;
+    int degree=(code?code-1:0)%7+(j>=12?4:j>=7?2:0);
+    int note=48+p->key+moodTone(degree,code>35);
+    while(note>68)note-=12;
+    if(e->noteEvent){e->noteEvent(e->noteContext,2,note,64);return;}
+    Voice *v=start(e,2,studioBank[10][2],exp2f((note-36)/12.f),.21f);
+    v->mixLane=2;v->acid=1;v->acidEnv=(j&2)?1.28f:.82f;
+    v->gateFrames=SR*10/p->bpm;e->hitSerial[2]++;
+}
