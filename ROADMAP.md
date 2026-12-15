@@ -2,7 +2,10 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.27.0
+## Playable in 0.28.0
+
+- **Play set** follows the album order and preloads the next arrangement. Hold a section or jump on the next downbeat. Hardware checks should cover large samples, speech and take recording together.
+- **Layered synth voices** add Strings, Glass, Drawbar and Tape EP. Another uses the last phrase to choose new notes.
 
 - **Auto** turns one groove into a saved, editable track with section roles, a transition countdown and next-bar jumps. Arc 128 plays from the saved arrangement.
 

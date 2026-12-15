@@ -22,6 +22,8 @@ static int lesson;
 u32 __stacksize__=128*1024;
 #define BLOCK 256
 static Engine synth;
+static SetRun concert;
+static int setActive,setMode;
 static Recorder tape;
 #define capturing (atomic_load(&tape.state)==TAKE_LIVE)
 #define takePending (atomic_load(&tape.state)==TAKE_END||atomic_load(&tape.state)==TAKE_RETRY)
@@ -113,8 +115,13 @@ static void stream(void *arg){
             wasEmpty=empty;
         }else primed++;
         int16_t *out=buffers+slot*2*BLOCK;u64 mixStart=svcGetSystemTick();
+        if(setActive){
+            checkRecorderRoom(&tape,&concert.engine,&concert.song,BLOCK);
+            renderSet(&concert,out,BLOCK);
+        }else{
         checkRecorderRoom(&tape,&synth,&project,BLOCK);
         mixCueBlock(out,BLOCK);
+        }
         for(int i=0;i<96;i++){
             int a=out[i*4],b=out[i*4+1];
             scope[i]=abs(a)>abs(b)?a:b;
@@ -167,7 +174,7 @@ static void reap(int wait){
 }
 static void finishRecorder(int wait){
     if(atomic_load(&tape.ioFailed)&&capturing){
-        LightLock_Lock(&lock);stopRecorder(&tape,&synth,&project);LightLock_Unlock(&lock);
+        LightLock_Lock(&lock);stopRecorder(&tape,setActive?&concert.engine:&synth,setActive?&concert.song:&project);LightLock_Unlock(&lock);
     }
     int result=collectRecorder(&tape,wait);
     if(result>0){
@@ -183,13 +190,13 @@ static void record(void){
     }
     if(state==TAKE_END){tell("Finishing take and echo tail");return;}
     if(state==TAKE_LIVE){
-        LightLock_Lock(&lock);stopRecorder(&tape,&synth,&project);LightLock_Unlock(&lock);
+        LightLock_Lock(&lock);stopRecorder(&tape,setActive?&concert.engine:&synth,setActive?&concert.song:&project);LightLock_Unlock(&lock);
         tell("Saving take and two-second tail");return;
     }
     char title[sizeof project.songName];
     LightLock_Lock(&lock);
-    memcpy(title,project.songName,sizeof title);
-    int bpm=project.bpm;
+    memcpy(title,setActive?concert.song.songName:project.songName,sizeof title);
+    int bpm=setActive?concert.song.bpm:project.bpm;
     LightLock_Unlock(&lock);
     if(beginRecorder(&tape,EXPORTS,title,bpm))tell("Recording / Select or Save take to finish");
     else tell("Recording unavailable / check SD space");
@@ -434,6 +441,7 @@ static void undoAlbum(void){
     if(page==ALBUM_PAGE)showAlbum();
     tell("Album edit undone");
 }
+#include "concert.inc"
 static void albumTouch(int x,int y){
     AlbumBook previous=albumBook;AlbumPlan *plan=&albumBook.plan[albumBook.active];
     if(page==ALBUM_PICK){
@@ -478,7 +486,7 @@ static void albumTouch(int x,int y){
         albumPage=albumSelected/8;keepAlbum(&previous);
     }else if(y>=177&&y<210){
         if(writer&&jobType==4){atomic_store(&jobCancel,1);tell("Cancelling album render");}
-        else startAlbumJob();
+        else if(x<160)startConcert(plan);else startAlbumJob();
     }
 }
 static void renameSong(void){
@@ -1636,6 +1644,10 @@ int main(void){
         if((down&KEY_START)&&!panel.editingText&&panel.deleteMode!=2)break;
         reap(0);finishVoice(0);
         finishRecorder(0);finishCue(0);
+        if(setMode){
+            concertUI(down,held,frame);
+            frame=(frame+1)%600;gspWaitForVBlank();continue;
+        }
         if(page!=LIBRARY)panel.deleteMode=0;
         if(panel.deleteMode==1&&(down&KEY_B)){
             panel.deleteMode=0;down=held=0;tell("Song kept");
@@ -1997,10 +2009,11 @@ int main(void){
     closeMicrophone(&micClip);
     LightLock_Lock(&lock);running=0;LightLock_Unlock(&lock);LightEvent_Signal(&refill);
     threadJoin(audioThread,U64_MAX);threadFree(audioThread);reap(1);
-    if(capturing)stopRecorder(&tape,&synth,&project);
+    if(capturing)stopRecorder(&tape,setActive?&concert.engine:&synth,setActive?&concert.song:&project);
     finishRecorder(1);
     if(atomic_load(&tape.state)==TAKE_RETRY&&retryRecorder(&tape))finishRecorder(1);
     freeRecorder(&tape);
+    if(setMode)closeConcert();
     finishCue(1);freeCueSamples(cue.incoming);
     finishVoice(1);save();
 cleanup:

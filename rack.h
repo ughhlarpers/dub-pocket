@@ -4,13 +4,14 @@
 #include "micclip.h"
 #include "clipview.h"
 #include "album.h"
-enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE};
+enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE,SET_PAGE};
 static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
 typedef struct {
     uint8_t airGrid[32][4];int airAt,airCount,airBar,airProgress;int inkBar,inkAt,inkErase;uint8_t inkHeard[32];
     uint8_t airGlow[4],airPitch[4];
+    int setIndex,setCount,setReady,setJump,setHold,setEcho,setEnd;char setNext[20];
     int droneNotes[3],dronePhase[3];
     Gravity gravity;int gravityBar;float gravityPhase;
     int grooveTarget,grooveBar,bowlForce,bowlPhase,bowlWriting,bowlSteps;

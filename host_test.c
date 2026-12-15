@@ -923,6 +923,41 @@ int main(int argc,char **argv){
         assert(a.trackIndex==drop+1&&a.formGain>.99f);
         stopTrack(&a,&q);
         puts("PASS Auto form over ten styles and four lengths, source protection, recall and drop jump");
+        static SetRun gig; Sample own[5]={0};
+        starter(&p);p.bpm=123;p.bars=1;p.sectionCount=1;p.sections[0]=(Section){0,1,0,0};
+        initPatch(&p.synth[1],3,8);q=p;q.bpm=97;initPatch(&q.synth[1],3,11);
+        assert(saveProject("sendtest",&q)&&readProject("sendtest",&q)&&q.synth[1].wave==11);
+        beginSet(&gig,&p,own,2);gig.next=q;gig.ready=1;
+        int end=(int)ceil(SR*240./123),left=end-1;
+        while(left){int n=left>777?777:left;renderSet(&gig,block,n);left-=n;}
+        assert(gig.index==0&&gig.engine.trackIndex==1);
+        renderSet(&gig,block,1);
+        assert(gig.landed&&gig.index==1&&gig.song.bpm==97&&gig.engine.remaining<=0);
+        assert(gig.engine.remaining> -1&&gig.engine.trackIndex==1);
+        renderSet(&gig,block,256);assert(gig.engine.step==0&&gig.engine.playing);
+        beginSet(&gig,&p,own,2);
+        for(int i=0;i<end+256;i+=256)renderSet(&gig,block,256);
+        assert(!gig.index&&gig.engine.playing&&gig.engine.trackIndex==1);
+        gig.next=q;gig.ready=1;gig.hold=1;
+        for(int i=0;i<end+256;i+=256)renderSet(&gig,block,256);
+        assert(!gig.index&&gig.engine.playing);
+        gig.jump=1;
+        for(int i=0;i<end+256;i+=256)renderSet(&gig,block,256);
+        assert(gig.index==1&&gig.engine.playing);
+        for(int w=8;w<12;w++){
+            initPatch(&p.synth[1],3,w);resetEngine(&a);a.stemOnly=4;p.grid[0][3]=1;
+            run(&a,&p,SR/3);assert(a.peak[0]>.0001f&&a.peak[1]>.0001f);
+        }
+        puts("PASS live set fractional handoff, delayed loader, hold, jump and four layered synth voices");
+        static uint8_t phrases[64][128];int unique=0;
+        starter(&p);generateMood(&p,1,0);p.moodLocks=1;memcpy(phrases[0],p.changes,128);
+        for(int i=0;i<64;i++){
+            generateMood(&p,1,1);assert(!memcmp(phrases[0],p.changes,16));
+            int j=0;while(j<unique&&memcmp(phrases[j],p.changes,128))j++;
+            if(j==unique)memcpy(phrases[unique++],p.changes,128);
+        }
+        assert(unique>48);
+        printf("PASS %d distinct phrases in 64 Another taps with first bar locked\n",unique);
     }
     {
         Project p;starter(&p);resetEngine(&a);a.playing=0;

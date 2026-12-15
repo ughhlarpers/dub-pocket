@@ -58,6 +58,10 @@ void generateMood(Project *p,int mood,int another){
                                        "10120101","23213231","12112121","01401010"};
     int m=mood-1,major=m==1||m==2||m>=5;
     unsigned take=another&&p->mood==mood?p->moodTake+1u:0;
+    // Feed the last phrase back into Another so a session need not return
+    // to the same three paths. Save the actual notes, never a playback RNG.
+    unsigned pathSeed=2166136261u;
+    for(int j=0;j<128;j++)pathSeed=(pathSeed^p->changes[j])*16777619u;
     p->mood=mood;p->moodOn=1;p->moodTake=take%24;
     for(int b=0;b<8;b++){
         if(p->moodLocks&(1<<b))continue;
@@ -68,6 +72,17 @@ void generateMood(Project *p,int mood,int another){
         if(take>=3&&b>0&&b<7&&((take/3+b)&1))
             d=paths[m][(take+1)%3][(b+take/3)%8]-'1';
         int q=colors[m][(b+take/3)%8]-'0';
+        if(take){
+            pathSeed=pathSeed*1664525u+1013904223u;
+            unsigned pick=pathSeed>>16;
+            if(b>0&&b<7){
+                int prior=(p->changes[(b-1)*16]-1)%7;
+                if((pick&7)<(m==3?4:1))d=prior;
+                else if((pick&7)<=5)d=(prior+((int[]){2,3,4,5,6,1,3,4})[(pick>>3)&7])%7;
+                if(d==(major?6:1))d=(d+1)%7;
+            }
+            if(pick&256)q=((int[]){0,1,3,4,1,2,0,2})[(pick>>9)&7];
+        }
         if(d==(major?6:1))q=0;
         if(q==4&&moodTone(d+5,major)-moodTone(d,major)!=9)q=1;
         if(q==3&&moodTone(d+3,major)-moodTone(d,major)!=5)q=2;

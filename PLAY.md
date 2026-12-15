@@ -1,4 +1,4 @@
-# Dub Pocket 0.27.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.28.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,23 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the twenty supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the twenty-four supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Play a continuous set
+
+1. For the demo, import **01 After**, **02 Loop**, **03 Skip** and **04 North** through **Grid > New > Open saved songs > Song packs**. You can also use your own songs. Each plays its saved Track arrangement.
+2. Open **Record > Album**. Choose an empty draft using the title at the top. Tap **Add songs** and tap the songs in order, then **Done**. Move the selected entry left or right if needed.
+3. Tap **Play set**. The first song loads, then the next song loads in the background. Read the next title and bars remaining on the touch screen. The player changes tempo on the incoming downbeat. The previous delay and room continue across the change. Echo on adds a throw over the last beat. Echo off skips that throw.
+4. **A** holds the current arrangement section. Tap again to let it advance. **X** queues the loaded song for the next bar. Press X again to cancel before the downbeat. If loading runs late, the last section repeats. If loading fails, check the files and tap X to retry.
+5. Hold **L** for echo or **R** for room. **Select** starts or finishes a stereo take. Press it before the first change to record across songs. The file uses the song and tempo at the start of recording. Wait for the take to finish saving. Press **B** twice to exit. Your original song stays in the editor.
+
+The player changes songs at a bar boundary. For a smooth blend choose compatible tempos and leave room for the previous echo. It does not stretch audio or mix two full rhythm sections together. Export album still makes separate WAV files. Use Record in Play set for a single continuous WAV.
+
+## Explore the new synth sounds
+
+Open **Kit > Synth > Chords**. Tap **More** until you see Strings, Glass, Drawbar and Tape EP. Tap one and press Hear. Try longer attacks on Strings, a low Bright setting and high Sweep on Glass, or short Length on Drawbar. Variation changes the four knobs. Undo brings back the previous settings.
+
+The Chords lane layers three oscillators. Bass uses a single centered oscillator. In Moods, lock a bar and tap **Another**. Each new progression uses the previous notes to pick its next path. Save a phrase you want to revisit. Repeats are possible.
 
 ## Arrange one groove automatically
 
@@ -196,7 +212,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP29. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP30. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -251,7 +267,7 @@ To skip presets, go straight to **Grid → Harmony → Draw**. On a song without
 
 **Keep the whole phrase.** Use **Save** for the editable song. Tap **Record** and choose **Cycle** for audio of all eight bars. A four-pass rule on a four-bar pattern extends the cycle to sixteen bars. **Export loop** still prints only the current one, two or four bars. Home, Lift, Tension and the back triggers switch to held harmony. Tap the mood again to resume. Stage and Arrange sections with an explicit chord override the mood, so choose Follow to let the progression play.
 
-**Play the demo.** Open **Grid → New → Open saved songs → Song packs**, tap **Evening Swim**, then **Import a copy**. Tap **Harmony**. The demo starts with Deep. Tap **Another** once for Deep B and again for Deep C. The listening clips use a common level and short fades at the boundaries.
+**Play the demo.** Open **Grid → New → Open saved songs → Song packs**, tap **Evening Swim**, then **Import a copy**. Tap **Harmony**. The demo starts with Deep. Tap **Another** to explore new answers. Older listening clips used the earlier chord generator. The listening clips use a common level and short fades at the boundaries.
 
 ## Shape the groove while playing
 

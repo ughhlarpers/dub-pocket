@@ -1,5 +1,5 @@
 #include "presets.h"
-static const char *const waveNames[]={"Bell","Pulse","Organ","Saw","Sub","Acid","Piano","Choir"};
+static const char *const waveNames[]={"Bell","Pulse","Organ","Saw","Sub","Acid","Piano","Choir","Strings","Glass","Drawbar","Tape EP"};
 static void toneScreen(Screen s,const Panel *v){
     int row=v->synthLane,chosen=toneIndex(row,&v->p.synth[row]);
     for(int k=0;k<2;k++)button(s,k*106,23,106,31,k?"Chords":"Bass",row==k);
@@ -50,7 +50,9 @@ static void studioFeedback(Screen s,const Panel *v){
             left+=p->sections[after++].bars;
         if(v->nextPart){left=1;after=v->nextPart-1;}
         snprintf(text,sizeof text,"%d %s > %s",left,left==1?"bar":"bars",
-                 after<p->sectionCount?partName(p,after):"End");
+                 after<p->sectionCount?partName(p,after):v->page==SET_PAGE&&v->setNext[0]?"Next song":"End");
+        if(v->page==SET_PAGE&&v->setHold)strcpy(text,"Holding this part");
+        if(v->page==SET_PAGE&&v->setJump)strcpy(text,"Next downbeat");
         type(s,138,157,text,MINT,1);
     }
     snprintf(text,sizeof text,"%d:%02d / %d:%02d",sec/60,sec%60,end/60,end%60);
@@ -102,7 +104,7 @@ static void synthScreen(Screen s,const Panel *v){
     Patch a=v->p.synth[v->synthLane];
     button(s,0,23,106,31,"Bass",!v->synthLane);button(s,106,23,106,31,"Chords",v->synthLane);
     button(s,212,23,108,31,a.on?"Synth on":"Use synth",a.on);
-    int group=a.wave&4;
+    int group=a.wave&12;
     for(int i=0;i<4;i++)button(s,64*i,55,64,32,waveNames[group+i],a.on&&a.wave==group+i);
     button(s,256,55,64,32,"More >",0);
     int vals[]={a.color,a.attack,a.decay,a.sweep};char b[28];

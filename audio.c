@@ -127,6 +127,7 @@ static void stageBoundary(Engine *e,Project *p){
 }
 #include "performance.inc"
 #include "form.inc"
+#include "set.inc"
 static int layerMutes(const Engine *e,const Project *p){
     if(e->soloMask)return 31&~e->soloMask;
     return p->mute|(e->liveNow==LIVE_BREAK?5:0)|(e->stage.mode?e->stage.current.mutes:e->trackIndex?p->sections[e->trackIndex-1].mutes:0);

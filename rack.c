@@ -347,6 +347,26 @@ static void airScreen(Screen s,const Panel *v){
 }
 void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
+    if(v->page==SET_PAGE){
+        snprintf(b,sizeof b,"LIVE SET   %02d / %02d",v->setIndex+1,v->setCount);
+        type(s,8,9,b,MINT,1);type(s,242,9,v->recording?"REC":"SELECT REC",v->recording?RED:DIM,1);
+        type(s,9,30,v->p.songName,TXT,2);
+        int elapsed=v->sectionBar;
+        for(int i=0;i<v->trackIndex-1;i++)elapsed+=v->p.sections[i].bars;
+        int bars=trackBars(&v->p);if(!v->trackIndex)elapsed=bars;
+        rect(s,9,55,302,4,MID);rect(s,9,55,bars?302*elapsed/bars:0,4,MINT);
+        snprintf(b,sizeof b,"%d BPM    %d %s left",v->p.bpm,bars-elapsed,bars-elapsed==1?"bar":"bars");type(s,9,67,b,TXT,1);
+        type(s,9,90,v->setReady?"NEXT":v->setNext[0]?"LOAD":"LAST",AMB,1);
+        type(s,49,90,v->setNext[0]?v->setNext:"End of set",TXT,1);
+        button(s,0,108,106,48,v->setHold?"A / Resume":"A / Hold",v->setHold);
+        button(s,106,108,108,48,v->setEcho?"Echo on":"Echo off",v->setEcho);
+        button(s,214,108,106,48,v->setJump?"Cancel":v->setReady?"X / Next":v->setNext[0]?"Loading":"Last",v->setJump);
+        button(s,0,158,160,45,"L / Echo",v->liveNext);
+        button(s,160,158,160,45,"R / Room",v->liveNow);
+        button(s,0,205,160,35,v->setEnd?"Confirm exit":"B / Exit",v->setEnd);
+        button(s,160,205,160,35,v->recording?"Save take":"Record",v->recording);
+        return;
+    }
     if(v->editingText){phraseScreen(s,&v->draft);return;}
     if(v->deleteMode==2){
         type(s,18,23,"DELETE SONG?",RED,2);
@@ -574,7 +594,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<4;i++)button(s,i*80,147,80,26,ops[i],0);
         if(v->albumJob)snprintf(b,sizeof b,"Cancel export  /  %d of %d  /  %d%%",v->jobTrack+1,v->jobTracks,v->jobPercent);
         else snprintf(b,sizeof b,"Export album  /  %d tracks",v->album.count);
-        button(s,0,177,320,33,b,v->albumJob);
+        if(v->albumJob)button(s,0,177,320,33,b,1);
+        else{button(s,0,177,160,33,"Play set",1);button(s,160,177,160,33,"Export album",0);}
     }else if(v->page==ALBUM_PICK){
         button(s,0,23,92,26,"< Done",0);snprintf(b,sizeof b,"Shelf %d/4",v->shelf+1);type(s,101,32,b,TXT,1);
         button(s,180,23,70,26,"<",0);button(s,250,23,70,26,">",0);

@@ -135,7 +135,7 @@ typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;c
 extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
     int oscillator;
-    float phase,phase2,waveColor,waveSweep;
+    float phase,phase2,phase3,waveColor,waveSweep;
     float attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
 enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
 typedef struct {
@@ -183,6 +183,14 @@ typedef struct {
     int led[5],ledCount,moodBar;unsigned noise;int padMotionWrite,chordBar,cycleDegree;
     Sample own[5];unsigned pending;uint8_t queuedSlice[5];
 } Engine;
+typedef struct {
+    Engine engine;
+    Project song,next;
+    Sample incoming[5],retired[5];
+    int index,count,ready,landed,hold,jump,echo,fade;
+} SetRun;
+void beginSet(SetRun *s,const Project *first,const Sample own[5],int count);
+void renderSet(SetRun *s,int16_t *out,int frames);
 const char *timbreName(int bank,int lane);
 /* Freeze the last automated position in the render copy before the export tail. */
 static inline void holdTailPad(const Engine *e,Project *p){

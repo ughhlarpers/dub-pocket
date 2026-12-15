@@ -14,7 +14,15 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.27.0 prerelease
+## Try the 0.28.0 prerelease
+
+[Four Tracks · 5:52](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Four-Tracks.mp3) · [Watch the live set](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Four-Tracks.mp4) · [Three transitions](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Transitions.mp3) · [Isolated keys](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Keys.mp3) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.28.0)
+
+Add saved songs to [Record > Album > Play set](PLAY.md#play-a-continuous-set). Hold a section with A or jump to the next song with X. The host demo uses the set player to move through four saved arrangements. Tape EP opens at 112 BPM, Drawbar takes over at 1:00, Glass at 2:20 and Strings at 3:50.
+
+The four editable songs are in the ZIP. Back up songs and samples first. The app reads older songs and saves DP30.
+
+### Auto arrangements in 0.27.0
 
 [Listen to Arc 128](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.27.0/Arc-128.mp3) · [Watch Auto play the song](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.27.0/Arc-128.mp4) · [Ten editable arrangements and MP3s](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.27.0/Ten-Tracks.zip) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.27.0)
 

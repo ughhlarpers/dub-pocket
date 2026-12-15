@@ -77,7 +77,7 @@ static void synthAction(int x,int y){
     if(y<54){
         if(!s->on&&!s->decay&&!s->attack&&!s->color&&!s->sweep)initPatch(s,2+synthLane,1);
         else s->on=!s->on;
-    }else if(y<87)initPatch(s,2+synthLane,x>=256?(s->wave^4):((s->wave&4)+x/64));
+    }else if(y<87)initPatch(s,2+synthLane,x>=256?((s->wave+4)%12):((s->wave&12)+x/64));
     else if(y<172){
         if(!s->on&&!s->decay)initPatch(s,2+synthLane,1);
         s->on=1;patchDrag=x/160+2*((y-88)/42);patchMove(x);

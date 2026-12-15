@@ -1,11 +1,34 @@
 // Tables are built before audio starts. The refill path only interpolates.
 #include "extra_waves.h"
-static float shapes[8][9][257];
+static float shapes[12][9][257];
+// Harmonic spectra for bowed ensemble, struck glass, drawbars and tape keys.
+// Phase is periodic and all expensive synthesis happens before playback.
+static void layerTables(void){
+    for(int k=0;k<=8;k++){
+        float b=k*.125f;
+        for(int i=0;i<256;i++){
+            float t=i*.0245436926f,a=sinf(t),o=sinf(2*t),f=sinf(3*t);
+            float bowed=a;
+            for(int h=2;h<=12;h++)bowed+=sinf(h*t+.11f*h)*powf(.58f+.39f*b,h-1)/h;
+            shapes[8][k][i]=.62f*bowed;
+            shapes[9][k][i]=.53f*sinf(t+(.2f+1.55f*b)*sinf(3*t))+.2f*a+.14f*sinf(5*t);
+            shapes[10][k][i]=.52f*a+.23f*o+.18f*f+b*(.14f*sinf(4*t)+.09f*sinf(6*t)+.08f*sinf(8*t));
+            shapes[11][k][i]=.57f*a+.20f*sinf(2*t+.45f)+(.04f+.21f*b)*f+.09f*b*sinf(7*t);
+        }
+        for(int w=8;w<12;w++)shapes[w][k][256]=shapes[w][k][0];
+    }
+}
 static void prepareWaves(void){
     static int ready;
-    if(!ready){makeWaves(shapes);extraWaves(shapes+4);ready=1;}
+    if(!ready){makeWaves(shapes);extraWaves(shapes+4);layerTables();ready=1;}
 }
 void initPatch(Patch *s,int lane,int wave){
+    if(wave>=8&&wave<12){
+        static const Patch layers[]={{1,8,52,47,96,17},{1,9,20,2,78,84},{1,10,52,9,68,32},{1,11,37,4,86,73}};
+        *s=layers[wave-8];
+        if(lane==2){s->attack=3;s->decay=41;s->color/=2;}
+        return;
+    }
     *s=(Patch){1,wave,((int[]){45,65,46,60,35,57,64,55})[wave],lane==2?2:wave==2?53:8,
                lane==2?43:wave==2?92:50,wave==0?72:46};
 }
@@ -26,6 +49,11 @@ static void oscStart(Voice *v,const Patch *s,int lane,int note){
     v->waveSweep=s->sweep*.01f;
     float time=.16f+s->decay*s->decay*(lane==2?.00013f:.00037f);
     float attack=.002f+s->attack*s->attack*.00005f;
+    if(s->wave>=8&&lane==3){
+        time*=s->wave==8?1.7f:1.25f;
+        v->phase2=(float)((note*41)%256);v->phase3=(float)((note*17)%256);
+        v->gain*=1.16f;
+    }
     v->sample=(Sample){.frames=(int)((time+attack)*SR),.rate=SR,.channels=1};
     v->attackStep=1.f/(SR*attack);
     v->releaseGain=1;v->releaseMultiplier=expf(-5.7f/(time*SR));
@@ -39,11 +67,22 @@ static inline void oscSample(Voice *v,const Project *p,float *l,float *r){
     *l=*r=a;
     if(v->mixLane==3){
         float b=waveAt(v->oscillator-1,color,v->phase2);
+        if(v->oscillator>=9){
+            int w=v->oscillator-1;
+            float spread=w==8?.0051f:w==9?.0018f:w==10?.0024f:.0036f;
+            float c=waveAt(w,color*.82f,v->phase3);
+            *l=.64f*a+.38f*b+.06f*c;*r=.64f*a+.06f*b+.38f*c;
+            v->phase2+=v->delta*(1.f+spread);
+            v->phase3+=v->delta*(w==9?2.006f:1.f-spread*.81f);
+            if(v->phase2>=256)v->phase2-=256;
+            while(v->phase3>=256)v->phase3-=256;
+        }else{
         *l=.82f*a+.18f*b;*r=.25f*a+.75f*b;
         v->phase2+=v->delta*1.004f;
         if(v->phase2>=256)v->phase2-=256;
     }
+    }
     v->phase+=v->delta;
     if(v->phase>=256)v->phase-=256;
-    v->waveSweep*=.99943f;
+    v->waveSweep*=v->oscillator==10?.99973f:v->oscillator==12?.99982f:.99943f;
 }
