@@ -1,4 +1,4 @@
-# Dub Pocket 0.14.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.15.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,28 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the eight supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the nine supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Try the new sounds
+
+1. Tap **Grid → New → House**. Open **Kit → Synth → Presets**. Choose **Bass**, tap **Dub Sub**, then try **Acid 303**. Each choice replaces that lane's sound. While playing, listen for the next note. When stopped, a tap plays a preview. **Hear** plays it again and **Undo** takes you back.
+2. Switch to **Chords**. Try Garage EP, Dub Chord or Slush Pad. **Edit tone** opens the sliders. Tap **More >** to switch between two sets of four waves. Each tap also plays the corresponding wave in the other set.
+3. Try **Kit → Sound edit → Kick**. Punch, Rumble, Snap and Sub are the new drums. Switch to **Perc** and try Shut, Metal, Shake and Ride. Painted percussion hits keep their own sound. **Kit** in the bank grid selects the factory voice for that lane. To hear a WAV again, assign it in User WAVs.
+
+## Perform an arrangement
+
+Import **D minor 126** from **Grid → New → Open saved songs → Song packs**. Choose **Import a copy**. Open **Grid → Track** and tap **Play** beside the time. Return to **Grid → Live**.
+
+- **Break**, **Fill** and **Answer** take priority over the automatic move for one bar. Tap **Cancel** to clear a gesture. X can fill the current bar.
+- **Previous**, **Restart** and **Next** jump on the next bar. Restart goes to the start of this part. **No jump** cancels the queued jump. A gesture can travel with a jump.
+- The top screen shows what you hear. A part can silence a lane even if you enabled it on the bottom screen.
+- **Select** starts a take. Try **DJ FX** and hold L for an echo. Press **Select** again to finish. Stop the arrangement to get the A/B mix buttons back.
+
+## Take the parts into another studio
+
+**Grid → Track → Stems** exports five stereo WAVs in a newly numbered folder under `/3ds/dub-pocket/exports/`. Line up kick, percussion, bass, chords and voice at time zero in your DAW. All have the same length and two-second tail. Empty or muted lanes can be silent. Each pass runs the arrangement with its own effect returns. The sum can sound different from the stereo master because effects and compression react to their input.
+
+Allow about 160 MB free for a four-minute song. Wait for the folder name before exiting. Stems render the saved musical structure and current edits. Use **Record take** to capture jumps, live gestures and manual playing.
 
 ## Turn a loop into a track
 
@@ -42,7 +63,7 @@ Open **Kit → Sound edit**, tap a lane and try any bank. Press has a hard kick,
 
 ## Recover an earlier song
 
-Keep a separate copy of projects and samples before installing. On first save of an older song, Dub Pocket keeps its original project file as **pre14.dp** in the song folder. To recover it, open the upgraded song, then **Record → Audio check → Open pre-14 copy**. Recovery needs a free slot and keeps the current song. If a different pre-upgrade file already exists, it is kept under a numbered name such as pre14-001.dp. The backup references existing samples. It does not contain the WAVs. New 0.14 songs use two rotating saves and have no pre-upgrade copy.
+Keep a separate copy of projects and samples before installing. On first save of an older song, Dub Pocket keeps its original project file as **pre15.dp** in the song folder. To recover it, open the upgraded song, then **Record → Audio check → Open pre-15 copy**. Recovery needs a free slot and keeps the current song. If a different pre-upgrade file already exists, it is kept under a numbered name such as pre15-001.dp. The backup references existing samples. It does not contain the WAVs. New 0.15 songs use two rotating saves and have no pre-upgrade copy.
 
 ## Start playing in two taps
 
@@ -56,7 +77,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP18. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP19. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -157,7 +178,7 @@ For a finished piece to take apart, open **Grid → Tools → Song → Library �
 
 ## Play notes straight into the loop
 
-Open **Pattern → Play pads**, or use the **Play pads** footer on Kit, FX or Record. **Kit** has kick, percussion colors, bass, chord and voice. **Bass** has eight degrees of the current harmony. **Chops** plays four slices of the selected instrument. Tap **Overdub** and play a pass. You hear each tap immediately. Dub Pocket writes its nearest swung sixteenth or eighth, including accented hits, selected percussion sounds, slices and bass degrees. Early taps sound once. Tap **Overdub** again to keep the pass, or **Undo** to undo it. Leaving the pads ends overdub. X toggles accent on this page.
+Open **Pattern → Play pads**, or use the **Play pads** footer on FX or Record. **Kit** has kick, percussion colors, bass, chord and voice. **Bass** has eight degrees of the current harmony. **Chops** plays four slices of the selected instrument. Tap **Overdub** and play a pass. You hear each tap immediately. Dub Pocket writes its nearest swung sixteenth or eighth, including accented hits, selected percussion sounds, slices and bass degrees. Early taps sound once. Tap **Overdub** again to keep the pass, or **Undo** to undo it. Leaving the pads ends overdub. X toggles accent on this page.
 
 For a ghost hit or ratchet, hold its grid cell and tap **Edit >**. Drag **Velocity** from 1% to 127%. **Repeat 2, 3 or 4** divides that particular swung step into equal intervals with a diminishing level. Different lanes can roll independently. The hit and echo conditions still apply. Use the lane and step strips to move directly to another hit. **Reset shape** restores the ordinary velocity, single attack and default hit/echo rules.
 

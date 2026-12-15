@@ -95,7 +95,7 @@ typedef struct {
     int echoDelay,echoPreviousDelay,echoRetime,echoWasCustom;
     float echoThrow,echoColor[2],echoDC[2],echoStyle[3];
     uint8_t skipPad[5],skipPattern[5],rollParts[4],rollLeft[4];
-    unsigned rolling,soloMask;float duckTrigger,duckLevel,duckDepth;
+    unsigned rolling,soloMask;int stemOnly;float duckTrigger,duckLevel,duckDepth;
     Stage stage;
     Voice voice[24];int alloc,stealPos,stealLeft;float steal[2][32][2];
     // Dotted eighth at 70 BPM is the longest interval. Only active after a trigger.
@@ -135,6 +135,7 @@ void startTrack(Engine *e,Project *p);
 void stopTrack(Engine *e,Project *p);
 int trackBars(const Project *p);
 typedef int (*RenderProgress)(void *context,int done,int total);
+int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportTrack(const char *dir,Project p,const Sample own[5],char *name);
 extern const char *const moods[8],*const rhythms[8];

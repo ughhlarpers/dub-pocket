@@ -6,6 +6,14 @@ An offline groovebox for **New Nintendo 3DS and New Nintendo 3DS XL**. Tap a ste
 
 New here? The first launch walks you through a beat, a bass note, an editable save and a stereo export. On an existing installation open **Record → Guide**. [Follow the lesson from installation to playback](PLAY.md#install).
 
+## Play version 0.15
+
+Try **Kit → Synth → Presets** for 24 bass and chord sounds. **Kit → Sound edit** adds four kicks and four percussion sounds. Start an arrangement, then open **Grid → Live** to jump between parts and play fills. Tap **Track → Stems** to export five aligned stereo WAVs.
+
+![Bass presets](docs/tones15.png) ![Live performance](docs/live15.png)
+
+[Compare the presets](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/DP15-Presets.mp4) · [Try the included D minor 126 project](PLAY.md#perform-an-arrangement) · [Export stems](PLAY.md#take-the-parts-into-another-studio)
+
 ## Build a track
 
 Tap **Grid → New** and choose one of ten styles. Edit the groove, then tap **Track → Club → 4 min → Build new copy**. Jump between parts on the next bar. Shape bass and chords in **Kit → Synth**. Export audio or take the notes into another sequencer.
@@ -22,7 +30,7 @@ Tap **Grid → Live**. Store two mixes, recall one on the next bar, or play a on
 
 [Watch a 36-second performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.13.0/DP13-Live.mp4) · [Hear Press, Tine, Drift and Bite](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.13.0/DP13-Soundcheck.wav) · [Play your first set](PLAY.md#play-a-live-set-in-one-minute)
 
-Back up projects and samples before upgrading. Saves now use DP18. Older builds can open a stale song. See [recovery](PLAY.md#recover-an-earlier-song).
+Back up projects and samples before upgrading. Saves now use DP19. Older builds can open a stale song. See [recovery](PLAY.md#recover-an-earlier-song).
 
 ## Draw your own house chords
 

@@ -80,7 +80,7 @@ static uint32_t hash(const Project *p,size_t bytes){
 typedef struct {char magic[4];uint32_t seq,sum;Project p;} Save;
 static int slot(const char *dir,int i,Save *s){
     char path[320];
-    if(i==2)snprintf(path,sizeof(path),"%s/pre14.dp",dir);
+    if(i==2)snprintf(path,sizeof(path),"%s/pre15.dp",dir);
     else snprintf(path,sizeof(path),"%s/session%d.dp",dir,i);
     FILE *f=fopen(path,"rb");if(!f)return 0;
     memset(s,0,sizeof(*s));size_t size=fread(s,1,sizeof(*s),f);fclose(f);
@@ -103,7 +103,7 @@ static int slot(const char *dir,int i,Save *s){
     int v15=!memcmp(s->magic,"DP15",4);
     int v14=!memcmp(s->magic,"DP14",4);
     size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):sizeof(Project);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
     if(legacy||v2||v3||v4||v5){
         memset((char*)&s->p+offsetof(Project,accent),0,sizeof(Project)-offsetof(Project,accent));
@@ -117,7 +117,7 @@ static int slot(const char *dir,int i,Save *s){
             StepShape sh=s->p.shape[j][lane][step];if(sh.repeats>3||sh.velocity>127)return 0;
         }
         if(s->p.composer[j].feel>2||s->p.composer[j].scope>3||s->p.composer[j].follow>1)return 0;
-        if(s->p.timbre[j]>11||s->p.softness[j]>100||s->p.damping[j]>100||s->p.shortening[j]>100)return 0;
+        if(s->p.timbre[j]>(j<2?15:11)||s->p.softness[j]>100||s->p.damping[j]>100||s->p.shortening[j]>100)return 0;
         if(s->p.source[j]>=(j==2?11:6))return 0;
         for(int i=0;i<STEPS;i++)if(s->p.percHit[j][i]>6||s->p.bassStyle[j][i]>2)return 0;
     }
@@ -136,7 +136,7 @@ static int slot(const char *dir,int i,Save *s){
     }
     for(int i=0;i<2;i++){
         Patch a=s->p.synth[i];
-        if(a.on>1||a.wave>3||a.color>100||a.attack>100||a.decay>100||a.sweep>100)return 0;
+        if(a.on>1||a.wave>7||a.color>100||a.attack>100||a.decay>100||a.sweep>100)return 0;
     }
     if(s->p.formStyle>2||s->p.formMinutes>6)return 0;
     for(int i=0;i<16;i++)if(s->p.energy[i]>5)return 0;
@@ -205,7 +205,7 @@ int readBackup(const char *dir,Project *p){
 // Do this once, before either rotating slot is overwritten by the upgrade.
 static int preserveOld(const char *dir,int prev,Save *old){
     char path[320],temp[320];struct stat st;
-    snprintf(path,sizeof path,"%s/pre14.dp",dir);
+    snprintf(path,sizeof path,"%s/pre15.dp",dir);
     unsigned seq=old->seq,sum=old->sum;
     int exists=!stat(path,&st);
     if(!exists&&errno!=ENOENT)return 0;
@@ -215,7 +215,7 @@ static int preserveOld(const char *dir,int prev,Save *old){
     size_t bytes=fread(old,1,sizeof(*old),in);
     int ok=bytes>=offsetof(Save,p)&&!ferror(in);fclose(in);
     if(!ok)return 0;
-    snprintf(temp,sizeof temp,"%s/pre14.tmp",dir);
+    snprintf(temp,sizeof temp,"%s/pre15.tmp",dir);
     FILE *out=fopen(temp,"wb");if(!out)return 0;
     ok=fwrite(old,1,bytes,out)==bytes;
     if(fclose(out)||!ok)return 0;
@@ -224,7 +224,7 @@ static int preserveOld(const char *dir,int prev,Save *old){
         // Archive that file before installing the newer recovery point.
         char archive[320];int moved=0;
         for(int n=1;n<=999;n++){
-            snprintf(archive,sizeof archive,"%s/pre14-%03d.dp",dir,n);
+            snprintf(archive,sizeof archive,"%s/pre15-%03d.dp",dir,n);
             if(!stat(archive,&st))continue;
             if(errno!=ENOENT||rename(path,archive))return 0;
             moved=1;break;
@@ -244,8 +244,8 @@ int saveProject(const char *dir,const Project *p){
         }
     }
     uint32_t seq=s.seq;
-    if(prev>=0&&memcmp(s.magic,"DP18",4)&&!preserveOld(dir,prev,&s))return 0;
-    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP18",4);
+    if(prev>=0&&memcmp(s.magic,"DP19",4)&&!preserveOld(dir,prev,&s))return 0;
+    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP19",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
     int ok=fwrite(&s,sizeof(s),1,f)==1;
@@ -389,17 +389,18 @@ int exportMidi(const char *dir,Project p,char name[48]){
     }
     return 0;
 }
-int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
+static int renderPass(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context,int stem,const char *label){
     int body=(int)lround(SR*240.0*trackBars(&p)/p.bpm);
     Engine *e=calloc(1,sizeof(*e));if(!e)return 0;
     memcpy(e->own,own,sizeof(e->own));startTrack(e,&p);
     WaveOutput w={0};
-    if(!openWave(&w,dir,"Track",p.songName,p.bpm,body+TAIL,2,name)){free(e);return 0;}
+    e->stemOnly=stem;
+    if(!openWave(&w,dir,label,p.songName,stem?0:p.bpm,body+TAIL,2,name)){free(e);return 0;}
     int16_t block[1024*2];int ok=1;
     int nextUpdate=0;
     for(int at=0;at<body+TAIL;){
         if(progress&&at>=nextUpdate){
-            if(!progress(context,at,body+TAIL)){ok=0;break;}
+            if(!progress(context,at+(stem?stem-1:0)*(body+TAIL),(stem?5:1)*(body+TAIL))){ok=0;break;}
             nextUpdate=at+8192;
         }
         int tail=at>=body,remain=(tail?body+TAIL:body)-at;
@@ -413,8 +414,11 @@ int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name
         if(fwrite(block,4,n,w.file)!=(unsigned)n){ok=0;break;}
         at+=n;
     }
-    if(ok&&progress)ok=progress(context,body+TAIL,body+TAIL);
+    if(ok&&progress)ok=progress(context,(stem?stem:1)*(body+TAIL),(stem?5:1)*(body+TAIL));
     free(e);return finishWave(&w,ok);
+}
+int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
+    return renderPass(dir,p,own,name,progress,context,0,"Track");
 }
 int exportTrack(const char *dir,Project p,const Sample own[5],char *name){
     return exportTrackProgress(dir,p,own,name,NULL,NULL);
@@ -475,3 +479,5 @@ int reserveExportDir(const char *exports,const char *kind,const char *title,char
     }
     return 0;
 }
+
+#include "stems.inc"

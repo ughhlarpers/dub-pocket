@@ -128,6 +128,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
     if(v->page==TRACK_PAGE)trackScreen(s,v);
     else if(v->page==SYNTH_PAGE)synthScreen(s,v);
+    else if(v->page==TONES_PAGE)toneScreen(s,v);
     else if(v->page>=MOOD_PAGE&&v->page<=DRAW_PAGE)moodScreen(s,v);
     else if(v->page==LIVE_PAGE){
         const char *names[]={"Ready","Break","Fill","Answer","Mix A","Mix B"};
@@ -137,6 +138,15 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<16;i++)rect(s,158+10*i,29,8,i%4?7:11,v->playing&&i==v->liveBeat?AMB:i%4?WELL:MID);
         for(int l=0;l<5;l++)button(s,l*64,46,64,28,l==4?"Voice":lanes[l],!(v->p.mute&(1<<l)));
         for(int i=0;i<4;i++)button(s,i*80,75,80,38,i==3?"Cancel":names[i+1],i<3&&action==i+1);
+        if(v->trackIndex){
+            const char *nav[]={"Previous","Restart","Next","No jump"};
+            for(int i=0;i<4;i++)button(s,i*80,114,80,34,nav[i],0);
+            if(v->nextPart)snprintf(b,sizeof b,"PART %d / NEXT BAR > %d",v->trackIndex,v->nextPart);
+            else snprintf(b,sizeof b,"PART %d OF %d / JUMP ON NEXT BAR",v->trackIndex,v->p.sectionCount);
+            type(s,5,154,b,v->nextPart?AMB:DIM,1);
+            const char *go[]={"Track","DJ FX","Synth","Mixer"};
+            for(int i=0;i<4;i++)button(s,i*80,167,80,43,go[i],0);
+        }else{
         for(int i=0;i<2;i++){
             button(s,160*i,114,98,34,i?"Recall B":"Recall A",action==LIVE_A+i);
             button(s,160*i+98,114,62,34,i?"Store B":"Store A",v->p.snaps[i].stored);
@@ -144,6 +154,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         type(s,5,154,"WRITE A PART / UNDO TO GO BACK",DIM,1);
         const char *parts[]={"New perc","New bass","New stabs","Mixer >"};
         for(int i=0;i<4;i++)button(s,i*80,167,80,43,parts[i],0);
+        }
     }else if(v->page==STYLE_PAGE){
         button(s,0,23,160,28,"< Back to grid",0);button(s,160,23,160,28,"Open saved songs >",0);
         for(int i=0;i<10;i++){
@@ -341,7 +352,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,0,23,80,27,"< Songs",0);
         if(v->trackIndex)snprintf(b,sizeof b,"Stop  %02d / %02d",v->trackIndex,v->sectionBar+1);
         else snprintf(b,sizeof b,"Play %d bars",trackBars(&v->p));
-        button(s,80,23,130,27,b,v->trackIndex);button(s,210,23,110,27,v->writing?"Writing":"Export track",0);
+        button(s,80,23,130,27,b,v->trackIndex);button(s,210,23,110,27,v->writing==3?"Writing":"Export track",0);
         for(int i=0;i<16;i++){
             int x=i%8*40,y=52+i/8*24;
             if(i<v->p.sectionCount)snprintf(b,sizeof b,"%02d%c",i+1,65+v->p.sections[i].pattern);
@@ -394,7 +405,10 @@ void drawBottom(uint8_t *fb,const Panel *v){
             int imported=v->p.file[l][0]&&!(v->p.useFactory&(1<<l));
             int patch=v->p.source[l];
             const char *name=imported?v->p.file[l]:v->p.timbre[l]?timbreName(v->p.timbre[l],l):l==2&&patch>=6?extraBassNames[patch-6]:patches[patch][l];
-            if(l>=2&&v->p.synth[l-2].on)name=waveNames[v->p.synth[l-2].wave];
+            if(l>=2&&v->p.synth[l-2].on){
+                int n=toneIndex(l-2,&v->p.synth[l-2]);
+                name=n<0?waveNames[v->p.synth[l-2].wave]:toneName[l-2][n];
+            }
             snprintf(b,sizeof b,"%.28s",name);button(s,83,y,186,27,b,0);
             button(s,269,y,51,27,">",0);
         }
@@ -475,16 +489,17 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"%d%s",values[i],i<2?"%":i>=4?" ms":"");
             type(s,202,y+5,b,i==2&&values[i]?AMB:TXT,1);
         }
-        button(s,0,175,152,35,"Reset counters",0);button(s,152,175,168,35,"Open pre-14 copy",0);
+        button(s,0,175,152,35,"Reset counters",0);button(s,152,175,168,35,"Open pre-15 copy",0);
     }else if(v->page==REC){
         button(s,4,23,128,22,"Audio check >",0);button(s,132,23,70,22,"Guide",0);button(s,202,23,116,22,"Recover takes",0);
         if(v->takeState==4)strcpy(b,"Retry save take");else if(v->takeState==3)strcpy(b,"Finishing WAV");
         else if(v->recording)snprintf(b,sizeof b,"Save take   %02d:%02d",v->seconds/60,v->seconds%60);else strcpy(b,"Record take");
         button(s,4,48,312,43,b,v->recording);int passes=patternPasses(&v->p);
+        if(v->writing==2)snprintf(b,sizeof b,"Writing loop %d%%",v->jobPercent);else strcpy(b,"Export loop");
         if(passes>1){
-            button(s,4,95,156,43,"Export loop",0);snprintf(b,sizeof b,"Cycle / %d passes",passes);button(s,160,95,156,43,b,0);
-        }else button(s,4,95,312,43,"Export loop",0);
-        button(s,4,142,156,34,"Save project",0);button(s,160,142,156,34,"Mic sampler",0);if(v->writing)snprintf(b,sizeof b,"Writing %d%%",v->jobPercent);else strcpy(b,"Export track");
+            button(s,4,95,156,43,b,0);if(v->writing==5)snprintf(b,sizeof b,"Writing cycle %d%%",v->jobPercent);else snprintf(b,sizeof b,"Cycle / %d passes",passes);button(s,160,95,156,43,b,0);
+        }else button(s,4,95,312,43,b,0);
+        button(s,4,142,156,34,"Save project",0);button(s,160,142,156,34,"Mic sampler",0);if(v->writing==3)snprintf(b,sizeof b,"Writing track %d%%",v->jobPercent);else strcpy(b,"Export track");
         button(s,4,178,156,32,b,0);button(s,160,178,156,32,"Album >",0);
     }else if(v->page==VOICE){
         button(s,180,24,140,23,"Word echo >",v->p.lastEcho);
@@ -589,8 +604,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
     const char *left="Grid",*right="Play pads";
     if(v->page==DJ_PAGE)left="Cue song";
     if(v->page==KIT){left="Sound edit";right="Synth";}
-    if(v->page==TRACK_PAGE){left="Track WAV";right="MIDI";}
-    if(v->page==SYNTH_PAGE){left="Kit";right="Track";}
+    if(v->page==TRACK_PAGE){left=v->writing==3?"Writing":"Track WAV";right=v->writing==7?"Writing":"MIDI";}
+    if(v->page==SYNTH_PAGE){left="Presets";right="Track";}
+    if(v->page==TONES_PAGE){left="Hear";right="Kit";}
     if(v->page==PATTERN)left="Chord path";
     if(hasBarButtons(v->page)){left="< Bar";right="Bar >";}
     if(v->page==ARRANGE){left="< Section";right="Section >";}

@@ -17,9 +17,11 @@ static void studioBottom(Screen s,const Panel *v){
     int lane=v->studioLane;
     for(int i=0;i<4;i++)button(s,i*80,23,80,27,lanes[i],lane==i);
     const char *banks[]={"Kit","House","Garage","Vapor","Slush","08","09","Reed","Press","Tine","Drift","Bite"};
-    for(int i=0;i<12;i++){
-        int col=i%6,x=(col*320+5)/6;
-        button(s,x,50+i/6*24,((col+1)*320+5)/6-x,24,banks[i],p->timbre[lane]==i);
+    const char *drum[2][4]={{"Punch","Rumble","Snap","Sub"},{"Shut","Metal","Shake","Ride"}};
+    int cols=lane<2?8:6;
+    for(int i=0;i<cols*2;i++){
+        int col=i%cols,x=(col*320+cols-1)/cols;
+        button(s,x,50+i/cols*24,((col+1)*320+cols-1)/cols-x,24,i<12?banks[i]:drum[lane][i-12],p->timbre[lane]==i);
     }
     const char *patch=p->file[lane][0]&&!(p->useFactory&(1<<lane))?p->file[lane]:p->timbre[lane]?timbreName(p->timbre[lane],lane):"Original kit voice";
     snprintf(label,sizeof label,"%.43s",patch);type(s,6,101,label,MINT,1);

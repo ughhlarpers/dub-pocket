@@ -17,3 +17,4 @@ jobs:
       - run: cc -std=c11 -I. checks/test_form.c -o /tmp/form && /tmp/form
       - run: cc -std=c11 -I. checks/wave_test.c -lm -o /tmp/waves && /tmp/waves
       - run: python checks/verify_midi.py --self-test
+      - run: cc -std=c11 -I. checks/test_extra.c -lm -o /tmp/extra && /tmp/extra

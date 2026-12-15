@@ -54,10 +54,13 @@ for number, (title, action, why) in enumerate(steps, 1):
 parts.append(f"""<h2>Take a loop live</h2>
 <p>Tap Grid → Live. Store A, mute the kick, then Store B. Start a take and tap Recall A. Try Fill, Answer, then Break. Each lasts one bar. Tap Save take to keep the performance.</p>
 <figure><img src="{embedded(root/'docs'/'live13.png','image/png')}" alt="Live controls"> <img src="{embedded(root/'docs'/'mix13.png','image/png')}" alt="EQ and compression"></figure>
+<h2>Play the included project</h2>
+<p>Grid → New → Open saved songs → Song packs → D minor 126 → Import a copy. Tap Grid → Track and press Play beside the time. Go to Grid → Live for one-bar fills and jumps. Press Select to start or finish a take. Track → Stems exports five aligned WAV files.</p>
+<p>Kit → Synth → Presets lets you try 12 bass sounds and 12 chord sounds. Tap Edit tone to shape one.</p>
 <h2>Build a track</h2>
 <p>Tap Grid → Track → Club → 4 min → Build new copy. Tap a numbered part to jump on the next bar. Stop the track to edit that part. Use Track WAV for sound or MIDI for notes. Try Kit → Synth → Chords → Saw and drag Attack to hear the notes fade in.</p>
-<figure><img src="{embedded(root/'docs'/'track14.png','image/png')}" alt="Track timeline"> <img src="{embedded(root/'docs'/'synth14.png','image/png')}" alt="Synth controls"></figure>""")
-for file, name in ((args.comparison, "Ten styles from House to Ambient"), (args.filter_demo, "Cutoff and resonance comparison"), (args.song, "Night Ferry Live")):
+<figure><img src="{embedded(root/'docs'/'track15.png','image/png')}" alt="Track timeline"> <img src="{embedded(root/'docs'/'tones15.png','image/png')}" alt="Synth controls"></figure>""")
+for file, name in ((args.comparison, "Four drum pairs with and without bass and keys"), (args.filter_demo, "Cutoff and resonance comparison"), (args.song, "Night Ferry Live")):
     if file:
         parts.append(f'<figure><figcaption>{name}</figcaption><audio controls preload="none" src="{embedded(file,"audio/wav")}"></audio></figure>')
 if args.video:

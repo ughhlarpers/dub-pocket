@@ -21,7 +21,7 @@ void storeMix(Project *p,int slot){
 }
 static void liveBoundary(Engine *e,Project *p){
     int action=e->liveNext;e->liveNext=0;e->liveNow=0;
-    if(e->trackIndex||e->stage.mode)return;
+    if(e->stage.mode||(e->trackIndex&&action>=LIVE_A))return;
     if(action<LIVE_A){e->liveNow=action;return;}
     Snapshot *s=p->snaps+(action-LIVE_A);
     if(!s->stored)return;
@@ -31,7 +31,7 @@ static void liveBoundary(Engine *e,Project *p){
     memcpy(p->strip,s->strip,sizeof p->strip);e->recallCount++;
 }
 void queueLive(Engine *e,Project *p,int action){
-    if((unsigned)action>LIVE_B)return;
+    if((unsigned)action>LIVE_B||(e->trackIndex&&action>=LIVE_A))return;
     if(action>=LIVE_A&&!p->snaps[action-LIVE_A].stored)return;
     e->liveNext=action;
     if(!action)e->liveNow=0;

@@ -185,9 +185,9 @@ static void checkStudioProjects(void){
     assert(fwrite("DP14",1,4,file)==4&&fwrite(&seq,4,1,file)==1&&fwrite(&checksum,4,1,file)==1);
     assert(fwrite(&first,1,old,file)==old);fclose(file);
     assert(saveProject(".",&first)&&readBackup(".",&second)&&first.bpm==second.bpm);
-    assert(!remove("pre14.dp")&&!rename("pre14-001.dp","pre14.dp"));
+    assert(!remove("pre15.dp")&&!rename("pre15-001.dp","pre15.dp"));
     assert(readBackup(".",&second)&&first.bpm!=second.bpm);
-    remove("pre14.dp");remove("session0.dp");remove("session1.dp");
+    remove("pre15.dp");remove("session0.dp");remove("session1.dp");
     puts("PASS pre-upgrade backup archives stale copies and preserves both versions");
     puts("PASS repeatable fresh mixes preserve kicks and form; DP14 migration and DJ deck settings round trip");
 }
@@ -255,6 +255,8 @@ static void checkAlbums(void){
     puts("PASS album ordering, corrupt draft recovery, cancel and missing sample rollback, repeat exports preserve earlier masters");
 }
 #include "studio_checks.h"
+#include "stem_checks.h"
+#include "presets.h"
 int main(int argc,char **argv){
     checkStudioProjects();
     for(int style=0;style<8;style++){
@@ -427,6 +429,36 @@ int main(int argc,char **argv){
         char path[48],next[48];
         assert(exportMidi("four-min",q,path)&&exportMidi("four-min",q,next)&&strcmp(path,next));
         puts("PASS synth recall, four-minute form, next-bar jump and unique MIDI exports");
+    }
+    {
+        Project p;starter(&p);p.bpm=120;buildForm(&p,0,4,912);
+        p.sections[0].bars=2;p.energy[0]=4;p.energy[1]=5;
+        resetEngine(&a);startTrack(&a,&p);run(&a,&p,SR);
+        queueLive(&a,&p,LIVE_BREAK);assert(!a.liveNow);
+        run(&a,&p,SR+4);assert(a.liveNow==LIVE_BREAK);
+        run(&a,&p,2*SR);assert(a.trackIndex==2&&!a.liveNow);
+        a.nextPart=10;queueLive(&a,&p,LIVE_ANSWER);run(&a,&p,2*SR);
+        assert(a.trackIndex==10&&a.liveNow==LIVE_ANSWER);
+        queueLive(&a,&p,LIVE_NONE);assert(!a.liveNow);
+        queueLive(&a,&p,LIVE_FILL);stopTrack(&a,&p);assert(!a.liveNow&&!a.liveNext);
+        puts("PASS bar gestures override automatic moves and follow a section jump");
+    }
+    checkStemExports();
+    {
+        Project p,q;starter(&p);
+        assert(dpMkdir("new-tones")==0);
+        for(int i=0;i<12;i++){
+            for(int lane=0;lane<2;lane++){
+                p.timbre[lane]=12+i%4;
+                assert(studioEnergy(p,lane)>1e6);
+                p.synth[lane]=tonePatch[lane][i];
+                assert(toneIndex(lane,&p.synth[lane])==i);
+                assert(studioEnergy(p,lane+2)>1e6);
+            }
+            assert(saveProject("new-tones",&p)&&readProject("new-tones",&q));
+            assert(!memcmp(p.synth,q.synth,sizeof p.synth));
+        }
+        puts("PASS 24 presets, 8 drums and project recall");
     }
     checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();checkResonance();checkReverseSlip();checkDJEcho();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();

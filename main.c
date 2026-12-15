@@ -132,7 +132,8 @@ static int reportTrack(void *context,int done,int total){
 }
 static void writeJob(void *arg){
     (void)arg;
-    if(jobType==7)jobOK=exportMidi(EXPORTS,jobProject,finalName);
+    if(jobType==8)jobOK=exportStems(EXPORTS,jobProject,jobOwn,finalName,reportTrack,NULL);
+    else if(jobType==7)jobOK=exportMidi(EXPORTS,jobProject,finalName);
     else if(jobType==6){jobOK=writeSongPack(EXPORTS,SAMPLES_DIR,&jobProject,finalName,albumMessage);}
     else if(jobType==4){
         jobOK=renderAlbum(EXPORTS,SAMPLES_DIR,&jobAlbum,jobSongs,makeSpeech,reportAlbum,NULL,finalName,albumMessage);
@@ -146,7 +147,7 @@ static void startJob(int type){
     LightLock_Unlock(&lock);
     atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
     if(!writer){tell("WAV writer unavailable / retry");return;}
-    tell(type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
+    tell(type==8?"Rendering 5 stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
 }
 static void reap(int wait){
     if(!writer||threadJoin(writer,wait?U64_MAX:0)!=0)return;
@@ -641,9 +642,20 @@ static void mixMove(int x){
 }
 static void liveAction(int x,int y){
     if(y<46)return;
-    if(y<74){checkpoint();project.mute^=1<<(x/64);tell("Lit lanes play / tap to mute");return;}
+    if(y<74){checkpoint();project.mute^=1<<(x/64);tell(synth.trackIndex?"Lane enabled unless muted by this part":"Lit lanes play / tap to mute");return;}
     if(y>=167&&x>=240){page=MIXER;return;}
-    if(synth.trackIndex||synth.stage.mode){tell("Stop Arrange or Stage first");return;}
+    if(synth.stage.mode){tell("Stop Stage first");return;}
+    if(synth.trackIndex&&y>=114){
+        if(y<148){
+            int n=x/80;
+            if(n==3){synth.nextPart=0;tell("Jump cancelled");return;}
+            synth.nextPart=limit(synth.trackIndex+n-1,1,project.sectionCount);
+            tell("Part queued / lands on the next bar");
+        }else if(y>=167){
+            page=x<80?TRACK_PAGE:x<160?DJ_PAGE:SYNTH_PAGE;
+        }
+        return;
+    }
     if(y>=75&&y<113){
         int action=(x/80+1)%4;
         queueLive(&synth,&project,action);
@@ -679,6 +691,10 @@ static void liveAction(int x,int y){
 }
 #include "track_control.inc"
 static void touch(int x,int y){
+    if(page==TRACK_PAGE&&y>=178&&y<210&&x>=254){
+        if(!songBusy())startJob(8);
+        return;
+    }
     if(page==TRACK_PAGE&&y>=212&&x>=160){
         if(!songBusy())startJob(x<240?3:7);
         return;
@@ -822,7 +838,7 @@ static void touch(int x,int y){
         else if(y>=175&&y<210&&x>=152){
             static Project old;
             if(songBusy())return;
-            if(!readBackup(songDir(songSlot),&old)){tell("No pre-14 backup for this song");return;}
+            if(!readBackup(songDir(songSlot),&old)){tell("No pre-15 backup for this song");return;}
             int dest=nextEmptySong();
             if(dest>=0&&save()&&useSong(dest,&old)){page=GRID;tell("Backup opened as new song / original kept");}
         }
@@ -859,8 +875,12 @@ static void touch(int x,int y){
         if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
-            if(page==KIT&&dir>0){page=SYNTH_PAGE;tell("Pick a sound / drag Bright / Hear plays it");}
-            else if(page==SYNTH_PAGE){page=dir<0?KIT:TRACK_PAGE;}
+            if(page==KIT&&dir>0){page=SYNTH_PAGE;tell("Presets for sounds / Bright changes tone");}
+            else if(page==SYNTH_PAGE){page=dir<0?TONES_PAGE:TRACK_PAGE;}
+            else if(page==TONES_PAGE){
+                if(dir<0)playLane(&synth,&project,2+synthLane);
+                else page=KIT;
+            }
             else if(page==MIXER&&dir>0){page=LIVE_PAGE;tell("Store your mix / tap Recall for next bar");}
             else if(page==MOOD_PAGE||page==HOUSE_PAGE||page==DRAW_PAGE){
                 int dest=page==MOOD_PAGE?(dir<0?HOUSE_PAGE:DRAW_PAGE):
@@ -885,6 +905,7 @@ static void touch(int x,int y){
         }
     }else if(page==TRACK_PAGE){trackAction(x,y);
     }else if(page==SYNTH_PAGE){synthAction(x,y);
+    }else if(page==TONES_PAGE){toneAction(x,y);
     }else if(page==LIVE_PAGE){liveAction(x,y);
     }else if(page==DJ_PAGE){djAction(x,y);
     }else if(page>=MOOD_PAGE&&page<=DRAW_PAGE){moodTouch(x,y);
@@ -1026,7 +1047,7 @@ static void touch(int x,int y){
         }else if(y>=70&&y<182){
             int l=(y-70)/28;
             if(x>=45&&(x<83||x>=269)){
-                int original=l==2?11:6,count=original+11;
+                int original=l==2?11:6,count=original+(l<2?15:11);
                 int at=project.timbre[l]?original+project.timbre[l]-1:project.source[l];
                 at=(at+(x<83?count-1:1))%count;checkpoint();
                 if(l>=2)project.synth[l-2].on=0;
@@ -1317,9 +1338,9 @@ int main(void){
         LightLock_Lock(&lock);
         if((down&KEY_A)&&!cue.armed)transport();
         if(down&KEY_X){if(page==LIVE_PAGE){
-                if(synth.playing&&!synth.stage.mode&&!synth.trackIndex&&synth.step>=0&&(synth.step&15)<15){
+                if(synth.playing&&!synth.stage.mode&&synth.step>=0&&(synth.step&15)<15){
                     synth.liveNow=LIVE_FILL;
-                    if(!((project.mute|project.lock)&2)&&
+                    if(!((project.mute|project.lock|(synth.trackIndex?project.sections[synth.trackIndex-1].mutes:0))&2)&&
                        !(project.composer[project.activePattern].pinned[synth.step/16][1]&(1u<<(synth.step&15))))
                         playLane(&synth,&project,1);
                     tell("Fill this bar / normal beat returns next bar");
@@ -1448,7 +1469,7 @@ int main(void){
             }
             panel.jobTrack=atomic_load(&jobTrack);panel.jobTracks=jobAlbum.count;
         }
-        panel.lesson=lesson;panel.slice=slice;panel.stamp=stamp;panel.page=page;panel.bar=editBar;panel.lane=lane;panel.writing=writer!=NULL;
+        panel.lesson=lesson;panel.slice=slice;panel.stamp=stamp;panel.page=page;panel.bar=editBar;panel.lane=lane;panel.writing=writer?jobType:0;
         snprintf(panel.file,sizeof(panel.file),"%s",fileCount?files[fileIndex]:"No WAV files");
         snprintf(panel.status,sizeof(panel.status),"%s",status);
         if(frame%2==0){

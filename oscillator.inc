@@ -1,11 +1,12 @@
 // Tables are built before audio starts. The refill path only interpolates.
-static float shapes[4][9][257];
+#include "extra_waves.h"
+static float shapes[8][9][257];
 static void prepareWaves(void){
     static int ready;
-    if(!ready){makeWaves(shapes);ready=1;}
+    if(!ready){makeWaves(shapes);extraWaves(shapes+4);ready=1;}
 }
 void initPatch(Patch *s,int lane,int wave){
-    *s=(Patch){1,wave,((int[]){45,65,46,60})[wave],lane==2?2:wave==2?53:8,
+    *s=(Patch){1,wave,((int[]){45,65,46,60,35,57,64,55})[wave],lane==2?2:wave==2?53:8,
                lane==2?43:wave==2?92:50,wave==0?72:46};
 }
 static inline float waveAt(int wave,float color,float phase){

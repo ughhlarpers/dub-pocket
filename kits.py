@@ -4,6 +4,7 @@ from random import Random
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from studio_bank import write_studio_bank
+from drums15 import write_drums15
 
 rate = 32728
 tau = 2*pi
@@ -131,6 +132,7 @@ def write_bank(f):
         f.write('{'+','.join(f'{{pcm{k}{l},sizeof(pcm{k}{l})/2,SR,1,0,0,0}}' for l in range(4))+'},\n')
     f.write('};\n')
     write_studio_bank(f)
+    write_drums15(f)
 
 if __name__ == '__main__':
     out = Path(__file__).with_name('bank.inc')

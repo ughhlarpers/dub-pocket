@@ -1,14 +1,24 @@
-static const char *const waveNames[]={"Bell","Pulse","Organ","Saw"};
+#include "presets.h"
+static const char *const waveNames[]={"Bell","Pulse","Organ","Saw","Sub","Acid","Piano","Choir"};
+static void toneScreen(Screen s,const Panel *v){
+    int row=v->synthLane,chosen=toneIndex(row,&v->p.synth[row]);
+    for(int k=0;k<2;k++)button(s,k*106,23,106,31,k?"Chords":"Bass",row==k);
+    button(s,212,23,108,31,"Edit tone",0);
+    for(int i=0;i<12;i++){
+        int x=i%3*107,y=55+i/3*39;
+        button(s,x,y,i%3==2?106:107,38,toneName[row][i],chosen==i);
+    }
+}
 static const char *const arcNames[]={"Club","Two peaks","Ambient"};
 static const char *const weightNames[]={"Manual","Space","Light","Groove","Drive","Peak"};
 static void studioFeedback(Screen s,const Panel *v){
     const Project *p=&v->p;
-    if(v->page==SYNTH_PAGE){
+    if(v->page==SYNTH_PAGE||v->page==TONES_PAGE){
         Patch osc=p->synth[v->synthLane];
         if(!osc.on)return;
         rect(s,0,153,400,65,BG);
         type(s,6,157,waveNames[osc.wave],MINT,1);
-        type(s,76,157,"WAVE",DIM,1);type(s,254,157,"ATTACK / FADE",AMB,1);
+        int idx=toneIndex(v->synthLane,&osc);type(s,82,157,idx<0?"Edited":toneName[v->synthLane][idx],DIM,1);type(s,254,157,"ATTACK / FADE",AMB,1);
         int y=188;
         for(int i=0;i<209;i++){
             int shift=(v->step<0?0:v->step*8);
@@ -67,15 +77,19 @@ static void trackScreen(Screen s,const Panel *v){
         if(i+1==v->trackIndex||i+1==v->nextPart)rect(s,x+3,y+3,34,3,i+1==v->nextPart?AMB:TXT);
     }
     snprintf(b,sizeof b,"Energy / %s",weightNames[p->energy[v->selected]]);
-    button(s,0,178,139,32,b,0);
-    button(s,139,178,90,32,"Edit part",0);
-    button(s,229,178,91,32,"Synth",0);
+    button(s,0,178,105,32,b,0);
+    button(s,105,178,82,32,"Edit part",0);
+    button(s,187,178,67,32,"Synth",0);
+    if(v->writing==8)snprintf(b,sizeof b,"%d%%",v->jobPercent);
+    button(s,254,178,66,32,v->writing==8?b:"Stems",0);
 }
 static void synthScreen(Screen s,const Panel *v){
     Patch a=v->p.synth[v->synthLane];
     button(s,0,23,106,31,"Bass",!v->synthLane);button(s,106,23,106,31,"Chords",v->synthLane);
     button(s,212,23,108,31,a.on?"Synth on":"Use synth",a.on);
-    for(int i=0;i<4;i++)button(s,80*i,55,80,32,waveNames[i],a.on&&a.wave==i);
+    int group=a.wave&4;
+    for(int i=0;i<4;i++)button(s,64*i,55,64,32,waveNames[group+i],a.on&&a.wave==group+i);
+    button(s,256,55,64,32,"More >",0);
     int vals[]={a.color,a.attack,a.decay,a.sweep};char b[28];
     const char *label[]={"Bright","Attack","Length","Sweep"};
     for(int i=0;i<4;i++){

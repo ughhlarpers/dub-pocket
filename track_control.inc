@@ -1,3 +1,4 @@
+#include "presets.h"
 static int planStyle,planMin=4,synthLane=1,patchDrag=-1;
 static void buildCopy(void){
     if(songBusy())return;
@@ -35,8 +36,8 @@ static void trackAction(int x,int y){
         else tell("Tap Energy for movement or Edit part for lanes");
     }else if(y>=178&&y<210){
         selected=limit(selected,0,project.sectionCount-1);
-        if(x>=229){page=SYNTH_PAGE;tell("Tap a wave then Hear / Undo goes back");}
-        else if(x>=139){page=ARRANGE;tell("Set pattern length and mutes / Grid to exit");}
+        if(x>=187){page=SYNTH_PAGE;tell("Tap a wave then Hear / Undo goes back");}
+        else if(x>=105){page=ARRANGE;tell("Set pattern length and mutes / Grid to exit");}
         else{
             checkpoint();project.energy[selected]=(project.energy[selected]+1)%6;
             tell("Energy shapes tone and fills / Manual turns off");
@@ -51,6 +52,21 @@ static void patchMove(int x){
     if(patchDrag==2)s->decay=value;
     if(patchDrag==3)s->sweep=value;
 }
+static void toneAction(int x,int y){
+    if(y<23||y>=211)return;
+    if(y<55){
+        if(x>=212)page=SYNTH_PAGE;
+        else synthLane=x/106;
+        return;
+    }
+    int n=x/107+3*((y-55)/39);
+    Patch *a=&project.synth[synthLane];
+    if(toneIndex(synthLane,a)!=n){
+        checkpoint();*a=tonePatch[synthLane][n];
+    }
+    if(!synth.playing)playLane(&synth,&project,2+synthLane);
+    tell("Edit tone to shape it / Undo goes back");
+}
 static void synthAction(int x,int y){
     Patch *s=&project.synth[synthLane];
     if(y<23)return;
@@ -61,7 +77,7 @@ static void synthAction(int x,int y){
     if(y<54){
         if(!s->on&&!s->decay&&!s->attack&&!s->color&&!s->sweep)initPatch(s,2+synthLane,1);
         else s->on=!s->on;
-    }else if(y<87)initPatch(s,2+synthLane,x/80);
+    }else if(y<87)initPatch(s,2+synthLane,x>=256?(s->wave^4):((s->wave&4)+x/64));
     else if(y<172){
         if(!s->on&&!s->decay)initPatch(s,2+synthLane,1);
         s->on=1;patchDrag=x/160+2*((y-88)/42);patchMove(x);

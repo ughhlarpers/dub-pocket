@@ -21,6 +21,10 @@ const char *timbreName(int bank,int lane){
         {"Cloud kick","Silk wash","Slow chorus","Aurora pad"},
         {"Clip kick","Tick rim","Square acid","Switch stab"}
     };
+    static const char *const drums[2][4]={
+        {"House punch","Tech rumble","Trance snap","Garage sub"},
+        {"Closed hat","Open metal","Shaker","Ride ping"}};
+    if(bank>=12&&bank<=15&&lane>=0&&lane<2)return drums[lane][bank-12];
     return bank>=1&&bank<=11&&lane>=0&&lane<4?names[bank-1][lane]:"Original";
 }
 static const uint8_t starterMutes[]={28,0,5,0};
@@ -61,6 +65,7 @@ void switchPattern(Project *p,int target){
 void stopTrack(Engine *e,Project *p){
     if(!e->trackIndex)return;
     switchPattern(p,e->homePattern);
+    e->liveNow=e->liveNext=0;
     e->nextPart=0;e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
 }
 void startTrack(Engine *e,Project *p){
@@ -398,9 +403,10 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int custom=!hit&&!(p->useFactory&(1<<lane))&&e->own[lane].frames>0;
     int patch=hit?hit-1:p->source[lane];
     int bank=!hit&&!custom?p->timbre[lane]:0;
-    if(bank>11)bank=0;
+    if(bank>(lane<2?15:11))bank=0;
     Sample s;
     if(custom)s=e->own[lane];
+    else if(bank>=12)s=drum15Bank[lane][bank-12];
     else if(bank)s=studioBank[bank-1][lane];
     else if(lane==2&&patch>=6&&patch<=10)s=extraBass[patch-6];
     else s=factory[patch<6?patch:0][lane];
@@ -561,7 +567,6 @@ static void tick(Engine *e,Project *p){
     }
     if(e->stage.mode&&(e->step<0||e->step%16==15)){stageBoundary(e,p);if(!e->playing)return;}
     if(e->step<0||e->step%16==15)liveBoundary(e,p);
-    int mask=layerMutes(e,p);
     int fresh=e->step<0;
     e->step=(e->step+1)%(16*p->bars);
     if(e->queuedPattern&&!(e->step%16)){
@@ -574,7 +579,8 @@ static void tick(Engine *e,Project *p){
         p->padRoom[e->step]=p->room>100?100:p->room;
     }
     if(e->step==0)e->pass=fresh?1:e->pass%4+1;
-    if(e->trackIndex&&!(e->step&15))formBar(e,p);
+    if(e->trackIndex&&!(e->step&15)&&!e->liveNow)formBar(e,p);
+    int mask=layerMutes(e,p);
     if(e->step==0){
         if(e->breathWrite==BREATH_ARMED){e->breathWrite=BREATH_WRITING;p->breathReplay=1;}
         else if(e->breathWrite==BREATH_WRITING)e->breathWrite=BREATH_IDLE;
@@ -975,6 +981,9 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             float (*bus)[2]=v->drum?kit:ducking&&(v->mixLane==2||v->mixLane==3)?duckBus:tonal;
             int silent=(v->lane<5&&(muted&(1<<v->lane)))||(e->soloMask&&v->mixLane>=0&&!(e->soloMask&(1u<<v->mixLane)));
             if(v->mixLane>=0&&(processed&(1u<<v->mixLane)))bus=e->laneBuf[v->mixLane];
+            // Offline stems run the entire sequencer to preserve timing, voice allocation and kick ducking.
+            // Silence before the strip, sends and voice-steal tail. stemOnly is immutable during a pass.
+            if(e->stemOnly&&e->stemOnly!=v->mixLane+1)v->gain=0;
             addVoice(v,p,silent,breath,v->sirenVoice?siren:bus,p->lastEcho&&v->sample.wordEnd>0?word:NULL,echoInput,p->echoWord,n);
         }
         for(int l=0;l<5;l++)if(processed&(1u<<l))
