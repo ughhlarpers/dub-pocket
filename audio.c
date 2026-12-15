@@ -728,6 +728,69 @@ static int rhythmChoice(const Project *p,const Engine *e,int lane,unsigned bits)
     }
     return -1;
 }
+// Stable thresholds let a performer scrub back to exactly the same rhythm.
+// Continuous locks interpolate on shared hits. Discrete choices switch once.
+static int mixLock(int a,int b,int pos,int useB){
+    return a&&b?(a*(100-pos)+b*pos+50)/100:useB?b:a;
+}
+static Project *blendScore(Engine *e,Project *p){
+    int a=p->activePattern;
+    Blend route=p->blend[a];
+    int b=route.target-1;
+    e->blending=e->blendNow=e->blendFx=e->blendMask=0;
+    if(b<0||b>3||a==b||!(p->patternMask&(1<<b))||p->patterns[b].bars!=p->bars)return p;
+    const Pattern *to=&p->patterns[b];
+    int amount=route.amount;
+    if(route.cycle){
+        int span=16*blendSpan(route.cycle);
+        int t=e->detailClock%(2*span);
+        if(t>span)t=2*span-t;
+        // Hold both ends for one eighth of each leg.
+        amount=(t-span/8)*100/(span*3/4);
+        amount=amount<0?0:amount>100?100:amount;
+    }
+    if(!amount)return p;
+    e->blendNow=amount;e->blending=1;
+    if(route.fx)e->blendFx=blendLane(amount,route.curve[4]);
+    Project *q=&e->blended;
+    *q=*p;
+    int bar=e->step/16;
+    for(int l=0;l<4;l++){
+        if(p->lock&(1<<l))continue;
+        int pos=blendLane(amount,route.curve[l]);
+        if(!pos)continue;
+        for(int i=0;i<16;i++){
+            int bit=1<<i,j=16*bar+i;
+            int useB=pos>=(int)(beatHash(19+j+71*l)%100)+1;
+            int shared=p->grid[bar][l]&to->grid[bar][l]&bit;
+            if(useB){
+                if(j==e->step)e->blendMask|=1<<l;
+                q->grid[bar][l]=(q->grid[bar][l]&~bit)|(to->grid[bar][l]&bit);
+                q->accent[bar][l]=(q->accent[bar][l]&~bit)|(to->accent[bar][l]&bit);
+                q->chop[l][j]=to->chop[l][j];
+                q->shape[a][l][j]=p->shape[b][l][j];
+                q->rule[a][l][j]=p->rule[b][l][j];
+                q->sound[a][l][j]=p->sound[b][l][j];
+                q->detail[a][l][j]=p->detail[b][l][j];
+                if(l==1)q->percHit[a][j]=p->percHit[b][j];
+                if(l==2){q->bass[j]=to->bass[j];q->bassStyle[a][j]=p->bassStyle[b][j];}
+                if(l==3){
+                    q->keys[a][j]=p->keys[b][j];q->cuts[a][j]=p->cuts[b][j];
+                    q->stepFX[a][j]=p->stepFX[b][j];
+                }
+            }
+            if(shared&&j==e->step){
+                for(int h=0;h<=3;h++){
+                    int va=soundValue(p,l,j,h);
+                    int vb=h<2?(p->sound[b][l][j]>>(4*h))&15:(p->detail[b][l][j]>>(4*(h-2)))&15;
+                    setSoundValue(q,l,j,h,mixLock(va,vb,pos,useB));
+                }
+                q->shape[a][l][j].velocity=mixLock(p->shape[a][l][j].velocity,p->shape[b][l][j].velocity,pos,useB);
+            }
+        }
+    }
+    return q;
+}
 static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||(e->stage.mode==STAGE_ARMED&&e->step%16==15);
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
@@ -808,6 +871,8 @@ static void tick(Engine *e,Project *p){
         if(++nr->steps>=32){nr->writing=0;p->nature.repeat=1;}
     }
     nr->playing=p->nature.curve[index];
+    Project *written=p;
+    p=blendScore(e,p);
     int firstMoodBar=e->moodBar+8-e->step/16;
     e->selectiveDelay=0;
     for(int l=0;l<4&&!e->selectiveDelay;l++)for(int bar=0;bar<p->bars;bar++){
@@ -822,7 +887,7 @@ static void tick(Engine *e,Project *p){
         e->skipPad[l]=0;
     }
     e->rolling=0;
-    if(remixTick(e,p,mask))mask|=8;
+    if(remixTick(e,written,mask))mask|=8;
     if(p->texture.acid&&!(mask&4)&&!(p->lock&4))acidReply(e,p,overlay);
     for(int l=0;l<4;l++){
         int bits=p->grid[e->step/16][l];
@@ -861,7 +926,8 @@ static void tick(Engine *e,Project *p){
         }
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
         int chance=soundValue(p,l,e->step,4);
-        if(!hitDue(e->detailClock,l,p->activePattern,chance))continue;
+        int seedSlot=(e->blendMask&(1<<l))?p->blend[p->activePattern].target-1:p->activePattern;
+        if(!hitDue(e->detailClock,l,seedSlot,chance))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
         int rolls=p->shape[p->activePattern][l][e->step].repeats;
         if(building&&l==1&&freeHit&&!rolls&&move<0&&toDrop<=2&&
@@ -871,6 +937,7 @@ static void tick(Engine *e,Project *p){
         if(e->liveNow==LIVE_FILL&&l==1&&freeHit&&(j==12||j==15)&&!rolls)rolls=1;
         if(rolls){e->rollParts[l]=rolls+1;e->rollLeft[l]=rolls;e->rolling|=1u<<l;}
     }
+    p=written;
     if(e->pending&&(p->snap!=2||!(e->step%2))){
         for(int l=0;l<5;l++)if(e->pending&(1u<<l))trigger(e,p,l,e->queuedSlice[l],0);
         e->pending=0;
@@ -883,6 +950,7 @@ static void tick(Engine *e,Project *p){
     if(fabs(e->remaining-nearest)<1.e-8)e->remaining=nearest;
 }
 static double rollBoundary(Engine *e,const Project *p){
+    if(e->blending)p=&e->blended;
     double next=0,duration=e->breathQuarter*BREATH_POINTS;
     static const float level[]={1,.82f,.70f,.60f};
     for(int lane=0;lane<4;lane++)if(e->rolling&(1u<<lane)){
@@ -1273,6 +1341,10 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int readPad=p->padMotionOn&&!e->padMotionWrite&&e->playing&&e->step>=0&&e->step<STEPS;
         int morph=readPad?p->padMorph[e->step]:p->morph;
         int roomLevel=readPad?p->padRoom[e->step]:p->room;
+        if(e->blendFx&&e->playing){
+            int target=((int[]){0,0,50,100})[p->blend[p->activePattern].fx];
+            morph+=(target-morph)*e->blendFx/100;
+        }
         if(morph>100)morph=100;
         if(roomLevel>100)roomLevel=100;
         float space=1-fabsf(morph-50.f)/50.f;

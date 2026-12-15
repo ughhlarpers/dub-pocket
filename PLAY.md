@@ -1,4 +1,4 @@
-# Dub Pocket 0.37.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.38.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,15 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 51 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 52 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Morph between patterns
+
+1. Open **Grid > New > Open saved songs > Song packs > Undertow**. Play pattern A and open **Grid > Live > Morph**. The saved trip takes 96 bars each way. For a quick listen tap **8 bars**. Automatic movement follows the song clock and rests briefly at each end.
+2. Drag the wide bar or nudge the Circle Pad left or right to take over. **Hand** holds your position. Up and down still change the filter. Tap **Record** to capture the performance, then **Save take**.
+3. Tap the timing under each lane to cycle through **Even**, **Early**, **Late** and **Hold**. Hold keeps the original lane. Locked lanes stay put. Try Bass early and Chord late. Shared notes can change decay, tuning, drive or filter settings smoothly between explicit values. Different notes swap on steps, one attack at a time.
+4. **FX same** keeps your settings. **FX low**, **FX space** and **FX steel** move the existing FX control toward its low, spacious or driven end. Your voice, key, instrument patches and mixer stay shared. Use per-note Wave for contrasting synth sounds.
+5. For your own song, write two patterns of equal length. Play the source, choose **To B** or another available destination and move the bar. A dash means unwritten or a different length. Tap the source marked **OFF** to clear the route. Each source saves its own route. Leaving Live keeps it running. Automatic timing and a held position save with the song. Record a take for freehand gestures.
 
 ## Make the groove evolve
 
@@ -345,7 +353,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP37. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP38. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

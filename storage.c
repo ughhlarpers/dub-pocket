@@ -103,12 +103,17 @@ static int slot(const char *dir,int i,Save *s){
     int v16=!memcmp(s->magic,"DP16",4);
     int v15=!memcmp(s->magic,"DP15",4);
     int v14=!memcmp(s->magic,"DP14",4);
-    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):!memcmp(s->magic,"DP20",4)?offsetof(Project,air):!memcmp(s->magic,"DP21",4)?offsetof(Project,nature):!memcmp(s->magic,"DP22",4)?offsetof(Project,bassMode):!memcmp(s->magic,"DP23",4)?offsetof(Project,phraseInk):!memcmp(s->magic,"DP24",4)?offsetof(Project,byLane):!memcmp(s->magic,"DP25",4)?offsetof(Project,swell):!memcmp(s->magic,"DP26",4)?offsetof(Project,drift):!memcmp(s->magic,"DP27",4)?offsetof(Project,rhythmDepth):!memcmp(s->magic,"DP32",4)?offsetof(Project,printBpm):!memcmp(s->magic,"DP33",4)?offsetof(Project,sliceFX):!memcmp(s->magic,"DP34",4)?offsetof(Project,stepFX):!memcmp(s->magic,"DP35",4)?offsetof(Project,sound):!memcmp(s->magic,"DP36",4)?offsetof(Project,detail):!memcmp(s->magic,"DP37",4)?sizeof(Project):!memcmp(s->magic,"DP31",4)?offsetof(Project,texture):offsetof(Project,crush);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4)&&memcmp(s->magic,"DP21",4)&&memcmp(s->magic,"DP22",4)&&memcmp(s->magic,"DP23",4)&&memcmp(s->magic,"DP24",4)&&memcmp(s->magic,"DP25",4)&&memcmp(s->magic,"DP26",4)&&memcmp(s->magic,"DP27",4)&&memcmp(s->magic,"DP28",4)&&memcmp(s->magic,"DP29",4)&&memcmp(s->magic,"DP30",4)&&memcmp(s->magic,"DP31",4)&&memcmp(s->magic,"DP32",4)&&memcmp(s->magic,"DP33",4)&&memcmp(s->magic,"DP34",4)&&memcmp(s->magic,"DP35",4)&&memcmp(s->magic,"DP36",4)&&memcmp(s->magic,"DP37",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):!memcmp(s->magic,"DP20",4)?offsetof(Project,air):!memcmp(s->magic,"DP21",4)?offsetof(Project,nature):!memcmp(s->magic,"DP22",4)?offsetof(Project,bassMode):!memcmp(s->magic,"DP23",4)?offsetof(Project,phraseInk):!memcmp(s->magic,"DP24",4)?offsetof(Project,byLane):!memcmp(s->magic,"DP25",4)?offsetof(Project,swell):!memcmp(s->magic,"DP26",4)?offsetof(Project,drift):!memcmp(s->magic,"DP27",4)?offsetof(Project,rhythmDepth):!memcmp(s->magic,"DP32",4)?offsetof(Project,printBpm):!memcmp(s->magic,"DP33",4)?offsetof(Project,sliceFX):!memcmp(s->magic,"DP34",4)?offsetof(Project,stepFX):!memcmp(s->magic,"DP35",4)?offsetof(Project,sound):!memcmp(s->magic,"DP36",4)?offsetof(Project,detail):!memcmp(s->magic,"DP37",4)?offsetof(Project,blend):!memcmp(s->magic,"DP38",4)?sizeof(Project):!memcmp(s->magic,"DP31",4)?offsetof(Project,texture):offsetof(Project,crush);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4)&&memcmp(s->magic,"DP21",4)&&memcmp(s->magic,"DP22",4)&&memcmp(s->magic,"DP23",4)&&memcmp(s->magic,"DP24",4)&&memcmp(s->magic,"DP25",4)&&memcmp(s->magic,"DP26",4)&&memcmp(s->magic,"DP27",4)&&memcmp(s->magic,"DP28",4)&&memcmp(s->magic,"DP29",4)&&memcmp(s->magic,"DP30",4)&&memcmp(s->magic,"DP31",4)&&memcmp(s->magic,"DP32",4)&&memcmp(s->magic,"DP33",4)&&memcmp(s->magic,"DP34",4)&&memcmp(s->magic,"DP35",4)&&memcmp(s->magic,"DP36",4)&&memcmp(s->magic,"DP37",4)&&memcmp(s->magic,"DP38",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
     for(int i=0;i<6;i++)if(s->p.rhythmDepth[i]>100||s->p.rhythmPeriod[i]>4||s->p.drift[i]>100||s->p.driftPeriod[i]>4||s->p.swell[i]>100||s->p.period[i]>4)return 0;
     for(int i=0;i<5;i++)if(s->p.crush[i]>4||s->p.highCut[i]>4||s->p.lowCut[i]>4)return 0;
     for(int j=0;j<16;j++){
+        if(j<4){
+            Blend b=s->p.blend[j];
+            if(b.target>4||b.amount>100||b.cycle>4||b.fx>3)return 0;
+            for(int l=0;l<5;l++)if(b.curve[l]>3)return 0;
+        }
         SliceFX f=s->p.sliceFX[j];
         if(f.reverse>1||f.pitch< -12||f.pitch>12||f.filter< -4||f.filter>4||
            f.attack>4||f.gate>4||f.echo>3)return 0;
@@ -300,8 +305,8 @@ int saveProject(const char *dir,const Project *p){
         }
     }
     uint32_t seq=s.seq;
-    if(prev>=0&&memcmp(s.magic,"DP37",4)&&!preserveOld(dir,prev,&s))return 0;
-    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP37",4);
+    if(prev>=0&&memcmp(s.magic,"DP38",4)&&!preserveOld(dir,prev,&s))return 0;
+    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP38",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
     int ok=fwrite(&s,sizeof(s),1,f)==1;
@@ -482,6 +487,8 @@ int exportTrack(const char *dir,Project p,const Sample own[5],char *name){
 }
 int patternPasses(const Project *p){
     int largest=p->moodOn?8/p->bars:p->chordCycleOn ? 4/p->bars : 1;
+    Blend blend=p->blend[p->activePattern];
+    if(blend.target&&blend.cycle)largest=2*blendSpan(blend.cycle)/p->bars;
     // Capture a 32-bar performance of non-periodic motion in Cycle mode.
     for(int l=0;l<4;l++)for(int j=0;j<p->bars*16;j++)
         if((p->grid[j/16][l]&(1u<<(j%16)))&&(p->detail[p->activePattern][l][j]&0xff0)

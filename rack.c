@@ -384,12 +384,46 @@ void drawBottom(uint8_t *fb,const Panel *v){
     else if(v->page==SYNTH_PAGE)synthScreen(s,v);
     else if(v->page==TONES_PAGE)toneScreen(s,v);
     else if(v->page>=MOOD_PAGE&&v->page<=DRAW_PAGE)moodScreen(s,v);
+    else if(v->page==LIVE_PAGE&&v->blendView){
+        int a=v->p.activePattern;
+        Blend route=v->p.blend[a];
+        int pos=route.cycle?v->blendNow:route.amount;
+        int mismatch=route.target&&(!(v->p.patternMask&(1<<(route.target-1)))||
+            v->p.patterns[route.target-1].bars!=v->p.bars);
+        if(mismatch)pos=0;
+        button(s,0,23,80,29,"< Live",0);
+        for(int k=0;k<4;k++){
+            int valid=(v->p.patternMask&(1<<k))&&v->p.patterns[k].bars==v->p.bars;
+            snprintf(b,sizeof b,k==a?"%c OFF":valid?"To %c":"%c -",'A'+k);
+            button(s,80+k*60,23,60,29,b,route.target==k+1);
+        }
+        if(mismatch)snprintf(b,sizeof b,"Paused / match pattern lengths");
+        else if(route.target)snprintf(b,sizeof b,"%c   /   %d%%   /   %c",'A'+a,pos,'A'+route.target-1);
+        else snprintf(b,sizeof b,"Choose a matching pattern above");
+        type(s,8,60,b,TXT,1);
+        rect(s,8,77,304,12,WELL);rect(s,8,77,3*pos+1,12,MINT);
+        rect(s,8+3*pos,73,5,20,AMB);
+        const char *timing[]={"Even","Early","Late","Hold"};
+        for(int l=0;l<5;l++){
+            int locked=l<4&&(v->p.lock&(1<<l));
+            int n=locked||(l==4&&!route.fx)?0:blendLane(pos,route.curve[l]);
+            button(s,l*64,98,64,24,l==4?"FX":lanes[l],0);
+            rect(s,l*64+4,123,56,4,WELL);
+            if(n)rect(s,l*64+4,123,56*n/100+1,4,AMB);
+            button(s,l*64,129,64,27,locked?"Locked":timing[route.curve[l]],route.curve[l]!=0);
+        }
+        const char *span[]={"Hand","8 bars","16 bars","32 bars","96 bars"};
+        for(int i=0;i<5;i++)button(s,64*i,158,64,26,span[i],route.cycle==i);
+        const char *goal[]={"FX same","FX low","FX space","FX steel"};
+        for(int i=0;i<4;i++)button(s,80*i,185,80,25,goal[i],route.fx==i);
+    }
     else if(v->page==LIVE_PAGE){
         const char *names[]={"Ready","Break","Fill","Answer","Mix A","Mix B"};
         int action=v->liveNext?v->liveNext:v->liveNow;
         snprintf(b,sizeof b,"%s / %s",v->liveNext?"NEXT BAR":v->liveNow?"ONE BAR":"LIVE",names[action]);
         type(s,6,31,b,v->liveNext?AMB:MINT,1);
-        for(int i=0;i<16;i++)rect(s,158+10*i,29,8,i%4?7:11,v->playing&&i==v->liveBeat?AMB:i%4?WELL:MID);
+        button(s,224,23,96,23,"Morph >",0);
+        for(int i=0;i<16;i++)rect(s,154+4*i,29,3,i%4?7:11,v->playing&&i==v->liveBeat?AMB:i%4?WELL:MID);
         for(int l=0;l<5;l++)button(s,l*64,46,64,28,l==4?"Voice":lanes[l],!(v->p.mute&(1<<l)));
         for(int i=0;i<4;i++)button(s,i*80,75,80,38,i==3?"Cancel":names[i+1],i<3&&action==i+1);
         if(v->trackIndex){

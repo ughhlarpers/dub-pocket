@@ -53,6 +53,13 @@ typedef struct {
     uint8_t chop[4][STEPS],bass[STEPS],bars,chord;
 } Pattern;
 typedef struct {uint8_t pattern,bars,harmony,mutes;} Section;
+typedef struct {uint8_t target,amount,cycle,curve[5],fx;} Blend;
+static inline int blendSpan(int cycle){return ((int[]){0,8,16,32,96})[cycle];}
+static inline int blendLane(int pos,int curve){
+    if(curve==3)return 0;
+    int bend=(pos*(100-pos)+50)/100;
+    return pos+(curve==1?bend:curve==2?-bend:0);
+}
 typedef struct {uint8_t velocity,repeats;} StepShape;
 typedef struct {
     uint32_t seed;
@@ -135,6 +142,7 @@ typedef struct {
     // Zero inherits the instrument. Explicit levels run from 1 through 9.
     uint8_t sound[4][4][STEPS];
     uint16_t detail[4][4][STEPS]; // drive, evolve, chance, wave
+    Blend blend[4];
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"
@@ -229,6 +237,9 @@ typedef struct {
     } grains;
     struct Vinyl {float state[2][4],previous[2],phase,drive,mix;} vinyl[2];
     Sample own[5];unsigned pending;uint8_t queuedSlice[5];
+    // Scratch score at the current tick. No allocation or second synth.
+    Project blended;
+    int blending,blendNow,blendFx,blendMask;
 } Engine;
 typedef struct {
     Engine engine;

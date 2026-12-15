@@ -999,7 +999,36 @@ static void mixMove(int x){
     }else if(mixPan)project.pan[i]=limit((x-202)*100/110,0,100);
     else project.level[i]=limit((x-62)*100/126,0,100);
 }
+static int blendView,blendDrag,blendPad;
+static void handBlend(int x){
+    Blend *b=&project.blend[project.activePattern];
+    b->cycle=0;b->amount=limit((x-8)/3,0,100);changed();
+}
 static void liveAction(int x,int y){
+    if(blendView){
+        int a=project.activePattern;
+        Blend *b=&project.blend[a];
+        if(y<53){
+            if(x<80){blendView=0;return;}
+            int k=(x-80)/60;
+            if(k==a){checkpoint();*b=(Blend){0};tell("Back to the written pattern");return;}
+            if(!(project.patternMask&(1<<k))){tell("Write that pattern first");return;}
+            if(project.patterns[k].bars!=project.bars){tell("Choose a pattern with the same bars");return;}
+            checkpoint();b->target=k+1;tell("Drag the bar or move Circle left / right");return;
+        }
+        if(!b->target){tell("Choose a second pattern above");return;}
+        if(y<98){checkpoint();blendDrag=1;handBlend(x);}
+        else if(y<158){
+            int l=x/64;
+            if(l<4&&(project.lock&(1<<l))){tell("Locked lane stays on the original");return;}
+            checkpoint();b->curve[l]=(b->curve[l]+1)%4;
+        }else if(y<185){
+            checkpoint();if(b->cycle)b->amount=synth.blendNow;
+            b->cycle=x/64;tell(b->cycle?"Bars each way / follows song clock":"Hand / position held");
+        }else{checkpoint();b->fx=x/80;}
+        return;
+    }
+    if(y<46&&x>=224){blendView=1;tell("Choose a pattern / tap lane for timing");return;}
     if(y<46)return;
     if(y<74){checkpoint();project.mute^=1<<(x/64);tell(synth.trackIndex?"Lane enabled unless muted by this part":"Lit lanes play / tap to mute");return;}
     if(y>=167&&x>=240){page=MIXER;return;}
@@ -1940,6 +1969,13 @@ int main(void){
             else project.clipEchoStart=limit(value,0,project.clipEchoEnd-1);
             changed();LightLock_Unlock(&lock);
         }
+        if(page!=LIVE_PAGE)blendView=0;
+        if(!(held&KEY_TOUCH)||!blendView||(down&KEY_Y))blendDrag=0;
+        if(blendDrag){
+            touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            if(project.blend[project.activePattern].target)handBlend(t.px);
+            LightLock_Unlock(&lock);
+        }
         if(!(held&KEY_TOUCH)||page!=STEP_PAGE||!soundView||(down&KEY_Y))soundDrag=0;
         if(soundDrag){
             touchPosition pos;hidTouchRead(&pos);LightLock_Lock(&lock);
@@ -2055,6 +2091,13 @@ int main(void){
         if(down&KEY_CSTICK_UP)fireSiren(&synth,project.siren);
         if(page==STAGE_PAGE&&(down&(KEY_ZL|KEY_ZR)))synth.stage.next.harmony=(synth.stage.next.harmony+(down&KEY_ZL?3:1))%4;
         else if(down&(KEY_ZL|KEY_ZR)){checkpoint();project.moodOn=0;project.chordCycleOn=0;project.chord=(project.chord+(down&KEY_ZL?2:1))%3;playLane(&synth,&project,3);}
+        if(page==LIVE_PAGE&&blendView&&abs(cp.dx)>30&&project.blend[project.activePattern].target){
+            Blend *b=&project.blend[project.activePattern];
+            if(!blendPad)checkpoint();
+            blendPad=1;
+            int pos=b->cycle?synth.blendNow:b->amount;
+            handBlend(8+3*(pos+(cp.dx>0?1:-1)*(abs(cp.dx)>100?3:1)));
+        }else blendPad=0;
         if(page!=CUE_PAGE&&(abs(cp.dy)>22||(page==GRID&&abs(cp.dx)>22))){
             if(!padActive){checkpoint();padActive=1;}
             if(abs(cp.dy)>22)setTone(0,limit(effectiveTone(0)+(cp.dy>0?1:-1)*(abs(cp.dy)>95?3:1),0,100));
@@ -2088,6 +2131,7 @@ int main(void){
         panel.fxTab=fxTab;panel.fxBar=fxBar%project.bars;panel.rootPad=rootPad;
         panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.hitStep=hitStep;panel.punch=synth.grains.punch;
         for(int i=0;i<4;i++)panel.grainDots[i]=page==PLAY_FX&&fxTab==1?synth.grains.grain[i].age:0;
+        panel.blendView=blendView;panel.blendNow=synth.blendNow;
         panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
         for(int i=0;i<6;i++)panel.reduction[i]=mixEQ==5?(synth.rhythmPulse[i]?100:0):(int)(100*(mixEQ==4?synth.driftNow[i]:synth.reduction[i])+.5f);
         if(panel.p.activePattern!=project.activePattern){editBar=0;if(!synth.trackIndex&&!panel.trackIndex&&!synth.stage.mode)changed();}
@@ -2170,6 +2214,11 @@ int main(void){
             panel.pitch[63]=sounding?limit((int)(2*(note-35)),1,64):0;
         }
         panel.bassBrush=bassBrush;panel.brush=brush;panel.wordPage=wordPage;panel.breathWrite=synth.breathWrite;panel.airValue=effectiveBreath(&synth,&project);panel.p=project;
+        if(page==LIVE_PAGE&&synth.playing&&synth.blending&&synth.blended.activePattern==project.activePattern){
+            memcpy(panel.p.grid,synth.blended.grid,sizeof panel.p.grid);
+            memcpy(panel.p.bass,synth.blended.bass,sizeof panel.p.bass);
+            memcpy(panel.p.accent,synth.blended.accent,sizeof panel.p.accent);
+        }
         if(synth.grains.holdOrder)panel.p.texture.order=synth.grains.holdOrder-1;
         panel.step=synth.step;panel.playing=synth.playing;panel.motionWrite=synth.writeMotion;
         if(page==HEALTH){
