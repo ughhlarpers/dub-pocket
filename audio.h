@@ -150,6 +150,7 @@ typedef struct {
     uint16_t detail[4][4][STEPS]; // drive, evolve, chance, wave
     Blend blend[4];
     _Alignas(4) Ride ride[4];
+    uint8_t handKit,bassSpan,chordFX,leading;
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"
@@ -174,6 +175,7 @@ static inline int sliceFrame(const Sample *s,int i,int smart){
     if(i>=16)return s->frames;
     return smart&&s->attacks?s->start8[i]*8:s->frames*i/16;
 }
+extern const Sample hands[12];
 extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
     float noteDamp,noteCut,noteSweep,noteLow[2],noteBand[2];
@@ -249,7 +251,10 @@ typedef struct {
     int blending,blendNow,blendFx,blendMask;
     Ride scratch;
     RidePoint hand;
+    uint8_t handCounter[6];
     int rideState,rideSource,rideCount,rideDone,rideAt,rideTarget,rideOwner;
+    float phaseMemory[2][4],tapeLine[2][512],fxPhase,phMix,wowMix;
+    unsigned tapeHead;
 } Engine;
 int armRide(Engine *e,const Project *p,int bars);
 typedef struct {
@@ -348,6 +353,7 @@ int makeSpeech(const char *phrase,int speaker,int mode,Sample *s);
 int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth);
 void padHit(Engine *e,const Project *p,int lane,int slice);
 void fireSiren(Engine *e,int mode);
+void bendSiren(Engine *e,int mode,int direction);
 void playLane(Engine *e,const Project *p,int lane);
 void auditionDegree(Engine *e,const Project *p,int degree);
 void setRepeatReady(Engine *e,int active);

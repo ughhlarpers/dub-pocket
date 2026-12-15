@@ -1462,6 +1462,13 @@ static void touch(int x,int y){
     }else if(page==CUT_PAGE){
         if(y>=24&&y<56){
             if(x<106)lane=(lane+1)%5;
+            else if(lane==3){
+                checkpoint();
+                if(x<195)project.chordFX=(project.chordFX+1)%4;
+                else if(x<264){project.leading^=1;tell("Raises note 7 on Keys by one semitone");}
+                else project.leading=project.chordFX=project.crush[3]=project.lowCut[3]=project.highCut[3]=0;
+                if(!synth.playing)playLane(&synth,&project,lane);
+            }
             else if(x<213)playLane(&synth,&project,lane);
             else{checkpoint();project.crush[lane]=project.lowCut[lane]=project.highCut[lane]=0;}
         }else if(y>=73&&y<209&&(y-73)%51<34){
@@ -1710,7 +1717,12 @@ static void touch(int x,int y){
         if(y>=23&&y<51&&x<70)page=KIT;
         else if(y>=23&&y<51&&x>=70){
             checkpoint();
-            if(x>=212){
+            if(x>=155&&x<229){
+                project.bassSpan=(project.bassSpan+1)%8;
+                tell(project.bassSpan?"Repeats first notes of bar 1 / tap for length":"Full bass pattern");
+                LightLock_Unlock(&lock);return;
+            }
+            if(x>=229){
                 project.synth[0].on=0;
                 int acid=(project.timbre[2]==6||project.timbre[2]==11||(!project.timbre[2]&&project.source[2]>=9))&&(project.useFactory&4||!project.file[2][0]);
                 if(acid)project.squelch=(project.squelch+1)%4;
@@ -1737,10 +1749,11 @@ static void touch(int x,int y){
     }else if(page==DRUMS){
         if(y>=23&&y<51&&x<70)page=KIT;
         else if(y>=23&&y<51&&x>=204)openGravity(editBar+1);
+        else if(y>=23&&y<51){checkpoint();project.handKit^=1;tell("Switches all six percussion pads / Y undo");}
         else if(y>=54&&y<110){
             brush=x/80+4*((y-54)/28);
             if(brush==0)playLane(&synth,&project,1);
-            else if(brush<7)preview(&synth,factory[brush-1][1]);
+            else if(brush<7)preview(&synth,project.handKit?hands[2*(brush-1)]:factory[brush-1][1]);
         }else if(y>=121&&y<205){
             int step=x/40+8*((y-121)/42);checkpoint();
             project.percHit[project.activePattern][16*editBar+step]=brush==7?0:brush;
@@ -1782,7 +1795,7 @@ static void touch(int x,int y){
         if(y>=139&&y<168){checkpoint();project.lock^=1<<(x/80);}
         if(y>=174&&y<204){if(x<155)page=COMPOSE;else{checkpoint();project.key=(project.key+1)%12;}}
     }else if(page==FX){
-        if(y>=178&&y<210){checkpoint();project.siren=limit(x/106,0,2);fireSiren(&synth,project.siren);}
+        if(y>=178&&y<210){checkpoint();project.siren=x*6/320;fireSiren(&synth,project.siren);}
         if(y>=25&&y<60){checkpoint();project.morph=limit((x-8)/3,0,100);}
         if(y>=130&&y<160){checkpoint();project.ninth=(project.ninth+1)%3;playLane(&synth,&project,3);}
         if(y>=63&&y<94&&x<160){checkpoint();project.delay=(project.delay/10*10+10)%110;}
@@ -2064,7 +2077,7 @@ int main(void){
             if(project.breath!=value){project.breath=value;changed();}
             LightLock_Unlock(&lock);
         }else breathDrag=0;
-        if(page==CUE_PAGE)down&=~(KEY_X|KEY_Y|KEY_ZL|KEY_ZR|KEY_CSTICK_DOWN);
+        if(page==CUE_PAGE)down&=~(KEY_X|KEY_Y|KEY_ZL|KEY_ZR);
         if((down&KEY_Y)&&page!=STAGE_PAGE){padWrite=0;if(page==ALBUM_PAGE||page==ALBUM_PICK)undoAlbum();else undo();}
         if(down&KEY_SELECT)record();
         circlePosition cp={0};if(!lesson&&!panel.editingText&&panel.deleteMode!=2)hidCircleRead(&cp);
@@ -2125,8 +2138,11 @@ int main(void){
             else if(page==SAMPLES&&l<4){slice=l+1;padHit(&synth,&project,lane,slice);}
             else padHit(&synth,&project,l,0);
         }
-        if(down&KEY_CSTICK_DOWN){checkpoint();project.siren=(project.siren+1)%3;}
-        if(down&KEY_CSTICK_UP)fireSiren(&synth,project.siren);
+        if(down&(KEY_CSTICK_UP|KEY_CSTICK_DOWN)){
+            int dir=(down&KEY_CSTICK_UP)?1:-1;
+            bendSiren(&synth,project.siren,dir);
+            tell(dir>0?"Siren / pitch up":"Siren / pitch down");
+        }
         if(page==STAGE_PAGE&&(down&(KEY_ZL|KEY_ZR)))synth.stage.next.harmony=(synth.stage.next.harmony+(down&KEY_ZL?3:1))%4;
         else if(down&(KEY_ZL|KEY_ZR)){checkpoint();project.moodOn=0;project.chordCycleOn=0;project.chord=(project.chord+(down&KEY_ZL?2:1))%3;playLane(&synth,&project,3);}
         if(synth.rideDone){blendDrag=0;blendPad=2;}

@@ -869,10 +869,12 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
     }else if(v->page==BASSLINE){
         button(s,0,23,70,28,"< Kit",0);int patch=v->p.source[2];int imported=v->p.file[2][0]&&!(v->p.useFactory&4);
-        button(s,70,23,142,28,imported?"User bass":v->p.timbre[2]?timbreName(v->p.timbre[2],2):patch>=6?extraBassNames[patch-6]:patches[patch][2],0);
+        button(s,70,23,85,28,imported?"User bass":v->p.timbre[2]?timbreName(v->p.timbre[2],2):patch>=6?extraBassNames[patch-6]:patches[patch][2],0);
         int acid=!imported&&(v->p.timbre[2]==6||v->p.timbre[2]==11||(!v->p.timbre[2]&&patch>=9));
         if(acid)snprintf(b,sizeof b,"Squelch %d",v->p.squelch);else strcpy(b,"Try acid");
-        button(s,212,23,108,28,b,acid);
+        button(s,229,23,91,28,b,acid);
+        if(v->p.bassSpan)snprintf(b,sizeof b,"Loop %d",2*v->p.bassSpan+1);else strcpy(b,"Full >");
+        button(s,155,23,74,28,b,v->p.bassSpan!=0);
         for(int i=0;i<8;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*40,54,40,28,b,v->degree==i+1);}
         const char *modes[]={"Short hits","One at a time","Let ring"};
         for(int i=0;i<3;i++){
@@ -889,8 +891,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
     }else if(v->page==DRUMS){
         button(s,0,23,70,28,"< Kit",0);
-        snprintf(b,sizeof b,"PERC %c / BAR %d",65+v->p.activePattern,v->bar+1);type(s,80,34,b,TXT,1);button(s,204,23,116,28,"Gravity >",0);
-        for(int i=0;i<8;i++)button(s,80*(i%4),54+28*(i/4),80,28,i==0?"Lane":i==7?"Erase":patches[i-1][1],v->brush==i);
+        button(s,70,23,134,28,v->p.handKit?"Hand kit >":"Machine kit >",v->p.handKit);button(s,204,23,116,28,"Gravity >",0);
+        for(int i=0;i<8;i++)button(s,80*(i%4),54+28*(i/4),80,28,i==0?"Lane":i==7?"Erase":v->p.handKit?((const char*[]){"Shaker","Guiro","Bongo","Conga","Slap","Wood"})[i-1]:patches[i-1][1],v->brush==i);
         for(int i=0;i<16;i++){
             int on=v->p.grid[v->bar][1]&(1u<<i),hit=v->p.percHit[v->p.activePattern][v->bar*16+i];
             snprintf(b,sizeof b,"%02d",i+1);int x=(i%8)*40,y=121+(i/8)*42;
@@ -924,8 +926,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Room send   %d",v->p.room);button(s,160,63,160,31,b,0);
         button(s,0,96,160,31,"Write motion",v->motionWrite);button(s,160,96,160,31,"Replay motion",v->p.motionOn);
         button(s,138,130,89,30,"XY pad >",0);button(s,227,130,93,30,"DJ deck >",0);button(s,0,130,138,30,((const char*[]){"Chord voice / Triad","Chord voice / Ninth","Chord voice / Open"})[v->p.ninth],v->p.ninth);
-        type(s,6,166,"DUB SIRENS    /    C-STICK UP TO FIRE",DIM,1);
-        for(int i=0;i<3;i++)button(s,i*106,178,106,32,((const char*[]){"Rise","Dive","Alarm"})[i],v->p.siren==i);
+        type(s,6,166,"SIREN  /  TAP SELECTS + PLAYS  /  C-STICK UP OR DOWN",DIM,1);
+        for(int i=0;i<6;i++)button(s,i*320/6,178,(i+1)*320/6-i*320/6,32,((const char*[]){"Rise","Dive","Alarm","UKG","Zap","Wave"})[i],v->p.siren==i);
     }else if(v->page==HEALTH){
         button(s,0,23,90,28,"< Record",0);type(s,104,34,"AUDIO CHECK / " DUB_POCKET_VERSION,TXT,1);
         const char *labels[]={"Mix block","Peak block","Empty queue events","Peak voices","SD buffer now","SD buffer peak"};
@@ -1053,7 +1055,11 @@ void drawBottom(uint8_t *fb,const Panel *v){
             const char *opts[][5]={{"Clean","12 bit","10 bit","8 bit","6 bit"},{"Off","60","150","350","800"},{"Off","8k","4k","2k","1k"}};
             int value[]={v->p.crush[l],v->p.lowCut[l],v->p.highCut[l]};
             snprintf(b,sizeof b,"%s >",l==4?"Voice":lanes[l]);
-            button(s,0,24,106,32,b,1);button(s,106,24,107,32,"Hear",0);button(s,213,24,107,32,"Reset lane",0);
+            button(s,0,24,106,32,b,1);if(l==3){
+                button(s,106,24,89,32,((const char*[]){"FX off","Phaser","Wow","Both"})[v->p.chordFX],v->p.chordFX!=0);
+                button(s,195,24,69,32,v->p.leading?"7 sharp":"7 normal",v->p.leading);
+                button(s,264,24,56,32,"Reset",0);
+            }else{button(s,106,24,107,32,"Hear",0);button(s,213,24,107,32,"Reset lane",0);}
             for(int r=0;r<3;r++){
                 int y=57+51*r;
                 type(s,6,y+4,rows[r],MINT,1);

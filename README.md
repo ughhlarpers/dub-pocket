@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.39.0 prerelease
+## Try the 0.40.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.40.0) | [Garage performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.40.0/Signal-Live.mp4) | [Six full tracks and MIDI](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.40.0/Six.zip)
+
+[Play the new sounds](PLAY.md#try-the-new-sounds). Open Signal, tap UKG in FX and flick the C-stick up or down. The SD ZIP contains 62 projects including six arrangements and a garage loop. Back up projects and samples before saving in DP40. Host renders with scripted controls. Handheld tests pending.
+
+## Morph recorder in 0.39.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.39.0) | [Watch the recorder](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Transfer.mp4) | [Transfer, 6:00](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Transfer.mp3) | [Teclas](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Teclas.mp3) | [Mist](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.39.0/Mist.mp3)
 

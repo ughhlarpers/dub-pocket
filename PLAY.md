@@ -1,4 +1,4 @@
-# Dub Pocket 0.39.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.40.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,15 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 55 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 62 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Try the new sounds
+
+Open **Grid > New > Open saved songs > Song packs**. Pick **Signal** for a swinging garage loop. Open **FX**, tap **UKG**, then flick up and down between snare hits. Record a take to keep your siren performance. The project saves the selected sound.
+
+- In **Kit > Drum steps**, tap **Machine kit** to switch to **Hand kit**. Pick a sound and tap steps. Lane keeps the usual percussion sound. For a güiro rhythm put Guiro on steps 1, 3 and 4. Set velocity to 92, 64 and 55. Values below 80 play short strokes. Leaving velocity unset alternates strokes. In **Calle Ocho** the Voice lane holds a resampled güiro and keyboard backing.
+- In **Kit > Bass line**, tap **Full** twice for a five-step loop like **Offset**. The first five steps repeat across the bar. Keep tapping to return to Full. The rest of the notes stay intact.
+- In **Kit > User WAVs > Tone FX**, tap the lane until it says Chord. Tap **FX off** to cycle through Phaser, Wow and Both. **7 sharp** raises keyboard note 7 a semitone, useful for a run into 8.
 
 ## Record and replay a morph
 
@@ -363,7 +371,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP39. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP40. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -534,7 +542,7 @@ On **Grid → Tools → Notes**, pick a scale degree from 1 to 8, then tap steps
 | Circle Pad up or down | Open or close the filter. Push farther for a faster sweep. |
 | L / R | Hold to send the mix into echo / room. Releases leave the return ringing. |
 | ZL / ZR | Select and audition the previous / next in-key chord |
-| C-stick up / down | Fire selected siren / select next siren |
+| C-stick up / down | Play selected siren rising / falling |
 | C-stick left / right | Echo / room throw |
 | SELECT | Begin a live take / save the current take |
 | START | Finish the take if needed, save the project, and exit |
@@ -543,7 +551,7 @@ On **Grid → Tools → Notes**, pick a scale degree from 1 to 8, then tap steps
 
 Slide the **Clean / Dub / Steel** strip. The middle raises the stereo delay and room. The right blends driven drums with an emphasis on transients. Tap either send to cycle its base level. The dotted-eighth ping-pong delay filters successive repeats and caps feedback. **Chord voice** cycles through triads, ninths, and open triads. In C minor the extended set is Cm9, Fm9, and Gm7 with a flat ninth.
 
-Tap **Write motion**, move the Circle Pad through the pattern, then tap **Write motion** again to loop that movement. Recording writes one filter value per step. **Replay motion** toggles playback and the top display shows the contour. Circle Pad adjustments control the manual filter when replay is off. Tap **Rise**, **Dive**, or **Alarm** to select and fire a siren.
+Tap **Write motion**, move the Circle Pad through the pattern, then tap **Write motion** again to loop that movement. Recording writes one filter value per step. **Replay motion** toggles playback and the top display shows the contour. Circle Pad adjustments control the manual filter when replay is off. Tap **Rise**, **Dive**, **Alarm**, **UKG**, **Zap** or **Wave** to select and hear it. Flick the C-stick up for a rising sweep or down for a falling sweep. Release between hits. Each gesture fires once and leaves the private echo ringing. Down no longer changes presets.
 
 In **Voice**, tap the speaker button to cycle through US male, US female, and Scottish male. Tap **Edit** to type an English phrase up to 80 characters on the touch screen. Tap the text to move the cursor. **Clear** empties the draft. **Cancel** or B keeps the original. **Apply + hear** renders the new phrase in the background. The old voice stays available while you wait. Applying the same phrase plays it immediately. Select **Deep**, **Whisper**, or **Clear**. In Whisper, slide Breath from 0 to 100 while a phrase plays. The left end keeps just the softened speech. The right end adds the most air. Start at 25, sweep toward 70 for more atmosphere, and press B or place vocal steps to hear another phrase. Save Take captures the sweep. To repeat a sweep, sequence a vocal hit, start the loop, then tap **Write breath**. The button shows **Armed** until bar 1, then **Writing** for one pattern. Move Breath as the words play. Replay starts automatically on the following downbeat. The curve stores four points per sixteenth and follows swing and tempo. **Replay** toggles the saved curve. Dragging the strip during replay switches to manual control. Filter motion runs independently. Save Project keeps the curve and Export Loop renders it when Replay is on. A new phrase renders in the background and auditions when ready. Tap vocal steps to sequence it, or fire it with B. The text, speaker, treatment, and vocal steps are part of the project.
 

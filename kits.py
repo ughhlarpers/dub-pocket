@@ -101,7 +101,74 @@ def bass_patch(index):
         env=min(1,t/.003)*exp(-t*(5,3,6,3.1,3.1)[index])*min(1,(duration-t)/.02)
         yield round(28000*tanh(1.35*v)*env)
 
+def guiro(rng, up):
+    # Three wires catch the same ridges slightly apart as the wrist accelerates.
+    seconds=.082 if up else .173
+    n=int(seconds*rate)
+    energy=[0.]*n;click=[0.]*n
+    for wire in range(3):
+        pos=wire*.0014
+        while pos<seconds:
+            x=pos/seconds
+            power=(.24+.76*sin(pi*x)**.55)*rng.uniform(.48,1)
+            start=int(pos*rate)
+            for j in range(min(n-start,110)):
+                # Damped shell and stick contact, with slightly different impact points.
+                click[start+j]+=power*exp(-j/17)*(.36*sin(tau*3700*j/rate)+.24*sin(tau*6120*j/rate))
+            for j in range(min(n-start,230)):
+                energy[start+j]+=power*exp(-j/34)
+            pos+=rng.uniform(.012,.017)*(1.38-.57*sin(pi*x))*(.87 if up else 1)
+    out=[];a=b=last=0.
+    for i,level in enumerate(energy):
+        x=level**.81*rng.uniform(-1,1)
+        a+=.49*(x-a)
+        b+=.48*(a-b)
+        y=a-b
+        out.append((y+.12*last+.65*click[i])*min(1,(n-i)/570,i/115))
+        last=y
+    return out
+
+def write_hands(f):
+    # Two strikes per instrument. Excite short resonances with a fresh
+    # noise burst at each ridge, seed or membrane contact.
+    table=[]
+    for k in range(12):
+        kind=k//2
+        rng=Random(200+k)
+        length=[.13,.245,.17,.34,.25,.22][kind]
+        hz=[(3950,6500),(1470,3120),(326,540),(190,305),(257,437),(860,1720)][kind]
+        out=[];state=[[0.,0.],[0.,0.]]
+        u=1+.013*(k%2);nextHit=0;force=0;dust=0
+        if kind==1:out=guiro(rng,k%2)
+        for i in range(0 if kind==1 else int(length*rate)):
+            t=i/rate
+            if i>=nextHit:
+                force=rng.uniform(.45,1)
+                nextHit+=int(rate*(rng.uniform(.0004,.003) if not kind else 1))
+            force*=.98 if kind<2 else .994
+            x=force*rng.uniform(-1,1)
+            total=(x-dust)*.45;dust=x
+            for j,h in enumerate(hz):
+                a,b=state[j]
+                r=.92 if not kind else .992
+                z=x+2*r*sin(pi/2+tau*h*u/rate)*a-r*r*b
+                state[j]=[z,a]
+                total+=z*(.13 if kind<2 else .025 if kind<5 else .09)
+            if kind<2:
+                total*=min(1,t*150)*exp(-t*15)
+            elif kind<5:
+                h=hz[0]*u
+                total=total*.37+6*sin(tau*h*(t+.0018*(1-exp(-80*t))))*exp(-t*12)+2*sin(tau*h*1.59*t)*exp(-t*27)
+            out.append(total*min(1,(length-t)*65,t*1300))
+        peak=max(map(abs,out))
+        f.write(f'static const int16_t hand{k}[]={{\n')
+        for i in range(0,len(out),24):f.write(','.join(str(int(v*29600/peak)) for v in out[i:i+24])+',\n')
+        f.write('};\n')
+        table.append(f'{{hand{k},sizeof(hand{k})/2,SR,1,0,0,0,{{0}},0}}')
+    f.write('const Sample hands[12]={'+','.join(table)+'};\n')
+
 def write_bank(f):
+    write_hands(f)
     for k in range(6):
         for l in range(4):
             data=list((voice if k<3 else club_voice)(k,l))
@@ -114,19 +181,44 @@ def write_bank(f):
         for i in range(0,len(data),24): f.write(','.join(map(str,data[i:i+24]))+',\n')
         f.write('};\n')
     f.write('static const Sample extraBass[5]={'+','.join(f'{{bass{k},sizeof(bass{k})/2,SR,1,0,0,0,{{0}},0}}' for k in range(5))+'};\n')
-    for k in range(3):
+    # Bake vertical gestures so pitch changes leave timing and echo spacing intact.
+    for index in range(18):
+        k=index%6
+        direction=(0,1,-1)[index//6]
         samples=[];phase=0
-        duration=[1.35,1.55,1.7][k]
+        duration=[1.35,1.55,1.7,.86,.69,1.13][k]
         for i in range(int(rate*duration)):
             t=i/rate
+            if k>=3:
+                if k==3:
+                    hz=1174.66 if int(t*20)%2==0 else 880
+                    env=min(1,t*170)*exp(-max(0,t-.32)*6)
+                elif k==4:
+                    leg=t%.23
+                    hz=315+1320*exp(-leg*19)
+                    env=exp(-leg*9)*min(1,leg*180)*(1-.6*t)
+                else:
+                    hz=420+310*(1+sin(tau*(3*t+1.6*t*t)-pi/2))
+                    env=min(1,t*60)*exp(-max(0,t-.67)*6)
+                if direction:
+                    bend=min(1,t/(duration*.70))
+                    hz*=2**(direction*(bend-.5)*1.22)
+                phase+=tau*hz/rate
+                samples.append(int(14700*min(1,(duration-t)*45)*env*tanh(2.6*sin(phase))))
+                continue
             hz=[290+760*t/duration,890*exp(-1.4*t)+120,390+265*(.5+.5*sin(2*tau*t))][k]
+            if direction:
+                u=t/duration if direction>0 else 1-t/duration
+                if k==0: hz=290+760*u
+                elif k==1: hz=890*exp(-1.4*duration*(1-u))+120
+                else: hz*=2**((u-.5)*1.55)
             phase+=tau*hz/rate
             env=min(1,t/.025)*min(1,(duration-t)/.21)
             samples.append(int(21000*env*(.79*sin(phase)+.14*sin(2*phase)+.07*sin(3*phase))))
-        f.write(f'static const int16_t siren{k}[]={{\n')
+        f.write(f'static const int16_t siren{index}[]={{\n')
         for i in range(0,len(samples),24):f.write(','.join(map(str,samples[i:i+24]))+',\n')
         f.write('};\n')
-    f.write('static const Sample sirens[3]={'+','.join(f'{{siren{k},sizeof(siren{k})/2,SR,1,0,0,0,{{0}},0}}' for k in range(3))+'};\n')
+    f.write('static const Sample sirens[18]={'+','.join(f'{{siren{k},sizeof(siren{k})/2,SR,1,0,0,0,{{0}},0}}' for k in range(18))+'};\n')
     f.write('const Sample factory[6][4]={\n')
     for k in range(6):
         f.write('{'+','.join(f'{{pcm{k}{l},sizeof(pcm{k}{l})/2,SR,1,0,0,0,{{0}},0}}' for l in range(4))+'},\n')
