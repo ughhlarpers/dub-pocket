@@ -58,7 +58,7 @@ void switchPattern(Project *p,int target){
     if(target==p->activePattern)return;
     storePattern(p,&p->patterns[p->activePattern]);
     Pattern *from=&p->patterns[target];
-    if(!(p->patternMask&(1<<target))){memcpy(p->cuts[target],p->cuts[p->activePattern],STEPS);memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
+    if(!(p->patternMask&(1<<target))){memcpy(p->stepFX[target],p->stepFX[p->activePattern],sizeof p->stepFX[0]);memcpy(p->cuts[target],p->cuts[p->activePattern],STEPS);memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
     memcpy(p->grid,from->grid,sizeof(from->grid));memcpy(p->accent,from->accent,sizeof(from->accent));
     memcpy(p->chop,from->chop,sizeof(from->chop));memcpy(p->bass,from->bass,sizeof(from->bass));
     memcpy(p->vocalGrid,from->vocalGrid,sizeof(from->vocalGrid));p->bars=from->bars;p->chord=from->chord;p->activePattern=target;
@@ -1163,12 +1163,21 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
         e->delay[ch][e->dp]=write;e->dark[ch]=wet;
     }
 }
-void render(Engine *e,Project *p,int16_t *out,int frames){
+static int focusedEcho(const Engine *e,const Project *p){
     // A tagged slice takes over the automatic send, leaving explicit throws,
     // step sends, word echo and already circulating repeats intact.
     int sliceEcho=0;
     if((p->texture.slices==1||p->texture.slices==3)&&!(p->useFactory&8)&&e->own[3].frames)
+    {
         for(int j=0;j<16;j++)sliceEcho|=p->sliceFX[j].echo;
+        for(int j=0;!sliceEcho&&j<16*p->bars;j++){
+            if((p->stepFX[p->activePattern][j]>>17)>1&&hitPad(p,j)>=0)sliceEcho=1;
+        }
+    }
+    return sliceEcho;
+}
+void render(Engine *e,Project *p,int16_t *out,int frames){
+    int sliceEcho=focusedEcho(e,p);
     int blockFrames=frames;
     e->barEdge=-1;
     static const float beatTime[]={45.f,60.f,30.f,20.f};
@@ -1188,6 +1197,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
     while(frames){
         if(e->playing&&e->remaining<=0){
             tick(e,p);
+            if(!(e->step&15))sliceEcho=focusedEcho(e,p);
             if(e->playing&&!(e->step&15))e->barEdge=blockFrames-frames;
         }
         int readPad=p->padMotionOn&&!e->padMotionWrite&&e->playing&&e->step>=0&&e->step<STEPS;

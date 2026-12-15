@@ -1,6 +1,6 @@
 static int fxTab,rootPad,qualityPad=2,majorPad,cutPad=1,grainDrag=-1,fxBar;
 static unsigned answerTurn,remixEdits;
-static int remixView,remixDrag,remixWrite,remixRate=2;
+static int hitStep,remixView,remixDrag,remixWrite,remixRate=2;
 static void setCuts(int mode){
     if(project.lock&8){tell("Unlock Chord first");return;}
     if(mode&&!synth.own[3].frames){tell("Assign a WAV to Chord first");return;}
@@ -17,23 +17,45 @@ static void textureMove(int x){
     if(grainDrag==1)t->size=v;
     if(grainDrag==2)t->scatter=v;
 }
+static void firstHit(void){
+    int bar=fxBar%project.bars;
+    hitStep=0;
+    for(int j=0;j<16;j++)if(hitPad(&project,bar*16+j)>=0){hitStep=j;break;}
+}
 static void editSlice(int x,int y){
+    int hit=remixView==3,k=project.activePattern,bar=fxBar%project.bars;
     if(y<110){
-        cutPad=1+x/40+8*(y>=82);
-        if(!synth.playing)playCut(&synth,&project,cutPad);
-        else tell("Editing this pad / changes on the next hit");
+        int pick=x/40+8*(y>=82);
+        if(hit){
+            int at=bar*16+pick;
+            if(hitPad(&project,at)<0){tell("Choose a filled step / add cuts in Chops");return;}
+            hitStep=pick;
+            if(!synth.playing)hearStep(&synth,&project,at);
+            else tell("Only this hit changes / Clear follows pad");
+        }else{
+            cutPad=1+pick;
+            if(!synth.playing)playCut(&synth,&project,cutPad);
+            else tell("Editing this pad / changes on the next hit");
+        }
         return;
     }
-    if(y<144&&x<80){remixView=1;return;}
+    int op=x/(hit?64:80);
+    if(y<144&&op==0){remixView=hit?0:1;return;}
+    if(hit&&y<144&&op==1){fxBar=(bar+1)%project.bars;firstHit();return;}
     if(project.lock&8){tell("Unlock Chord to edit slices");return;}
-    SliceFX *f=project.sliceFX+cutPad-1;
-    SliceFX before=*f,after=before;
+    int at=16*bar+hitStep,j=hit?hitPad(&project,at):cutPad-1;
+    if(j<0){tell("No hits / add a slice in Chops");return;}
+    if(hit&&(synth.trackIndex||synth.stage.mode)){tell("Use pattern play to edit one hit");return;}
+    if(hit&&(project.composer[k].pinned[bar][3]&(1u<<hitStep))){tell("Unpin this step first");return;}
+    uint32_t *lockWord=&project.stepFX[k][at];
+    SliceFX base=project.sliceFX[j],before=hit?hitFX(base,*lockWord):base,after=before;
+    int clear=0;
     if(y<144){
-        if(x<160)after.reverse=!after.reverse;
-        else if(x<240){
+        if(op==1+hit)after.reverse=!after.reverse;
+        else if(op==2+hit){
             after.echo=(after.echo+1)%4;
-            tell(after.echo?"Only marked pads feed automatic delay":"Pad send off / repeats decay");
-        }else after=(SliceFX){0};
+            tell(after.echo?"Marked hits feed delay / tails keep ringing":"Send off / repeats decay");
+        }else{after=(SliceFX){0};clear=1;}
     }else{
         int dir=(x%160)<80?-1:1;
         if(y<177){
@@ -42,8 +64,13 @@ static void editSlice(int x,int y){
         }else if(x<160)after.attack=limit(after.attack+dir,0,4);
         else after.gate=limit(after.gate-dir,0,4);
     }
-    if(memcmp(&before,&after,sizeof before)){
-        checkpoint();*f=after;
+    if(hit){
+        uint32_t next=clear?0:changeHit(*lockWord,base,before,after);
+        if(next==*lockWord)return;
+        checkpoint();*lockWord=next;
+        if(!synth.playing)hearStep(&synth,&project,at);
+    }else if(memcmp(&before,&after,sizeof before)){
+        checkpoint();project.sliceFX[j]=after;
         if(!synth.playing)playCut(&synth,&project,cutPad);
     }
 }
@@ -93,7 +120,7 @@ static void textureTouch(int x,int y){
         else if((t->slices==1||t->slices==3)&&synth.own[3].frames)playCut(&synth,&project,cutPad);
         else playLane(&synth,&project,3);
     }else if(fxTab==2){
-        if(remixView==2){editSlice(x,y);return;}
+        if(remixView>=2){editSlice(x,y);return;}
         if(remixView){
             if(y<86){
                 synth.remix.pad=0;col=x/64;
@@ -126,7 +153,14 @@ static void textureTouch(int x,int y){
             return;
         }
         if(y<86){
-            int op=x/64;
+            int op=x*6/320;
+            if(op==5){
+                if((t->slices!=1&&t->slices!=3)||(project.useFactory&8)||synth.own[3].frames<256){
+                    tell("Enable Even or Smart and assign a Chord WAV");return;
+                }
+                firstHit();remixView=3;remixDrag=remixWrite=0;synth.remix.pad=0;
+                tell("Step FX / pick a hit / amber marks edits");return;
+            }
             if(op==1)setCuts(t->slices==1?(synth.own[3].attacks?3:0):t->slices==3?0:1);
             if(op==2){checkpoint();t->order=(t->order+1)&3;}
             if(op==3)fxBar=(fxBar+1)%project.bars;
@@ -147,6 +181,7 @@ static void textureTouch(int x,int y){
             int b=fxBar%project.bars,j=x/40+8*(y>=179),at=b*16+j;
             if(project.lock&8){tell("Unlock Chord first");return;}
             checkpoint();if(t->slices!=3)t->slices=1;project.useFactory&=~8;
+            project.stepFX[project.activePattern][at]=0;
             uint8_t *v=&project.cuts[project.activePattern][at];
             if(*v==cutPad&&(project.grid[b][3]&(1u<<j))){*v=0;project.grid[b][3]&=~(1u<<j);}
             else{*v=cutPad;project.grid[b][3]|=1u<<j;project.chop[3][at]=0;}

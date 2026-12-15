@@ -130,7 +130,9 @@ typedef struct {
     _Alignas(4) uint8_t printBpm;
     uint8_t layerBpm,printColor;
     _Alignas(4) SliceFX sliceFX[16];
+    uint32_t stepFX[4][STEPS];
 } Project;
+#include "stepfx.h"
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
 static inline int bassPlayback(const Project *p){
     if(p->bassMode)return p->bassMode;
@@ -299,6 +301,7 @@ void moodLabel(char *out,int key,int code);
 void generateMood(Project *p,int mood,int another);
 void buildAnswer(Project *p,int root,int quality,int major,int variant);
 void remixPress(Engine *e,const Project *p,int pad,int stride,int write);
+void hearStep(Engine *e,const Project *p,int at);
 void playCut(Engine *e,const Project *p,int cut);
 void previewMood(Engine *e,const Project *p,int code);
 void starter(Project *p);

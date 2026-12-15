@@ -19,7 +19,7 @@ typedef struct {
     int liveReady,printLive,printFrom,printBars,printReady,printLength,printSource,printTempo;
     uint8_t printPeaks[96];
     int remix,remixWrite,remixRate,remixPad,remixLit;uint16_t attacks;uint8_t cutLength[16];
-    int fxTab,rootPad,qualityPad,majorPad,cutPad,fxBar,grainDots[4],punch;
+    int fxTab,rootPad,qualityPad,majorPad,cutPad,hitStep,fxBar,grainDots[4],punch;
     int planStyle,planMin,synthLane,nextPart;
     int liveNext,liveNow,liveBeat,mixEQ,reduction[6];
     int chordBrush,housePick,moodBar,moodStep,moodEdit;int lesson,tools;uint8_t meters[5];int16_t scope[96];

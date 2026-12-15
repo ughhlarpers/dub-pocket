@@ -73,11 +73,7 @@ static void cutVoice(Engine *e,const Project *p,int part,int step,float gain){
     if(part<1||part>16)return;
     int j=part-1;
     int order=e->grains.holdOrder?e->grains.holdOrder-1:p->texture.order;
-    if(step>=0){
-        if(order==1)j=15-j;
-        if(order==2)j=(j+4)&15;
-        if(order==3)j^=2;
-    }
+    if(step>=0)j=orderedPad(j,order);
     if(e->noteEvent){e->noteEvent(e->noteContext,3,60+j,96);return;}
     if(s.frames<256)return;
     for(int i=0;i<24;i++)if(e->voice[i].mixLane==3&&e->voice[i].sample.pcm==s.pcm)
@@ -87,6 +83,7 @@ static void cutVoice(Engine *e,const Project *p,int part,int step,float gain){
     // Internal prints follow tempo like a pitched record. Imported WAVs stay native.
     float speed=p->printBpm?(float)p->bpm/p->printBpm:1.f;
     SliceFX f=p->sliceFX[j];
+    if(step>=0)f=hitFX(f,p->stepFX[p->activePattern][step]);
     if(f.pitch)speed*=exp2f(f.pitch/12.f);
     Voice *v=start(e,step<0?5:3,s,speed,gain);
     if(step>=0){
@@ -125,7 +122,7 @@ static int remixTick(Engine *e,Project *p,int mask){
     if(e->remix.write){
         if(e->trackIndex||e->stage.mode||(p->lock&8)||(p->composer[k].pinned[b][3]&bit))return 0;
         p->grid[b][3]|=bit;p->accent[b][3]&=~bit;
-        p->cuts[k][at]=part;p->chop[3][at]=0;
+        p->stepFX[k][at]=0;p->cuts[k][at]=part;p->chop[3][at]=0;
         p->shape[k][3][at]=(StepShape){0};p->rule[k][3][at]=0;
         e->remix.edits++;
     }
@@ -133,6 +130,11 @@ static int remixTick(Engine *e,Project *p,int mask){
     cutVoice(e,p,part,at,.24f*3.1f);
     e->hitSerial[3]++;
     return 1;
+}
+void hearStep(Engine *e,const Project *p,int at){
+    if(at<0||at>=16*p->bars||hitPad(p,at)<0)return;
+    cutVoice(e,p,p->cuts[p->activePattern][at],at,.744f);
+    e->hitSerial[3]++;
 }
 void playCut(Engine *e,const Project *p,int cut){cutVoice(e,p,cut,-1,.7f);}
 

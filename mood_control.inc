@@ -75,7 +75,7 @@ static void moodTouch(int x,int y){
             if(x<65){
                 if(project.moodLocks==255){tell("All bars locked / tap one to free it");return;}
                 checkpoint();
-                const Project *old=&history[histories-1];
+                const Project *old=&history[(oldest+histories-1)%12];
                 for(int n=0;n<24;n++){
                     generateMood(&project,project.mood,1);
                     if(memcmp(old->changes,project.changes,sizeof project.changes))break;

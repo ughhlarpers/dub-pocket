@@ -19,7 +19,7 @@ static int lesson;
 #define EXPORTS BASE "/exports"
 #define SAMPLES_DIR BASE "/samples"
 #define IMPORTS BASE "/imports"
-u32 __stacksize__=128*1024;
+u32 __stacksize__=160*1024;
 #define BLOCK 256
 static Engine synth;
 static MixHistory past;
@@ -34,7 +34,7 @@ static Project project,history[12],jobProject;
 static int housePick=-1,chordBrush=8;
 static int mixEQ,lastRecall,pulseDrag=-1;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
-static int histories,page,editBar,lane,dirty,framesSinceEdit;
+static int oldest,histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
 static LightEvent refill;
 static ndspWaveBuf waveBuf[3];
@@ -102,8 +102,8 @@ static unsigned randomState=767;
 static void tell(const char *s){snprintf(status,sizeof(status),"%.51s",s);}
 static void changed(void){dirty=1;framesSinceEdit=0;}
 static void checkpoint(void){
-    if(histories==12){memmove(history,history+1,11*sizeof(Project));histories--;}
-    history[histories++]=project;changed();
+    if(histories==12){oldest=(oldest+1)%12;histories--;}
+    history[(oldest+histories++)%12]=project;changed();
 }
 static void audioWake(void *arg){(void)arg;LightEvent_Signal(&refill);}
 static void mixCueBlock(int16_t *out,int count);
@@ -188,7 +188,7 @@ static void startJob(int type){
     }
     jobProject=project;memcpy(jobOwn,synth.own,sizeof(jobOwn));
     LightLock_Unlock(&lock);
-    atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
+    atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,131072,0x34,-2,false);
     if(!writer){tell("WAV writer unavailable / retry");return;}
     tell(type==9?(jobLive?"Saving live mix / keep playing":"Resampling pattern / keep playing"):type==8?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
 }
@@ -408,7 +408,7 @@ static void packsTouch(int x,int y){
         if(x>=160){
             if(!save())return;
             if(!readProject(songDir(songSlot),&jobProject)){tell("Could not read saved song");return;}
-            jobType=6;jobOK=0;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
+            jobType=6;jobOK=0;writer=threadCreate(writeJob,NULL,131072,0x34,-2,false);
             tell(writer?"Packing song and referenced WAVs":"Pack writer unavailable");return;
         }
         if(!packCount){tell("Add song folders to /3ds/dub-pocket/imports");return;}
@@ -539,7 +539,7 @@ static void undo(void){
     if(writer||takePending||voiceWorker){tell("Finish audio job before undo");return;}
     if(!histories){tell("No previous edit");return;}
     LightLock_Lock(&lock);synth.remix.pad=0;synth.nature.writing=synth.nature.input=0;LightLock_Unlock(&lock);
-    housePick=-1;restore(history[--histories]);changed();tell("Edit undone");
+    housePick=-1;restore(history[(oldest+ --histories)%12]);changed();tell("Edit undone");
 }
 static int compareFiles(const void *a,const void *b){return strcasecmp(*(char*const*)a,*(char*const*)b);}
 static void listFiles(void){
@@ -579,7 +579,7 @@ static void sampleAction(int action){
         project.echoWord=LAST_WORD;synth.breathWrite=BREATH_IDLE;tell("Recorded voice assigned / B to fire");
     }else{
         checkpoint();if(lane>=2&&lane<4)project.synth[lane-2].on=0;project.useFactory&=~(1<<lane);discard(&synth.own[lane]);synth.own[lane]=tmp;
-        if(lane==3){project.printBpm=0;project.texture.slices=0;memset(project.sliceFX,0,sizeof project.sliceFX);}
+        if(lane==3){project.printBpm=0;project.texture.slices=0;memset(project.sliceFX,0,sizeof project.sliceFX);memset(project.stepFX,0,sizeof project.stepFX);}
         snprintf(project.file[lane],PATHLEN,"%s",action==4?"":files[fileIndex]);
         tell(action==4?"Kit voice restored":"Sample assigned");
     }
@@ -643,7 +643,7 @@ static void micAction(int x,int y){
         if(micLane>=2&&micLane<4)project.synth[micLane-2].on=0;
         project.useFactory&=~(1<<micLane);snprintf(project.file[micLane],PATHLEN,"%s",micClip.saved);
     }
-    if(micLane==3){project.printBpm=0;project.texture.slices=0;memset(project.sliceFX,0,sizeof project.sliceFX);}
+    if(micLane==3){project.printBpm=0;project.texture.slices=0;memset(project.sliceFX,0,sizeof project.sliceFX);memset(project.stepFX,0,sizeof project.stepFX);}
     discard(&synth.own[micLane]);synth.own[micLane]=sample;
     playLane(&synth,&project,micLane);LightLock_Unlock(&lock);
     snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
@@ -999,7 +999,7 @@ static void liveAction(int x,int y){
         if(synth.liveNext>=LIVE_A){tell("Let your mix land first or tap Cancel");return;}
         checkpoint();
         int start=synth.step<0?0:(synth.moodBar+8-synth.step/16)&7;
-        const Project *before=&history[histories-1];
+        const Project *before=&history[(oldest+histories-1)%12];
         for(int i=0;i<8;i++){
             accompany(&project,lane,++randomState,start);
             if(memcmp(before->grid,project.grid,sizeof project.grid)||
@@ -1140,7 +1140,7 @@ static void touch(int x,int y){
         }else if(y>=212){if(x<80)transport();else st->next=st->current;}
         else if(y>=178&&y<210){
             if(st->mode==STAGE_READY&&x>=160){
-                checkpoint();switchPattern(&history[histories-1],st->origin);
+                checkpoint();switchPattern(&history[(oldest+histories-1)%12],st->origin);
                 keepStage(&synth,&project);selected=0;page=ARRANGE;tell("Arrangement kept / Y to undo");
             }else if(st->mode==STAGE_READY){st->mode=STAGE_JAM;st->count=st->bars=0;tell("Rehearsal / tap Write when ready");}
             else armStage(&synth);
@@ -1259,7 +1259,7 @@ static void touch(int x,int y){
     if(page==SONGS&&y>=101&&y<122){buildFamily();return;}
     if(page==SONGS&&y>=45&&y<101){openSong(8*(songSlot/8)+x/80+4*((y-45)/28));return;}
     if(page==SONGS&&y>=23&&y<43&&x>=246){renameSong();return;}
-    if(page==PLAY_FX&&fxTab==2&&!remixView&&x<64&&y>=54&&y<86){
+    if(page==PLAY_FX&&fxTab==2&&!remixView&&x<54&&y>=54&&y<86){
         lane=3;page=SAMPLES;listFiles();tell("Assign Chord WAV / Tone FX then Chops");return;
     }
     if(page==KIT&&y>=184&&y<209&&x>=160&&x<240){listFiles();page=SAMPLES;return;}
@@ -2035,7 +2035,7 @@ int main(void){
             }
         }
         panel.fxTab=fxTab;panel.fxBar=fxBar%project.bars;panel.rootPad=rootPad;
-        panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.punch=synth.grains.punch;
+        panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.hitStep=hitStep;panel.punch=synth.grains.punch;
         for(int i=0;i<4;i++)panel.grainDots[i]=page==PLAY_FX&&fxTab==1?synth.grains.grain[i].age:0;
         panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
         for(int i=0;i<6;i++)panel.reduction[i]=mixEQ==5?(synth.rhythmPulse[i]?100:0):(int)(100*(mixEQ==4?synth.driftNow[i]:synth.reduction[i])+.5f);

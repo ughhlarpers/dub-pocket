@@ -1,4 +1,4 @@
-# Dub Pocket 0.34.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.35.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,17 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-seven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Edit a single hit
+
+1. Open **Grid > New > Open saved songs > Song packs** and load **Same Side**. Use pattern playback. Open **FX > Play FX > Chops > Step FX**.
+2. **05 S1** means step 5 plays slice 1. A dash marks an empty step. Use **< Chops** to add a slice there. Tap **Bar** to cycle through the pattern. The upper amber line marks edited hits and the lower one shows playback.
+3. In pattern A, bar 1, select **05 S1**. Tap **Reverse** to turn it forward. Step 01 still plays the original. Tap Y to undo. Press A to stop if you want to audition each hit as you select it.
+4. Select **09 S1**. Pitch is down 12 semitones. Tap the left or right half of Pitch, Filter, Attack or Gate to decrease or increase it. Step 13 uses Echo 3. Marking a hit for echo focuses automatic delay on tagged hits and pads for that pattern. Explicit throws and programmed sends can still sound.
+5. **Clear** removes the edits from that step and keeps the note. Returning an individual control to its pad value releases just that control. Other controls follow pad changes. Edits stay on the step when you rotate or swap the order.
+6. Writing a replacement slice in Chops or Remix clears the old hit settings. Jam leaves them intact. Unpin protected steps and unlock Chord before editing. Stop Track or leave Stage to edit the pattern. Save the project when you like the result.
+
+Use **Grid > Track** for the full 127 BPM arrangement. **Chorus 113** and **Fifths** are the original sources.
 
 ## Edit one slice
 
@@ -317,7 +328,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP34. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP35. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

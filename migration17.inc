@@ -78,7 +78,7 @@ static void testMigration17(void){
 
     assert(migration17ReadBytes("migration17/session1.dp",after,sizeof after,
                                 &afterCount)&&afterCount==12+sizeof(Project));
-    assert(!memcmp(after,"DP34",4));
+    assert(!memcmp(after,"DP35",4));
     memcpy(&sum,after+8,4);
     assert(sum==migration17Hash(after+12,sizeof(Project)));
 
@@ -91,18 +91,23 @@ static void testMigration17(void){
         uint8_t values[]={4,101,8,2,101};
         for(int i=0;i<5;i++){
             bad=q;*extremes[i]=values[i];
-            assert(migration17Write("migration17/session1.dp","DP34",42,
+            assert(migration17Write("migration17/session1.dp","DP35",42,
                                     &bad,sizeof bad));
             assert(!readProject(dir,&roundTrip));
         }
     }
     Project invalid=q;
     invalid.sliceFX[15].pitch=13;
-    assert(migration17Write("migration17/session1.dp","DP34",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP35",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP33",42,&invalid,offsetof(Project,sliceFX)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
-    assert(migration17Write("migration17/session1.dp","DP34",42,&q,sizeof q));
+    invalid=q;invalid.stepFX[3][63]=0xffffffff;
+    assert(migration17Write("migration17/session1.dp","DP35",42,&invalid,sizeof invalid));
+    assert(!readProject(dir,&roundTrip));
+    assert(migration17Write("migration17/session1.dp","DP34",42,&invalid,offsetof(Project,stepFX)));
+    assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
+    assert(migration17Write("migration17/session1.dp","DP35",42,&q,sizeof q));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
 
     remove("migration17/session0.dp");
@@ -110,5 +115,5 @@ static void testMigration17(void){
     remove("migration17/pre15.dp");
     remove("migration17/pre15.tmp");
     assert(dpRmdir(dir)==0);
-    puts("PASS DP21 to DP34 natural migration, Nature extremes, hashes, legacy backup byte equality");
+    puts("PASS DP21 to DP35 natural migration, Nature extremes, hashes, legacy backup byte equality");
 }

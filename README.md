@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.34.0 prerelease
+## Try the 0.35.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.35.0) · [Step FX video](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.35.0/StepFX.mp4) · [Same Side · 4:34](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.35.0/Same-Side.mp3)
+
+Load **Same Side** and open **FX > Play FX > Chops > Step FX**. Slice 01 plays straight, backward, down an octave and into tape echo on four different beats. [Edit a single hit](PLAY.md#edit-a-single-hit) while the groove runs. Includes 49 editable packs. Back up projects and samples before updating. Older builds cannot read DP35 saves. The demos use scripted host playback.
+
+## Slice effects in 0.34.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.34.0) · [Watch the pad edits](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.34.0/Slice.mp4) · [Double Back · 4:25](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.34.0/Double-Back.mp3)
 
@@ -41,7 +47,7 @@ Open **Record > Resample** to turn a pattern into sixteen chops, a granular pad 
 - [Refraction · 4:43](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Refraction.mp3) turns [these keys](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Keys.wav) into a moving dub pad.
 - [Overtime · 4:21](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Overtime.mp3) cuts [a disco phrase](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Disco.wav) and layers [a string reply](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Strings.wav) over new drums.
 
-Back up songs and samples before upgrading. New saves use DP34. Audio and video were rendered on the host. Hardware tests are pending.
+Back up songs and samples before upgrading. New saves use DP35. Audio and video were rendered on the host. Hardware tests are pending.
 
 ### Play FX in 0.30.0
 

@@ -8,19 +8,29 @@ static int padEdited(SliceFX f){
 }
 static void sliceScreen(Screen s,const Panel *v){
     char b[32];
+    int hit=v->remix==3,k=v->p.activePattern;
     for(int j=0;j<16;j++){
-        int x=40*(j%8),y=54+28*(j/8);
+        int x=40*(j%8),y=54+28*(j/8),at=v->fxBar*16+j;
         SliceFX pad=v->p.sliceFX[j];
-        snprintf(b,sizeof b,"%02d",j+1);
-        button(s,x,y,40,28,b,v->cutPad==j+1);
-        if(padEdited(pad))rect(s,x+4,y+4,5,3,pad.echo?AMB:DIM);
-        if(v->remixLit==j+1)rect(s,x+6,y+22,28,3,AMB);
+        int id=hit?hitPad(&v->p,at):j;
+        if(id<0)strcpy(b,"-");else snprintf(b,sizeof b,hit?"%02d S%d":"%02d",j+1,id+1);
+        button(s,x,y,40,28,b,hit?v->hitStep==j:v->cutPad==j+1);
+        if(hit&&id>=0&&v->p.stepFX[k][at])rect(s,x+4,y+3,32,3,AMB);
+        if(!hit&&padEdited(pad))rect(s,x+4,y+4,5,3,pad.echo?AMB:DIM);
+        if(hit?(v->playing&&v->step==at):v->remixLit==j+1)rect(s,x+6,y+22,28,3,AMB);
     }
-    SliceFX f=v->p.sliceFX[v->cutPad>0?v->cutPad-1:0];
-    button(s,0,110,80,34,"< Pads",0);
-    button(s,80,110,80,34,f.reverse?"Reverse":"Forward",f.reverse);
-    button(s,160,110,80,34,((const char*[]){"Echo off","Echo 1","Echo 2","Echo 3"})[f.echo],f.echo);
-    snprintf(b,sizeof b,"Reset %02d",v->cutPad);button(s,240,110,80,34,b,0);
+    int at=v->fxBar*16+v->hitStep;
+    int id=hit?hitPad(&v->p,at):v->cutPad-1;
+    int w=hit?64:80;
+    button(s,0,110,w,34,hit?"< Chops":"< Pads",0);
+    if(hit){snprintf(b,sizeof b,"Bar %d >",v->fxBar+1);button(s,w,110,w,34,b,0);}
+    if(id<0){type(s,12,163,"ADD A SLICE IN CHOPS FIRST",DIM,1);return;}
+    SliceFX f=v->p.sliceFX[id];
+    if(hit)f=hitFX(f,v->p.stepFX[k][at]);
+    button(s,320-3*w,110,w,34,f.reverse?"Reverse":"Forward",f.reverse);
+    button(s,320-2*w,110,w,34,((const char*[]){"Echo off","Echo 1","Echo 2","Echo 3"})[f.echo],f.echo);
+    snprintf(b,sizeof b,hit?"Clear %02d":"Reset %02d",hit?v->hitStep+1:v->cutPad);
+    button(s,320-w,110,w,34,b,0);
     snprintf(b,sizeof b,"Pitch %+d",f.pitch);slicePair(s,0,144,b,f.pitch);
     if(f.filter)snprintf(b,sizeof b,"%s %d",f.filter<0?"Low pass":"High pass",f.filter<0?-f.filter:f.filter);
     else strcpy(b,"Filter off");
@@ -53,7 +63,7 @@ static void textureScreen(Screen s,const Panel *v){
         for(int i=0;i<4;i++)button(s,80*i,156,80,28,((const char*[]){"Unison","Oct up","Oct down","Fifth"})[i],t.shift==i);
         button(s,0,184,160,27,"Hold / Throw",v->punch);button(s,160,184,160,27,t.slices==2?"Hear pad":t.slices?"Hear slice":"Hear chord",0);
     }else if(v->fxTab==2){
-        if(v->remix==2){sliceScreen(s,v);return;}
+        if(v->remix>=2){sliceScreen(s,v);return;}
         if(v->remix){
             button(s,0,54,64,32,"< Steps",0);
             button(s,64,54,64,32,t.slices==3?"Smart":"Even",t.slices==3);
@@ -75,11 +85,13 @@ static void textureScreen(Screen s,const Panel *v){
             }
             return;
         }
-        button(s,0,54,64,32,"Load WAV",0);
-        button(s,64,54,64,32,((const char*[]){"Off","Even","Pad","Smart"})[t.slices],t.slices);
-        button(s,128,54,64,32,((const char*[]){"Normal","Reverse","Rotate","Swap"})[t.order],0);
-        snprintf(b,sizeof b,"Bar %d >",v->fxBar+1);button(s,192,54,64,32,b,0);
-        button(s,256,54,64,32,"Remix >",1);
+        snprintf(b,sizeof b,"Bar %d >",v->fxBar+1);
+        const char *labels[]={"Load WAV",((const char*[]){"Off","Even","Pad","Smart"})[t.slices],
+            ((const char*[]){"Normal","Reverse","Rotate","Swap"})[t.order],b,"Remix","Step FX"};
+        for(int j=0;j<6;j++){
+            int x=(320*j+5)/6;
+            button(s,x,54,(320*(j+1)+5)/6-x,32,labels[j],j==4||j==5||(j==1&&t.slices));
+        }
         for(int i=0;i<16;i++){
             int x=i%8*40,at=16*v->fxBar+i;
             snprintf(b,sizeof b,"S%d",i+1);button(s,x,86+30*(i/8),40,30,b,v->cutPad==i+1);
@@ -87,6 +99,7 @@ static void textureScreen(Screen s,const Panel *v){
             int part=p->cuts[p->activePattern][at];
             if(part&&(p->grid[v->fxBar][3]&(1u<<i)))snprintf(b,sizeof b,"%d",part);else strcpy(b,"-");
             int y=146+33*(i/8);button(s,x,y,40,32,b,b[0]!='-');
+            if(part&&v->p.stepFX[v->p.activePattern][at])rect(s,x+5,y+4,30,2,AMB);
             if(v->playing&&v->step==at)rect(s,x+2,y+27,36,3,AMB);
         }
     }else{
