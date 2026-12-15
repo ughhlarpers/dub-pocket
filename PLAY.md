@@ -1,4 +1,4 @@
-# Dub Pocket 0.22.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.23.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,21 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the fifteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the sixteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Send just the chords into echo
+
+1. Load **Return 120** from the supplied imports. Press Play. Open **Grid > Live**. Tap **Recall A** for dry chords. Tap **Recall B** and listen for repeats between the hits. Give each change a bar.
+2. Open **Mixer > Sends**. Slide **Chord / Echo** for repeats or **Chord / Room** for space. Leave Kick, Perc and Bass at zero. L and R boost the sends. For longer repeats adjust feedback in FX.
+3. On older songs the whole mix goes to FX. Touching a slider switches to **By lane**. Tap **By lane** to go back to **Full mix** without losing the slider positions. Use **Live > Store A** or **Store B** to remember the routing and amounts with your mix.
+
+These sliders feed the regular effects. Programmed throws, word echo, sirens and the DJ Echo Out effect have their own paths. If you still hear repeats, let old echoes fade and check those controls.
+
+## Hold a chord beneath the beat
+
+Open **Pattern > Bowl > Drone**. Choose **Organ**, **Strings** or **Choir**. The notes follow your chord changes even in the gaps between stabs. Raise **Level** to bring them forward. Slide **Color** right to brighten them. Tap **Off** to release them.
+
+**FX sends** takes you straight to the mixer. The **Air +** row shares echo and room across Drone, Air, Ink, Bowl and weather. The drone sound belongs to the song. Mix A and B recall its shared sends. Use the sixth audio stem to take the sound into another studio. MIDI leaves the drone out.
 
 ## Add percussion with Gravity
 
@@ -123,7 +137,7 @@ Open **Grid → Live**. The top display follows what plays. The lower row of lit
 
 Open **Kit → Sound edit**, tap a lane and try any bank. Press has a hard kick, chrome hat, stacked sub and organ. Tine has a clap, FM bass and a stereo electric piano. Drift pairs chorus bass with a moving pad. Bite has a short kick, tick rim, square acid and a sharp stab. Each choice affects one lane. Try Press kick and hat, Bite bass and Tine chords together.
 
-**Grid → Mixer** puts volume and pan under the stylus. Hold a lane name for solo. Tap **EQ / Comp** to drag the low and high bands and linked stereo compression independently for all five lanes. The two tone scales run from -10 through flat at zero to +10. Compression is off at the left. Try Low +2 and Comp 30 on the kick, then Low -3 on keys to leave room for bass. Tap **Vol / Pan** to return. Tap **Live** to store the mix.
+**Grid → Mixer** puts volume and pan under the stylus. Hold a lane name for solo. Tap **EQ** to drag the low and high bands and linked stereo compression independently for all five lanes. The two tone scales run from -10 through flat at zero to +10. Compression is off at the left. Try Low +2 and Comp 30 on the kick, then Low -3 on keys to leave room for bass. Tap **Mix** to return. Tap **Live** to store the mix.
 
 ## Recover an earlier song
 
@@ -141,7 +155,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP24. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP25. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

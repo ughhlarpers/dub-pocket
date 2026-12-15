@@ -18,6 +18,9 @@ void storeMix(Project *p,int slot){
                   .delay=p->delay,.room=p->room,.morph=p->morph};
     memcpy(s->level,p->level,5);memcpy(s->pan,p->pan,5);
     memcpy(s->strip,p->strip,sizeof p->strip);
+    p->sendMix[slot].saved=1;p->sendMix[slot].byLane=p->byLane;
+    memcpy(p->sendMix[slot].echo,p->echoSend,6);
+    memcpy(p->sendMix[slot].room,p->roomSend,6);
 }
 static void liveBoundary(Engine *e,Project *p){
     int action=e->liveNext;e->liveNext=0;e->liveNow=0;
@@ -29,6 +32,12 @@ static void liveBoundary(Engine *e,Project *p){
     p->delay=s->delay;p->room=s->room;p->morph=s->morph;
     memcpy(p->level,s->level,5);memcpy(p->pan,s->pan,5);
     memcpy(p->strip,s->strip,sizeof p->strip);e->recallCount++;
+    int slot=action-LIVE_A;
+    if(p->sendMix[slot].saved){
+        p->byLane=p->sendMix[slot].byLane;
+        memcpy(p->echoSend,p->sendMix[slot].echo,6);
+        memcpy(p->roomSend,p->sendMix[slot].room,6);
+    }
 }
 void queueLive(Engine *e,Project *p,int action){
     if((unsigned)action>LIVE_B||(e->trackIndex&&action>=LIVE_A))return;
@@ -39,6 +48,15 @@ void queueLive(Engine *e,Project *p,int action){
 }
 // Two shelving bands and stereo-linked feed-forward gain reduction.
 // Smooth parameters to avoid abrupt jumps on a snapshot recall.
+// Independent post-fader, post-EQ sends. No per-voice allocations.
+static inline void feedSend(Engine *e,int lane,int i,float l,float r,float delay,float room){
+    float *g=e->sendGain[lane];
+    g[0]+=.009f*(delay-g[0]);g[1]+=.009f*(room-g[1]);
+    if(!delay&&g[0]<.00001f)g[0]=0;
+    if(!room&&g[1]<.00001f)g[1]=0;
+    e->sends[i][0]+=l*g[0];e->sends[i][1]+=r*g[0];
+    e->sends[i][2]+=(l+r)*.5f*g[1];
+}
 static void processStrip(Engine *e,const Project *p,int l,int frames,float dst[][2]){
     StripState state=e->fx[l];
     Strip s=p->strip[l];
@@ -61,6 +79,8 @@ static void processStrip(Engine *e,const Project *p,int l,int frames,float dst[]
         if(state.env>.12f&&state.amount>.0001f)
             gain-=.82f*state.amount*(state.env-.12f)/state.env;
         dst[i][0]+=gain*x[0];dst[i][1]+=gain*x[1];
+        if(p->byLane&&!(p->lastEcho&&l==4))
+            feedSend(e,l,i,gain*x[0],gain*x[1],p->echoSend[l]*.01f,p->roomSend[l]*.01f);
     }
     e->fx[l]=state;
 }

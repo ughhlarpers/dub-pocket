@@ -14,6 +14,16 @@ typedef struct {
 } Ink;
 typedef struct { AirSound sound; float gain; uint8_t heard[32]; } InkRun;
 typedef struct {
+    float phase[6],rate[6],gain,last[2];
+    int note[3],mode;
+} DroneChord;
+typedef struct {
+    DroneChord chord[2];
+    float spill[2];
+    int current,code,key;
+    float color;
+} DroneRun;
+typedef struct {
     uint8_t count[4],offset[4],enabled,preview,slot,bar;
 } Gravity;
 typedef struct {
@@ -100,6 +110,9 @@ typedef struct {
     // Former DP23/24 reserved bytes. Zero preserves exact captured pitches.
     uint8_t airLink,airMove,reserved;
     _Alignas(4) Ink phraseInk;
+    _Alignas(4) uint8_t byLane,echoSend[6],roomSend[6];
+    uint8_t drone,droneLevel,droneColor;
+    struct {uint8_t saved,byLane,echo[6],room[6];} sendMix[2];
 
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
@@ -110,7 +123,7 @@ static inline int bassPlayback(const Project *p){
         (!p->file[2][0]||(p->useFactory&4))?BASS_SINGLE:BASS_RING;
 }
 static inline int hasAir(const Project *p){
-    return p->air.on||p->phraseInk.on||p->nature.texture||p->nature.repeat;
+    return p->drone||p->air.on||p->phraseInk.on||p->nature.texture||p->nature.repeat;
 }
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -132,12 +145,14 @@ typedef struct {
     AirRun air;
     NatureRun nature;
     InkRun inkRun;
+    DroneRun droneRun;
     Gravity gravity;
     void (*noteEvent)(void *,int,int,int);
     void *noteContext;
     int liveNext,liveNow,recallCount,nextPart;
     StripState fx[5];
-    float laneBuf[5][128][2];
+    float laneBuf[6][128][2];
+    float sends[128][3],sendGain[6][2];
     int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];
     int repeatReady,repeatDivision,repeatPlaying,repeatAt,repeatValid;
     int repeatLength,repeatPre,repeatPhase,repeatWet;

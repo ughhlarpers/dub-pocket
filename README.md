@@ -14,7 +14,15 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.22.0 prerelease
+## Try the 0.23.0 prerelease
+
+[Return 120 · 2:08](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.23.0/Return-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.23.0) · [Mixer guide](PLAY.md#send-just-the-chords-into-echo)
+
+Keep the kick dry while the chords echo. Open **Grid > Mixer > Sends** to choose what goes into echo and reverb. Try **Pattern > Bowl > Drone** for sustained organ, strings or choir. The host demo switches from dry to wet at 1:44. Try the same move with Live A and B in the included Return 120 song.
+
+Back up songs and samples first. This build reads DP24 and older songs and writes DP25. Older versions cannot read DP25.
+
+### Air movement in 0.22.0
 
 [Motion 120 · 3:12](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.22.0/Motion-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.22.0) · [Air guide](PLAY.md#let-a-caught-phrase-change-with-the-song)
 

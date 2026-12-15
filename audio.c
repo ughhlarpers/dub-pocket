@@ -582,6 +582,7 @@ void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
     v->sirenVoice=1;
     e->sirenLeft=SR*10;}
 #include "air.inc"
+#include "drone.inc"
 #include "ink.h"
 #include "gravity.h"
 static void tick(Engine *e,Project *p){
@@ -633,6 +634,7 @@ static void tick(Engine *e,Project *p){
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
     airTick(e,p,firstBar,overlay);
+    droneTune(e,p,overlay);
     const Ink *draw=&p->phraseInk;
     if(firstBar)memset(e->inkRun.heard,0,32);
     int inkSlot=(e->air.time-1)&31;
@@ -939,7 +941,7 @@ static float rampEcho(float current,float target){
 /* Preserve the original delay as the neutral route. Each alternative uses the
  * same two delay lines, so changing echo style can keep the existing repeats. */
 static void colorEcho(Engine *e,const Project *p,const float head[2],const float mix[2],
-                      float word,float hit,float send,float space,const float capture[2],float live){
+                      float word,float hit,float send,float space,const float capture[2],float live,const float *route){
     float half[2]={0},three[2]={0};
     for(int k=0;k<3;k++)e->echoStyle[k]=rampEcho(e->echoStyle[k],p->djEchoMode==k+1);
     float clean=e->echoStyle[0],tape=e->echoStyle[1],wide=e->echoStyle[2];
@@ -951,6 +953,10 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
     float oldInput=(p->lastEcho?word*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send))+hit*(.85f+.25f*send);
     float global=(!e->selectiveDelay&&!p->lastEcho?p->delay*.006f:0)+.88f*e->echoThrow;
     float programmed=(p->lastEcho?word*(.92f+.3f*send):0)+hit*(.85f+.25f*send);
+    if(route){
+        global=.55f+.4f*send+.48f*e->echoThrow;
+        oldInput=.5f*(route[0]+route[1])*global+programmed;
+    }
     float oldDark[2]={0},tapeTap[2]={0};
     for(int ch=0;ch<2;ch++){
         if(classic)oldDark[ch]=e->dark[ch]+(head[ch]-e->dark[ch])*(.22f-.08f*space);
@@ -962,7 +968,7 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
     }
     for(int ch=0;ch<2;ch++){
         int other=1-ch;
-        float in=(global*mix[ch]+programmed)*live+capture[ch];
+        float in=(global*(route?route[ch]:mix[ch])+programmed)*live+capture[ch];
         float write=0,wet=0;
         if(classic){
             write=classic*sat((ch?.12f:1.f)*oldInput*live+capture[ch]+oldFeedback*oldDark[other]);
@@ -1033,10 +1039,11 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float duckBus[SPAN][2]={0},tonal[SPAN][2]={0},kit[SPAN][2]={0},word[SPAN]={0},echoInput[SPAN]={0};
         float breath=effectiveBreath(e,p)*.01f;
         int muted=layerMutes(e,p);
+        if(p->byLane)memset(e->sends,0,n*sizeof e->sends[0]);
         unsigned processed=0;
         for(int l=0;l<5;l++){
             Strip f=p->strip[l];
-            if(f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
+            if((p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
                 processed|=1u<<l;
                 memset(e->laneBuf[l],0,n*sizeof(e->laneBuf[l][0]));
             }
@@ -1053,10 +1060,14 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }
         for(int l=0;l<5;l++)if(processed&(1u<<l))
             processStrip(e,p,l,n,l<2?kit:ducking&&l<4?duckBus:tonal);
+        int auxSend=p->byLane&&(p->echoSend[5]||p->roomSend[5]||e->sendGain[5][0]||e->sendGain[5][1]);
+        float (*auxDest)[2]=ducking?duckBus:tonal;
+        float (*aux)[2]=auxSend?e->laneBuf[5]:auxDest;
+        if(auxSend)memset(aux,0,n*sizeof aux[0]);
         if((p->air.on||e->air.gain>0)&&(!e->stemOnly||e->stemOnly==6)){
             float goal=p->air.on&&!e->soloMask?p->air.level*.01f:0;
             e->air.gain+=(goal-e->air.gain)*(.004f*n);
-            airMix(&e->air.sound,ducking?duckBus:tonal,n,e->air.gain);
+            airMix(&e->air.sound,aux,n,e->air.gain);
             if(!p->air.on&&e->air.gain<.0001f){
                 memset(&e->air.sound,0,sizeof e->air.sound);e->air.gain=0;
             }
@@ -1065,12 +1076,12 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             InkRun *r=&e->inkRun;
             float goal=p->phraseInk.on&&!e->soloMask?p->phraseInk.level*.01f:0;
             r->gain+=(goal-r->gain)*fminf(1,.004f*n);
-            airMix(&r->sound,ducking?duckBus:tonal,n,r->gain);
+            airMix(&r->sound,aux,n,r->gain);
             if(!goal&&r->gain<.0001f)memset(r,0,sizeof *r);
         }
         NatureRun *nr=&e->nature;
         if(!e->stemOnly||e->stemOnly==6){
-            float (*ambience)[2]=ducking?duckBus:tonal;
+            float (*ambience)[2]=aux;
             float gain=e->soloMask?0:1;
             if(p->nature.texture)nr->linger=SR;
             if(nr->linger>0){
@@ -1085,6 +1096,12 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
                 bowlMix(&nr->bowl,ambience,n,note,pressure,gain);
                 if((nr->decay-=n)<=0)memset(&nr->bowl,0,sizeof nr->bowl);
             }
+        }
+        if((p->drone||e->droneRun.chord[0].mode||e->droneRun.chord[1].mode)&&
+           (!e->stemOnly||e->stemOnly==6))droneMix(e,p,aux,n);
+        if(auxSend)for(int i=0;i<n;i++){
+            auxDest[i][0]+=aux[i][0];auxDest[i][1]+=aux[i][1];
+            feedSend(e,5,i,aux[i][0],aux[i][1],p->echoSend[5]*.01f,p->roomSend[5]*.01f);
         }
         if(e->stealLeft){
             int count=e->stealLeft<n?e->stealLeft:n;
@@ -1197,13 +1214,15 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(colored||e->echoRetime||live!=1.f){
             float head[2];readEchoHead(e,1,1,head);
             e->echoThrow=rampEcho(e->echoThrow,!!e->throwD);
-            colorEcho(e,p,head,mix,word[i],echoInput[i],send,space,capture,live);
+            colorEcho(e,p,head,mix,word[i],echoInput[i],send,space,capture,live,p->byLane?e->sends[i]:NULL);
             if(e->echoRetime)e->echoRetime--;
         }else{
             int tap=echoIndex(e->dp,delay);
             for(int ch=0;ch<2;ch++)e->dark[ch]+=(e->delay[ch][tap]-e->dark[ch])*(.22f-.08f*space);
             float feedback=p->lastEcho?p->feedback*.01f:.53f+.13f*space;
             float input=p->lastEcho?word[i]*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send);
+            if(p->byLane)input=.5f*(e->sends[i][0]+e->sends[i][1])*(.55f+.4f*send+(e->throwD?.48f:0))+
+                (p->lastEcho?word[i]*(.92f+.3f*send):0);
             input+=echoInput[i]*(.85f+.25f*send);
             e->delay[0][e->dp]=sat(input+feedback*e->dark[1]);
             e->delay[1][e->dp]=sat(input*.12f+feedback*e->dark[0]);
@@ -1212,6 +1231,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(++e->dp==SR)e->dp=0;
         float a=e->roomA[e->ra],b=e->roomB[e->rb],c=e->roomC[e->rc];
         float excite=((p->lastEcho?0:dry*.7f*live)+d*.3f)*room;
+        if(p->byLane)excite=e->sends[i][2]*live*(.35f+.6f*room);
         e->roomA[e->ra]=excite+.67f*b;e->roomB[e->rb]=excite+.63f*c;e->roomC[e->rc]=excite-.61f*a;
         if(++e->ra==1949)e->ra=0;
         if(++e->rb==2659)e->rb=0;

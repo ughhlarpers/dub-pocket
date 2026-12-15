@@ -619,6 +619,49 @@ int main(int argc,char **argv){
         assert(ftell(fp)==44+16*SR*4);fclose(fp);
         puts("PASS Air eight-bar movement renders exact cycle duration");
     }
+    {
+        Project p,q;starter(&p);p.byLane=1;p.delay=p.room=100;p.morph=50;
+        p.echoSend[3]=87;p.roomSend[3]=68;
+        for(int mode=0;mode<4;mode++)for(int lane=0;lane<=2;lane++){
+            p.djEchoMode=mode;q=p;memset(q.echoSend,0,6);memset(q.roomSend,0,6);
+            resetEngine(&a);resetEngine(&b);a.stemOnly=b.stemOnly=lane+1;
+            a.throwD=a.throwR=1;
+            for(int chunk=0;chunk<180;chunk++){
+                render(&a,&p,block,512);render(&b,&q,other,512);
+                assert(!memcmp(block,other,2048));
+            }
+        }
+        puts("PASS kick, percussion and bass bit-identical under chord sends and L/R in four delay modes");
+        for(int mode=0;mode<4;mode++)for(int room=0;room<2;room++){
+            p.djEchoMode=mode;p.echoSend[3]=room?0:92;p.roomSend[3]=room?95:0;
+            resetEngine(&a);a.playing=0;playLane(&a,&p,3);run(&a,&p,SR/2);
+            float echo=0,space=0;
+            for(int i=0;i<SR;i++)echo+=fabsf(a.delay[0][i]);
+            for(int i=0;i<1949;i++)space+=fabsf(a.roomA[i]);
+            assert(room?(echo==0&&space>.01f):(echo>.01f&&space==0));
+        }
+        puts("PASS independent chord echo and room excitation in four delay modes");
+        assert(!dpMkdir("sendtest")&&migration17Write("sendtest/session0.dp","DP24",1,&p,offsetof(Project,byLane)));
+        assert(readProject("sendtest",&q)&&!q.byLane&&!q.drone);
+        p.echoSend[3]=81;storeMix(&p,0);p.byLane=0;p.echoSend[3]=23;storeMix(&p,1);
+        assert(saveProject("sendtest",&p)&&readProject("sendtest",&q));
+        resetEngine(&a);a.playing=0;queueLive(&a,&q,LIVE_A);
+        assert(q.byLane&&q.echoSend[3]==81&&q.roomSend[3]==95);
+        queueLive(&a,&q,LIVE_B);assert(!q.byLane&&q.echoSend[3]==23);
+        puts("PASS DP24 migration defaults and send recall from both saved mixes");
+        starter(&p);p.bpm=120;p.droneLevel=75;p.droneColor=50;p.byLane=1;p.echoSend[5]=80;
+        for(int voice=1;voice<=3;voice++){
+            resetEngine(&a);a.stemOnly=6;p.drone=voice;p.chord=0;
+            run(&a,&p,2*SR);assert(a.peak[0]>.001f&&hasAir(&p));
+            int n=a.droneRun.chord[a.droneRun.current].note[0];
+            p.chord=1;run(&a,&p,SR);
+            assert(a.droneRun.chord[a.droneRun.current].note[0]!=n);
+            assert(a.echo>0);
+            a.playing=0;run(&a,&p,SR*3);
+            assert(!a.droneRun.chord[0].mode&&!a.droneRun.chord[1].mode);
+        }
+        puts("PASS three drone timbres, harmony changes, sixth stem sends and release");
+    }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");
     natureStress();puts("PASS weather and bowl transitions and peak bounds");

@@ -2,7 +2,10 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.22.0
+## Playable in 0.23.0
+
+- **Mixer sends** separate echo and room for each of the five lanes and a shared Air group. Store routing in live mixes A and B.
+- **Drone** sustains organ, strings or choir through chord changes. Shape the tone and level while playing.
 
 - **Mic textures** stretch a trim or sustain its center. Preview, save and assign the baked WAV. Hardware tests should cover long clips alongside speech, delay and recording.
 
@@ -16,9 +19,9 @@ The first test for every instrument is simple. Can a new player hear something u
 
 These are proposals. Each needs a playable prototype and a test on a New 3DS XL.
 
-1. **Shared harmony.** Extend harmony following to a sustained drone, organ and strings.
+1. **Shared harmony.** Explore independent note ranges and inversions for sustained chords.
 2. **Slow changes.** Build a longer arrangement from selected passes and let other instruments move independently.
-3. **Performance and production.** Prototype per-part echo sends, return metering, mono checks, transition effects and independent automation. Compare live playback with stems and MIDI.
+3. **Performance and production.** Prototype separate return meters, mono checks, transition effects and independent automation. Compare live playback with stems and MIDI.
 4. **Play and personalization.** Explore Orbit, Garden, tilt and microphone control, custom startup sets and favorites. Keep common gestures visible and explain each control while playing.
 
 ## Hardware checks

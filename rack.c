@@ -272,7 +272,35 @@ static void natureScreen(Screen s,const Panel *v){
     button(s,162,116,158,32,p->repeat?"Replay on":"Replay off",p->repeat);
     button(s,162,148,158,30,"Clear motion",0);
     snprintf(b,sizeof b,"Weather level  %d",p->volume);
-    button(s,0,180,320,31,b,0);rect(s,8,205,304*p->volume/100,2,AMB);
+    button(s,0,180,208,31,b,0);rect(s,8,205,192*p->volume/100,2,AMB);
+    button(s,208,180,112,31,"Drone >",v->p.drone!=0);
+}
+static void droneScreen(Screen s,const Panel *v){
+    button(s,0,23,86,27,"< Bowl",0);type(s,105,33,"CHORD DRONE",TXT,1);
+    button(s,214,23,106,27,"FX sends >",0);
+    const char *names[]={"Off","Organ","Strings","Choir"};
+    for(int i=0;i<4;i++)button(s,i*80,51,80,33,names[i],v->p.drone==i);
+    if(!v->p.drone)type(s,35,108,"Pick a sound to hold the current chord",DIM,1);
+    else for(int k=0;k<3;k++){
+        int y=94+18*k,note=v->droneNotes[k],c=k==1?AMB:MINT;
+        char name[12];snprintf(name,sizeof name,"%s%d",notes[note%12],note/12-1);
+        if(note)type(s,6,y-4,name,TXT,1);
+        int prev=y;
+        for(int i=1;i<=68;i++){
+            float a=i*(1.f/68),phase=v->dronePhase[k]+i*8;
+            while(phase>=256)phase-=256;
+            int wave=v->p.drone==1?2:v->p.drone==2?3:7;
+            int dy=(int)(v->playing?4*a*(1-a)*oscShape(wave,v->p.droneColor,phase)*v->p.droneLevel*.09f:0);
+            linePx(s,38+4*(i-1),prev,38+4*i,y+dy,c);prev=y+dy;
+        }
+    }
+    char label[40];
+    for(int k=0;k<2;k++){
+        int y=140+35*k,val=k?v->p.droneLevel:v->p.droneColor;
+        snprintf(label,sizeof label,"%s   %d",k?"Level":"Color",val);
+        button(s,0,y,320,35,label,0);rect(s,8,y+27,304,2,MID);
+        rect(s,8,y+27,304*val/100,2,k?MINT:AMB);
+    }
 }
 static void airScreen(Screen s,const Panel *v){
     const Air *a=&v->p.air;char b[40];
@@ -449,6 +477,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         else if(v->padMode==6)grooveScreen(s,v);
         else if(v->padMode==7)inkScreen(s,v);
         else if(v->padMode==8)gravityScreen(s,v);
+        else if(v->padMode==9)droneScreen(s,v);
         else{
         const char *mode[]={"< Back","Kit","Bass","Chops","Keys","Air"};
         for(int i=0;i<6;i++)button(s,i*320/6,23,(i+1)*320/6-i*320/6,26,mode[i],v->padMode==i-1);
@@ -583,8 +612,25 @@ void drawBottom(uint8_t *fb,const Panel *v){
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
         for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
     }else if(v->page==MIXER){
-        button(s,0,23,56,23,"< Songs",0);button(s,56,23,100,23,v->mixEQ?"Vol / Pan":"EQ / Comp",v->mixEQ);
-        button(s,156,23,164,23,((const char*[]){"Kick duck / Off","Kick duck / Light","Kick duck / Deep"})[v->p.ducking],v->p.ducking);
+        button(s,0,23,56,23,"< Songs",0);
+        button(s,56,23,44,23,"Mix",!v->mixEQ);button(s,100,23,43,23,"EQ",v->mixEQ==1);
+        button(s,143,23,59,23,"Sends",v->mixEQ==2);
+        if(v->mixEQ==2){
+            button(s,202,23,118,23,v->p.byLane?"By lane":"Full mix",v->p.byLane);
+            for(int i=0;i<6;i++){
+                int y=46+i*27;
+                type(s,5,y+10,i<4?lanes[i]:i==4?"Voice":"Air +",i<5&&(v->p.mute&(1<<i))?RED:TXT,1);
+                for(int j=0;j<2;j++){
+                    int x=56+j*132,val=j?v->p.roomSend[i]:v->p.echoSend[i];
+                    rect(s,x+1,y+1,130,25,WELL);
+                    if(i==4&&v->p.lastEcho){type(s,x+8,y+10,j?"Word only":"Word echo",DIM,1);continue;}
+                    snprintf(b,sizeof b,"%s  %d",j?"Room":"Echo",val);
+                    type(s,x+6,y+5,b,TXT,1);rect(s,x+6,y+18,118,3,MID);
+                    rect(s,x+6,y+18,118*val/100,3,!v->p.byLane?DIM:j?MINT:AMB);
+                }
+            }
+        }else{
+        button(s,202,23,118,23,((const char*[]){"Duck / Off","Duck / Light","Duck / Deep"})[v->p.ducking],v->p.ducking);
         for(int i=0;i<5;i++){
             int y=46+i*31;
             int muted=v->p.mute&(1<<i),solo=v->soloMask&(1<<i);
@@ -611,6 +657,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             int pan=v->p.pan[i]-50;
             if(pan)snprintf(b,sizeof b,"%c %d",pan<0?'L':'R',pan<0?-2*pan:2*pan);else strcpy(b,"Center");
             type(s,205,y+6,b,TXT,1);
+        }
         }
     }else if(v->page==KIT){
         for(int i=0;i<6;i++)button(s,106*(i%3),23+23*(i/3),106,23,kits[i],v->p.kit==i);
@@ -690,7 +737,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<3;i++){snprintf(b,sizeof b,"%d bar",1<<i);button(s,i*106,87,106,29,b,v->p.bars==(1<<i));}
         type(s,8,126,"LOCKS",DIM,1);
         button(s,56,117,52,21,"Pads",0);button(s,108,117,56,21,"Grooves",0);
-        button(s,164,117,52,21,"Ink",v->p.phraseInk.on);button(s,216,117,52,21,"Air >",v->p.air.on);button(s,268,117,52,21,"Bowl",v->p.nature.repeat||v->p.nature.texture);
+        button(s,164,117,52,21,"Ink",v->p.phraseInk.on);button(s,216,117,52,21,"Air >",v->p.air.on);button(s,268,117,52,21,"Bowl",v->p.nature.repeat||v->p.nature.texture||v->p.drone);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
         button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
     }else if(v->page==FX){

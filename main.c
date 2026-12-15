@@ -749,6 +749,26 @@ static void grooveAction(int x,int y){
         else openGravity(grooveBar);
     }
 }
+static int droneDrag;
+static void droneMove(int x){
+    int value=limit((x-8)*100/304,0,100);
+    if(droneDrag==1)project.droneColor=value;
+    else project.droneLevel=value;
+    changed();
+}
+static void droneAction(int x,int y){
+    if(y>=23&&y<50){
+        if(x<86)padMode=5;
+        else if(x>=214){page=MIXER;mixEQ=2;tell("Air + controls Drone, Ink, Air and Bowl");}
+    }else if(y>=51&&y<84){
+        checkpoint();project.drone=x/80;
+        if(project.drone&&!project.droneLevel){project.droneLevel=65;project.droneColor=36;}
+        if(project.drone&&!synth.playing)transport();
+        tell(project.drone?"Sustained chord / slide Color and Level":"Drone off / tail fades");
+    }else if(y>=140&&y<210){
+        checkpoint();droneDrag=y<175?1:2;droneMove(x);
+    }
+}
 static void natureAction(int x,int y){
     Nature *p=&project.nature;
     NatureRun *r=&synth.nature;
@@ -771,7 +791,10 @@ static void natureAction(int x,int y){
             if(r->writing){tell("Finish writing the bowl first");return;}
             checkpoint();p->repeat=!p->repeat;
         }else{checkpoint();memset(p->curve,0,32);p->repeat=r->writing=r->steps=0;}
-    }else if(y>=180&&y<211){checkpoint();bowlDrag=2;p->volume=limit((x-8)*100/304,0,100);}
+    }else if(y>=180&&y<211){
+        if(x>=208){padMode=9;tell("Pick Organ, Strings or Choir to start");}
+        else{checkpoint();bowlDrag=2;p->volume=limit((x-8)*100/192,0,100);}
+    }
 }
 static void moveBowl(int x,int y){
     int dx=x-80,dy=y-114;
@@ -862,7 +885,11 @@ static void padAction(int x,int y){
 
 static void mixMove(int x){
     int i=mixDrag;
-    if(mixPan>=2){
+    if(mixEQ==2){
+        int level=limit((x-62-132*mixPan)*100/118,0,100);
+        if(mixPan)project.roomSend[i]=level;else project.echoSend[i]=level;
+        project.byLane=1;
+    }else if(mixPan>=2){
         int col=mixPan-2,v=limit(x-60-88*col,0,80);
         if(col==2)project.strip[i].squeeze=v*100/80;
         else{
@@ -1225,7 +1252,8 @@ static void touch(int x,int y){
             *rule=4*send+hit;
         }
     }else if(page==PADS){
-        if(padMode==8)gravityAction(x,y);
+        if(padMode==9)droneAction(x,y);
+        else if(padMode==8)gravityAction(x,y);
         else if(padMode==7)inkAction(x,y);
         else if(padMode==6)grooveAction(x,y);
         else if(padMode==5)natureAction(x,y);
@@ -1243,15 +1271,31 @@ static void touch(int x,int y){
         else if(y>=156&&y<184){checkpoint();varySection(&synth,&project,x<80?0:x<160?1:2,++randomState);tell(synth.queuedPattern?"Edited queued pattern  /  Y undo":"Pattern edited  /  Y undo");}
         if(y>=186&&y<210)page=x<106?GRID:x<212?MIXER:ARRANGE;
     }else if(page==MIXER){
-        if(y>=46&&y<201){
+        if(y<46){
+            if(x<56)page=SONGS;
+            else if(x<202){
+                mixEQ=x<100?0:x<143?1:2;
+                tell(mixEQ==2?"Drag Echo or Room / zero keeps that lane dry":
+                     mixEQ?"Low and High center is flat / Comp left is off":"Drag volume and pan / hold name for solo");
+            }else if(mixEQ==2){
+                checkpoint();project.byLane=!project.byLane;
+                tell(project.byLane?"By lane / sends start at saved levels":"Full mix / saved sends kept");
+            }else{checkpoint();project.ducking=(project.ducking+1)%3;}
+        }else if(mixEQ==2&&y<208){
+            int l=(y-46)/27;
+            if(x<56)tell(l==5?"Air includes Ink, Bowl, weather and drone":"Use Mix to mute or solo a lane");
+            else if(l==4&&project.lastEcho)tell("Word echo owns Voice / switch it off first");
+            else{
+                mixDrag=l;mixPan=x>=188;checkpoint();mixMove(x);
+                tell(mixPan?"Room by lane / R boosts selected sends":"Echo by lane / L boosts selected sends");
+            }
+        }else if(mixEQ!=2&&y<201){
             int l=(y-46)/31;
             if(x>=56){
                 mixDrag=l;mixPan=mixEQ?2+(x-56)/88:x>=195;checkpoint();mixMove(x);
             }
             if(x<56){checkpoint();project.mute^=1<<l;}
-        }else if(y<46&&x<56)page=SONGS;
-        else if(y<46&&x<156){mixEQ=!mixEQ;tell(mixEQ?"Low and High center is flat / Comp left is off":"Drag volume and pan / hold name for solo");}
-        else if(y<46&&x>=156){checkpoint();project.ducking=(project.ducking+1)%3;}
+        }
     }else if(page==ARRANGE){
         selected=limit(selected,0,project.sectionCount-1);
         Section *sec=&project.sections[selected];
@@ -1579,10 +1623,17 @@ int main(void){
             pendingGrid=0;
         }
         if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);morphDrag=page==FX&&t.py>=25&&t.py<60;breathDrag=page==VOICE&&!project.vocalFile[0]&&project.whisper==1&&t.py>=105&&t.py<137;feedbackDrag=page==WORD_ECHO&&t.py>=148&&t.py<189;
-            if(page==MIXER&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
+            if(page==MIXER&&mixEQ!=2&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
             else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
             }else touch(t.px,t.py);
+        }
+        if(droneDrag){
+            if(page!=PADS||padMode!=9||!(held&KEY_TOUCH))droneDrag=0;
+            else if(!(down&KEY_TOUCH)){
+                touchPosition pen;hidTouchRead(&pen);LightLock_Lock(&lock);
+                droneMove(pen.px);LightLock_Unlock(&lock);
+            }
         }
         if(gravityDrag){
             if(page!=PADS||padMode!=8||!(held&KEY_TOUCH))gravityDrag=0;
@@ -1605,7 +1656,7 @@ int main(void){
                 bowlDrag=0;synth.nature.input=0;
             }else if(!(down&KEY_TOUCH)){
                 if(bowlDrag==1)moveBowl(finger.px,finger.py);
-                else project.nature.volume=limit(((int)finger.px-8)*100/304,0,100);
+                else project.nature.volume=limit(((int)finger.px-8)*100/192,0,100);
             }
             LightLock_Unlock(&lock);
         }
@@ -1786,6 +1837,10 @@ int main(void){
             double len=synth.breathQuarter*BREATH_POINTS;
             float frac=len>0?1-synth.remaining/len:0;
             panel.gravityPhase=synth.step<0||synth.step/16!=panel.gravityBar?0:(synth.step&15)+fminf(.999f,fmaxf(0,frac));
+        }
+        if(page==PADS&&padMode==9){
+            DroneChord *chord=&synth.droneRun.chord[synth.droneRun.current];
+            for(int i=0;i<3;i++){panel.droneNotes[i]=chord->note[i];panel.dronePhase[i]=(int)chord->phase[2*i];}
         }
         panel.grooveTarget=grooveTarget;panel.grooveBar=grooveBar;
         panel.padMode=padMode;panel.padWrite=padWrite;panel.padAccent=padAccent;panel.padEighth=padEighth;
