@@ -150,6 +150,6 @@ def write_drums15(out):
         row = []
         for variant in range(8):
             name = f'drum15_{lane}{variant}'
-            row.append(f'{{{name},sizeof({name})/2,SR,1,0,0,0}}')
+            row.append(f'{{{name},sizeof({name})/2,SR,1,0,0,0,{{0}},0}}')
         out.write('{' + ','.join(row) + '},\n')
     out.write('};\n')

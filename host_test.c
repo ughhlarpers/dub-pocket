@@ -999,6 +999,37 @@ int main(int argc,char **argv){
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
         puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP33 recall");
+        {
+            static int16_t beats[SR*8*2];
+            Sample s={beats,8*SR,SR,2,0,0,NULL};
+            findAttacks(&s);assert(!s.attacks);
+            for(int j=0;j<16;j++){
+                int start=1100+j*15671+(j%3)*347;
+                for(int n=0;n<320;n++)beats[2*(start+n)+1]=(n&1?18000:-18000);
+            }
+            findAttacks(&s);assert(s.attacks==65535);
+            for(int j=0;j<16;j++){
+                int start=1100+j*15671+(j%3)*347;
+                assert(abs(sliceFrame(&s,j,1)-start)<100);
+                assert(sliceFrame(&s,j,0)==s.frames*j/16);
+            }
+            starter(&p);p.bars=1;p.bpm=120;p.grid[0][3]=0;p.useFactory=0;p.mute=23;
+            p.texture.slices=3;resetEngine(&a);a.own[3]=s;
+            remixPress(&a,&p,16,2,0);a.remix.held=0;
+            render(&a,&p,block,64);
+            assert(a.voice[0].pos==sliceFrame(&s,15,1)+64&&!p.grid[0][3]);
+            remixPress(&a,&p,5,2,1);a.remix.held=0;
+            run(&a,&p,SR/8);assert(!a.remix.edits);
+            run(&a,&p,SR/8);assert(a.remix.edits==1&&p.cuts[0][2]==5&&p.grid[0][3]==4);
+            remixPress(&a,&p,9,1,1);run(&a,&p,SR/4);a.remix.held=0;
+            assert(a.remix.edits==3&&p.cuts[0][3]==9&&p.cuts[0][4]==9);
+            run(&a,&p,SR/8);assert(a.remix.edits==3);
+            p.lock=8;remixPress(&a,&p,2,1,1);run(&a,&p,SR/8);assert(a.remix.edits==3);
+            p.lock=0;p.composer[0].pinned[0][3]=1<<7;
+            run(&a,&p,SR/8);assert(a.remix.edits==3);
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.texture.slices==3&&q.cuts[0][4]==9);
+            puts("PASS stereo transient timing, long files, silence, quantized Jam, Write, release, locks, pins and reload");
+        }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;
         for(int i=0;i<4;i++){
@@ -1040,6 +1071,7 @@ int main(int argc,char **argv){
                 assert(saveMix("sendtest",r,buf,&saved,filename));
                 snprintf(path,sizeof path,"sendtest/%s",filename);
                 assert(loadWav(path,&loaded)&&loaded.frames==r.frames&&!memcmp(buf,loaded.pcm,4*r.frames));
+                assert(saved.attacks&&saved.attacks==loaded.attacks&&!memcmp(saved.start8,loaded.start8,sizeof saved.start8));
                 free((void*)loaded.pcm);free(buf);
             }
             LiveRange stale=lastMix(&live,4);

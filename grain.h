@@ -51,5 +51,5 @@ static inline Sample grainBake(Sample src,int mode){
         if(gain>3*4096)gain=3*4096;
         for(int i=0;i<length;i++)out[i]=(int16_t)(out[i]*gain/4096);
     }
-    return (Sample){out,length,SR,1,0,0,NULL};
+    return (Sample){out,length,SR,1,0,0,NULL,{0},0};
 }

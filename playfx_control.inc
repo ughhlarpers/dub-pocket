@@ -1,5 +1,15 @@
 static int fxTab,rootPad,qualityPad=2,majorPad,cutPad=1,grainDrag=-1,fxBar;
-static unsigned answerTurn;
+static unsigned answerTurn,remixEdits;
+static int remixView,remixDrag,remixWrite,remixRate=2;
+static void setCuts(int mode){
+    if(project.lock&8){tell("Unlock Chord first");return;}
+    if(mode&&!synth.own[3].frames){tell("Assign a WAV to Chord first");return;}
+    if(mode==3&&!synth.own[3].attacks){
+        tell("No clear hits / using even slices");mode=1;
+    }else if(mode==3)tell("Amber marks detected hits / Remix to play");
+    checkpoint();project.texture.slices=mode;
+    if(mode)project.useFactory&=~8;else project.useFactory|=8;
+}
 static void textureMove(int x){
     int v=limit(((x-78)*100+115)/230,0,100);
     struct Texture *t=&project.texture;
@@ -12,7 +22,7 @@ static void textureTouch(int x,int y){
     int col=x/80;
     if(y<54){
         fxTab=col;
-        tell(((const char*[]){"Pick a sound and root / Build writes 8 bars","Slide amount / hold Throw for octave grains","Tap S then step / hold D-pad to flip","Acid answers bass / save settings in A or B"})[fxTab]);
+        tell(((const char*[]){"Pick a sound and root / Build writes 8 bars","Slide amount / hold Throw for octave grains","Even > Smart finds hits / Remix for pads","Acid answers bass / save settings in A or B"})[fxTab]);
         return;
     }
     if(fxTab==0){
@@ -50,20 +60,50 @@ static void textureTouch(int x,int y){
         if(y<156){checkpoint();grainDrag=(y-54)/34;textureMove(x);}
         else if(y<184){checkpoint();t->shift=col;}
         else if(x<160)synth.grains.punch=1;
-        else if(t->slices==1&&synth.own[3].frames)playCut(&synth,&project,cutPad);
+        else if((t->slices==1||t->slices==3)&&synth.own[3].frames)playCut(&synth,&project,cutPad);
         else playLane(&synth,&project,3);
     }else if(fxTab==2){
-        if(y<86){
-            if(col==0)return;
-            if(col==3){fxBar=(fxBar+1)%project.bars;return;}
-            checkpoint();
-            if(col==1){
-                if(!t->slices&&!synth.own[3].frames){tell("Load WAV / assign it to Chord first");return;}
-                t->slices=t->slices==1?0:1;
-                if(t->slices&&synth.own[3].frames)project.useFactory&=~8;
-                if(!t->slices)project.useFactory|=8;
+        if(remixView){
+            if(y<86){
+                synth.remix.pad=0;
+                if(!col){remixView=remixWrite=0;return;}
+                if(col==1)setCuts(t->slices==3?1:3);
+                if(col==2){
+                    remixWrite=!remixWrite;
+                    tell(remixWrite?"Write / swipe to record / Y undoes stroke":"Jam / release to return to the pattern");
+                }
+                if(col==3)remixRate=3-remixRate;
+                return;
             }
-            else t->order=(t->order+1)&3;
+            if(y>=210)return;
+            if(!(t->slices==1||t->slices==3)||(project.useFactory&8)||synth.own[3].frames<256){
+                tell("Choose Even or Smart with a Chord WAV");return;
+            }
+            cutPad=1+x/80+4*((y-86)/31);
+            if(!synth.playing){playCut(&synth,&project,cutPad);tell("Preview / press A to play in time");return;}
+            if(project.mute&8){tell("Unmute Chord to play pads");return;}
+            if(remixWrite){
+                if(project.lock&8||synth.trackIndex||synth.stage.mode){tell("Write needs unlocked Chord in pattern play");return;}
+                checkpoint();
+            }
+            remixDrag=1;
+            remixPress(&synth,&project,cutPad,remixRate,remixWrite);
+            return;
+        }
+        if(y<86){
+            int op=x/64;
+            if(op==1)setCuts(t->slices==1?(synth.own[3].attacks?3:0):t->slices==3?0:1);
+            if(op==2){checkpoint();t->order=(t->order+1)&3;}
+            if(op==3)fxBar=(fxBar+1)%project.bars;
+            if(op==4){
+                if(synth.own[3].frames<256){tell("Load a Chord WAV or grab a bar first");return;}
+                if(!t->slices||t->slices==2||(project.useFactory&8)){
+                    if(project.lock&8){tell("Unlock Chord first");return;}
+                    setCuts(synth.own[3].attacks?3:1);
+                }
+                remixView=1;remixWrite=0;
+                tell("Jam / slide across pads / tap Jam to write");
+            }
             return;
         }
         if(synth.own[3].frames<256){tell("Assign a longer WAV on Chord first");return;}
@@ -71,7 +111,7 @@ static void textureTouch(int x,int y){
         else{
             int b=fxBar%project.bars,j=x/40+8*(y>=179),at=b*16+j;
             if(project.lock&8){tell("Unlock Chord first");return;}
-            checkpoint();t->slices=1;project.useFactory&=~8;
+            checkpoint();if(t->slices!=3)t->slices=1;project.useFactory&=~8;
             uint8_t *v=&project.cuts[project.activePattern][at];
             if(*v==cutPad&&(project.grid[b][3]&(1u<<j))){*v=0;project.grid[b][3]&=~(1u<<j);}
             else{*v=cutPad;project.grid[b][3]|=1u<<j;project.chop[3][at]=0;}

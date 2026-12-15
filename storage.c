@@ -45,6 +45,7 @@ static int reduceRate(Sample *s){
     }
     free((void*)s->pcm);s->pcm=out;s->rate=SR;s->frames=count;return 1;
 }
+#include "attacks.inc"
 int loadWav(const char *path,Sample *s){
     FILE *f=fopen(path,"rb"); if(!f)return 0;
     unsigned char h[16];int ch=0,bits=0,rate=0,ok=0;long at=0;
@@ -67,9 +68,9 @@ int loadWav(const char *path,Sample *s){
     int16_t *data=malloc(count*sizeof(*data));if(!data)goto done;
     if(fseek(f,at,SEEK_SET)||fread(data,1,bytes,f)!=bytes){free(data);goto done;}
     if(bits==8)for(int i=count-1;i>=0;i--)data[i]=(((uint8_t*)data)[i]-128)*256;
-    Sample loaded={data,count/ch,rate,ch,0,0,NULL};
+    Sample loaded={data,count/ch,rate,ch,0,0,NULL,{0},0};
     if(!reduceRate(&loaded)){free(data);goto done;}
-    *s=loaded;ok=1;
+    findAttacks(&loaded);*s=loaded;ok=1;
 done: fclose(f);return ok;
 }
 static uint32_t hash(const Project *p,size_t bytes){
@@ -110,7 +111,7 @@ static int slot(const char *dir,int i,Save *s){
     if(s->p.printColor>2||(s->p.layerBpm&&s->p.layerBpm<60)||s->p.stored>3||(s->p.printBpm&&s->p.printBpm<60))return 0;
     for(int i=0;i<3;i++){
         struct Texture t=i?s->p.snapshots[i-1]:s->p.texture;
-        if(t.wet>100||t.size>100||t.scatter>100||t.shift>3||t.arp>3||t.acid>3||t.slices>2||t.order>3)return 0;
+        if(t.wet>100||t.size>100||t.scatter>100||t.shift>3||t.arp>3||t.acid>3||t.slices>3||t.order>3)return 0;
     }
     for(int k=0;k<4;k++)for(int j=0;j<64;j++)if(s->p.cuts[k][j]>16)return 0;
     if(s->p.thinning>100||s->p.strumMode>3)return 0;

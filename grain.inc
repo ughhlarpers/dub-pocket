@@ -82,13 +82,42 @@ static void cutVoice(Engine *e,const Project *p,int part,int step,float gain){
     if(s.frames<256)return;
     for(int i=0;i<24;i++)if(e->voice[i].mixLane==3&&e->voice[i].sample.pcm==s.pcm)
         e->voice[i].gateFrames=-1;
-    int from=(int)((long long)s.frames*j/16);
-    s.frames=(int)((long long)s.frames*(j+1)/16);
+    int from=sliceFrame(&s,j,p->texture.slices==3);
+    s.frames=sliceFrame(&s,j+1,p->texture.slices==3);
     // Internal prints follow tempo like a pitched record. Imported WAVs stay native.
     float speed=p->printBpm?(float)p->bpm/p->printBpm:1.f;
     Voice *v=start(e,step<0?5:3,s,speed,gain);
     v->pos=from;v->mixLane=3;v->attackStep=1.f/48;
     if(step<0)e->hitSerial[3]++;
+}
+// Short taps survive until the next division. A held pad retriggers.
+// Only the sequencer commits notes, at exactly the same tick it plays them.
+void remixPress(Engine *e,const Project *p,int pad,int stride,int write){
+    if(pad<1||pad>16||e->own[3].frames<256)return;
+    if(!e->playing){playCut(e,p,pad);return;}
+    e->remix.pad=pad;e->remix.held=e->remix.pending=1;e->remix.pattern=p->activePattern;
+    e->remix.stride=stride==2?2:1;e->remix.write=write;
+}
+static int remixTick(Engine *e,Project *p,int mask){
+    int part=e->remix.pad;
+    if(!part||e->step%e->remix.stride)return 0;
+    if(!e->remix.held&&!e->remix.pending){e->remix.pad=0;return 0;}
+    e->remix.pending=0;
+    if(!e->remix.held)e->remix.pad=0;
+    int k=p->activePattern,at=e->step,b=at/16,bit=1<<(at&15);
+    if((mask&8)||e->remix.pattern!=k||e->own[3].frames<256||
+       (p->texture.slices!=1&&p->texture.slices!=3)||(p->useFactory&8))return 0;
+    if(e->remix.write){
+        if(e->trackIndex||e->stage.mode||(p->lock&8)||(p->composer[k].pinned[b][3]&bit))return 0;
+        p->grid[b][3]|=bit;p->accent[b][3]&=~bit;
+        p->cuts[k][at]=part;p->chop[3][at]=0;
+        p->shape[k][3][at]=(StepShape){0};p->rule[k][3][at]=0;
+        e->remix.edits++;
+    }
+    e->remix.last=part;
+    cutVoice(e,p,part,at,.24f*3.1f);
+    e->hitSerial[3]++;
+    return 1;
 }
 void playCut(Engine *e,const Project *p,int cut){cutVoice(e,p,cut,-1,.7f);}
 

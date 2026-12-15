@@ -216,7 +216,7 @@ def write_studio_bank(out):
         out.write('};\n')
     out.write('static const Sample houseBank[]={\n')
     for lane in (2,3):
-        out.write(f'{{house{lane},sizeof(house{lane})/2,SR,1,0,0,0}},\n')
+        out.write(f'{{house{lane},sizeof(house{lane})/2,SR,1,0,0,0,{{0}},0}},\n')
     out.write('};\n')
     for bank in range(11):
         for lane in range(4):
@@ -231,6 +231,6 @@ def write_studio_bank(out):
         for lane in range(4):
             name=f'studio{bank}{lane}'
             channels=2 if lane==3 else 1
-            row.append(f'{{{name},sizeof({name})/(2*{channels}),SR,{channels},0,0,0}}')
+            row.append(f'{{{name},sizeof({name})/(2*{channels}),SR,{channels},0,0,0,{{0}},0}}')
         out.write('{'+','.join(row)+'},\n')
     out.write('};\n')

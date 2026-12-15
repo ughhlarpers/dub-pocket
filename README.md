@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.32.0 prerelease
+## Try the 0.33.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.33.0) · [Watch the remix pads](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Remix.mp4) · [Offcut · 4:27](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Offcut.mp3)
+
+**Chops > Remix** opens 16 pads. Smart marks attacks in imported samples, mic clips and resampled loops. Jam to try an idea, then tap Jam to write it in time. [Play the pads](PLAY.md#remix-a-sample) or load Offcut from the 43 bundled packs. The song and screen demo use scripted pad gestures on the host. Hardware checks remain pending.
+
+## Live sampling in 0.32.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.32.0) · [Watch Live](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.32.0/Live.mp4) · [Hear Relay Club · 4:23](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.32.0/Relay-Club.mp3)
 

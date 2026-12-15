@@ -66,5 +66,5 @@ Sample trimmedMic(const MicClip *clip){
     // A one-millisecond edge fade avoids clicks at arbitrary stylus trim points.
     int edge=frames/2<32?frames/2:32;
     for(int i=0;i<edge;i++){copy[i]=(int)copy[i]*i/edge;copy[frames-1-i]=(int)copy[frames-1-i]*i/edge;}
-    return (Sample){copy,frames,SR,1,0,0,NULL};
+    return (Sample){copy,frames,SR,1,0,0,NULL,{0},0};
 }

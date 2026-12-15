@@ -113,7 +113,7 @@ def write_bank(f):
         f.write(f'static const int16_t bass{k}[]={{\n')
         for i in range(0,len(data),24): f.write(','.join(map(str,data[i:i+24]))+',\n')
         f.write('};\n')
-    f.write('static const Sample extraBass[5]={'+','.join(f'{{bass{k},sizeof(bass{k})/2,SR,1,0,0,0}}' for k in range(5))+'};\n')
+    f.write('static const Sample extraBass[5]={'+','.join(f'{{bass{k},sizeof(bass{k})/2,SR,1,0,0,0,{{0}},0}}' for k in range(5))+'};\n')
     for k in range(3):
         samples=[];phase=0
         duration=[1.35,1.55,1.7][k]
@@ -126,10 +126,10 @@ def write_bank(f):
         f.write(f'static const int16_t siren{k}[]={{\n')
         for i in range(0,len(samples),24):f.write(','.join(map(str,samples[i:i+24]))+',\n')
         f.write('};\n')
-    f.write('static const Sample sirens[3]={'+','.join(f'{{siren{k},sizeof(siren{k})/2,SR,1,0,0,0}}' for k in range(3))+'};\n')
+    f.write('static const Sample sirens[3]={'+','.join(f'{{siren{k},sizeof(siren{k})/2,SR,1,0,0,0,{{0}},0}}' for k in range(3))+'};\n')
     f.write('const Sample factory[6][4]={\n')
     for k in range(6):
-        f.write('{'+','.join(f'{{pcm{k}{l},sizeof(pcm{k}{l})/2,SR,1,0,0,0}}' for l in range(4))+'},\n')
+        f.write('{'+','.join(f'{{pcm{k}{l},sizeof(pcm{k}{l})/2,SR,1,0,0,0,{{0}},0}}' for l in range(4))+'},\n')
     f.write('};\n')
     write_studio_bank(f)
     write_drums15(f)

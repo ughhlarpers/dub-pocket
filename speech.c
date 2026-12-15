@@ -80,6 +80,6 @@ int makeSpeech(const char *phrase,int id,int mode,Sample *s){
     }
     float gain=whisper?fminf(2.f,15900.f/peak):fminf(4.f,24800.f/peak);
     for(int t=0;t<frames*layers;t++)out[t]=(int16_t)fminf(32767,fmaxf(-32768,gain*out[t]));
-    delete_utterance(utt);*s=(Sample){out,frames,mode==0?rate*88/100:rate,layers,begin,end,map};return 1;
+    delete_utterance(utt);*s=(Sample){out,frames,mode==0?rate*88/100:rate,layers,begin,end,map,{0},0};return 1;
 }
 

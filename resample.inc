@@ -38,7 +38,7 @@ int saveMix(const char *dir,LiveRange r,int16_t *pcm,Sample *out,char name[48]){
     int i=0;
     while(i<2*r.frames&&abs(pcm[i])<8)i++;
     if(i==2*r.frames||!wav(dir,"Live",NULL,r.bpm,pcm,r.frames,2,name))return 0;
-    *out=(Sample){pcm,r.frames,SR,2,0,0,NULL};
+    *out=(Sample){pcm,r.frames,SR,2,0,0,NULL,{0},0};findAttacks(out);
     return 1;
 }
 
@@ -73,7 +73,7 @@ int printLoop(const char *dir,Project p,const Sample own[5],int source,int bars,
         int end=(frames-i-1)*2+c;pcm[end]=(int16_t)(pcm[end]*i/64);
     }
     if(!wav(dir,"Print",NULL,p.bpm,pcm,frames,2,name)){free(pcm);return 0;}
-    *out=(Sample){pcm,frames,SR,2,0,0,NULL};
+    *out=(Sample){pcm,frames,SR,2,0,0,NULL,{0},0};findAttacks(out);
     return 1;
 }
 

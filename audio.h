@@ -142,7 +142,14 @@ static inline int hasAir(const Project *p){
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
 typedef struct {int count;WordSpan span[];} WordMap;
-typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;const WordMap *words;} Sample;
+typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;const WordMap *words;
+    uint16_t start8[16],attacks; // positions in eight-frame units, regenerated from PCM
+} Sample;
+void findAttacks(Sample *s);
+static inline int sliceFrame(const Sample *s,int i,int smart){
+    if(i>=16)return s->frames;
+    return smart&&s->attacks?s->start8[i]*8:s->frames*i/16;
+}
 extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
     struct PadReader {
@@ -196,6 +203,7 @@ typedef struct {
     float delay[2][SR],roomA[1949],roomB[2659],roomC[3163];
     int dp,ra,rb,rc; float dark[2],drumLevel[2],low[2],cut,peak[2],echo;
     float resBand[2],resLow[2],resG,resDamping,resTrim,resWet;
+    struct {int pad,held,pending,write,stride,pattern,last;unsigned edits;} remix;
     int barEdge; // frame offset of downbeat in latest device block, or -1
     int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
     double remaining,breathQuarter;
@@ -287,6 +295,7 @@ int moodTone(int degree,int major);
 void moodLabel(char *out,int key,int code);
 void generateMood(Project *p,int mood,int another);
 void buildAnswer(Project *p,int root,int quality,int major,int variant);
+void remixPress(Engine *e,const Project *p,int pad,int stride,int write);
 void playCut(Engine *e,const Project *p,int cut);
 void previewMood(Engine *e,const Project *p,int code);
 void starter(Project *p);

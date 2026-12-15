@@ -771,6 +771,7 @@ static void tick(Engine *e,Project *p){
         e->skipPad[l]=0;
     }
     e->rolling=0;
+    if(remixTick(e,p,mask))mask|=8;
     if(p->texture.acid&&!(mask&4)&&!(p->lock&4))acidReply(e,p,overlay);
     for(int l=0;l<4;l++){
         int bits=p->grid[e->step/16][l];

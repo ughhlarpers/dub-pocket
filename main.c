@@ -538,7 +538,7 @@ static void renameSong(void){
 static void undo(void){
     if(writer||takePending||voiceWorker){tell("Finish audio job before undo");return;}
     if(!histories){tell("No previous edit");return;}
-    LightLock_Lock(&lock);synth.nature.writing=synth.nature.input=0;LightLock_Unlock(&lock);
+    LightLock_Lock(&lock);synth.remix.pad=0;synth.nature.writing=synth.nature.input=0;LightLock_Unlock(&lock);
     housePick=-1;restore(history[--histories]);changed();tell("Edit undone");
 }
 static int compareFiles(const void *a,const void *b){return strcasecmp(*(char*const*)a,*(char*const*)b);}
@@ -632,6 +632,7 @@ static void micAction(int x,int y){
         snprintf(micClip.saved,sizeof(micClip.saved),"%s",name);
     }
     if(x<212){free((void*)sample.pcm);tell(micClip.saved);return;}
+    if(micLane==3)findAttacks(&sample);
     LightLock_Lock(&lock);
     if(takePending){LightLock_Unlock(&lock);free((void*)sample.pcm);tell("Clip saved / finish take before assigning");return;}
     checkpoint();
@@ -648,7 +649,7 @@ static void micAction(int x,int y){
     snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
 }
 static void transport(void){
-    past.marks=0;
+    past.marks=0;synth.remix.pad=0;
     if(synth.nature.writing&&synth.playing){
         synth.nature.writing=0;project.nature.repeat=synth.nature.steps>0;changed();
     }
@@ -1258,7 +1259,7 @@ static void touch(int x,int y){
     if(page==SONGS&&y>=101&&y<122){buildFamily();return;}
     if(page==SONGS&&y>=45&&y<101){openSong(8*(songSlot/8)+x/80+4*((y-45)/28));return;}
     if(page==SONGS&&y>=23&&y<43&&x>=246){renameSong();return;}
-    if(page==PLAY_FX&&fxTab==2&&x<80&&y>=54&&y<86){
+    if(page==PLAY_FX&&fxTab==2&&!remixView&&x<64&&y>=54&&y<86){
         lane=3;page=SAMPLES;listFiles();tell("Assign Chord WAV / Tone FX then Chops");return;
     }
     if(page==KIT&&y>=184&&y<209&&x>=160&&x<240){listFiles();page=SAMPLES;return;}
@@ -1768,7 +1769,7 @@ int main(void){
     ndspChnSetInterp(0,NDSP_INTERP_LINEAR);ndspChnSetFormat(0,NDSP_FORMAT_STEREO_PCM16);
     float mix[12]={1,1};ndspChnSetMix(0,mix);
     for(int i=0;i<3;i++){waveBuf[i].data_vaddr=buffers+2*BLOCK*i;waveBuf[i].nsamples=BLOCK;}
-    ndspSetCallback(audioWake,NULL);running=1;audioThread=threadCreate(stream,NULL,24576,0x24,-2,false);
+    ndspSetCallback(audioWake,NULL);running=1;audioThread=threadCreate(stream,NULL,32768,0x24,-2,false);
     if(!audioThread){fatal("Could not start audio thread");goto cleanup;}
     int pendingGrid=0,gridX=0,gridY=0,soloLane=-1;uint64_t gridStart=0,soloStart=0;
     int frame=0,padActive=0,morphDrag=0,breathDrag=0,feedbackDrag=0;
@@ -1943,6 +1944,19 @@ int main(void){
         if(down&KEY_SELECT)record();
         circlePosition cp={0};if(!lesson&&!panel.editingText&&panel.deleteMode!=2)hidCircleRead(&cp);
         LightLock_Lock(&lock);
+        if(page!=PLAY_FX||fxTab!=2||!remixView||(down&KEY_Y)||!synth.playing){
+            synth.remix.pad=0;remixDrag=0;
+            if(page!=PLAY_FX||fxTab!=2||!remixView)remixView=remixWrite=0;
+        }else if(!(held&KEY_TOUCH)){
+            synth.remix.held=0;remixDrag=0;
+        }else if(remixDrag){
+            touchPosition pos;hidTouchRead(&pos);
+            if(pos.py>=86&&pos.py<210){
+                int part=1+pos.px/80+4*((pos.py-86)/31);
+                if(part!=cutPad){cutPad=part;remixPress(&synth,&project,part,remixRate,remixWrite);}
+            }else synth.remix.held=0;
+        }
+        if(remixEdits!=synth.remix.edits){remixEdits=synth.remix.edits;changed();}
         if((down&KEY_A)&&!cue.armed)transport();
         if(down&KEY_X){if(page==LIVE_PAGE){
                 if(synth.playing&&!synth.stage.mode&&synth.step>=0&&(synth.step&15)<15){
@@ -2004,6 +2018,22 @@ int main(void){
         panel.printFrom=printFrom;panel.printBars=printBars;panel.printReady=printed.pcm!=NULL;
         panel.printSource=printSource;panel.printLength=printLength;panel.printTempo=printTempo;
         memcpy(panel.printPeaks,printView.peak,sizeof panel.printPeaks);
+        panel.remix=remixView;panel.remixWrite=remixWrite;panel.remixRate=remixRate;
+        panel.remixPad=synth.remix.pad;panel.attacks=synth.own[3].attacks;
+        if(remixView){
+            Sample *source=&synth.own[3];
+            int smart=project.texture.slices==3;
+            panel.remixLit=0;
+            for(int i=0;i<16;i++){
+                int from=sliceFrame(source,i,smart),to=sliceFrame(source,i+1,smart);
+                panel.cutLength[i]=source->frames?limit((to-from)*480/source->frames,2,62):0;
+                for(int j=0;j<24;j++){
+                    Voice *v=&synth.voice[j];
+                    if(v->mixLane==3&&v->sample.pcm==source->pcm&&v->sample.frames==to&&
+                       v->pos<to&&v->gateFrames>=0&&v->fade>0)panel.remixLit=i+1;
+                }
+            }
+        }
         panel.fxTab=fxTab;panel.fxBar=fxBar%project.bars;panel.rootPad=rootPad;
         panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.punch=synth.grains.punch;
         for(int i=0;i<4;i++)panel.grainDots[i]=page==PLAY_FX&&fxTab==1?synth.grains.grain[i].age:0;

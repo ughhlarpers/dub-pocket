@@ -18,6 +18,7 @@ typedef struct {
     PhraseEdit draft;int editingText,voiceBusy,deleteMode,deleteSlot;
     int liveReady,printLive,printFrom,printBars,printReady,printLength,printSource,printTempo;
     uint8_t printPeaks[96];
+    int remix,remixWrite,remixRate,remixPad,remixLit;uint16_t attacks;uint8_t cutLength[16];
     int fxTab,rootPad,qualityPad,majorPad,cutPad,fxBar,grainDots[4],punch;
     int planStyle,planMin,synthLane,nextPart;
     int liveNext,liveNow,liveBeat,mixEQ,reduction[6];

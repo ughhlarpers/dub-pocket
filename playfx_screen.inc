@@ -23,12 +23,33 @@ static void textureScreen(Screen s,const Panel *v){
         for(int i=0;i<4;i++)button(s,80*i,156,80,28,((const char*[]){"Unison","Oct up","Oct down","Fifth"})[i],t.shift==i);
         button(s,0,184,160,27,"Hold / Throw",v->punch);button(s,160,184,160,27,t.slices==2?"Hear pad":t.slices?"Hear slice":"Hear chord",0);
     }else if(v->fxTab==2){
-        button(s,0,54,80,32,"Load WAV",0);button(s,80,54,80,32,t.slices==2?"Pad > cuts":t.slices?"Chops on":"Chops off",t.slices);
-        button(s,160,54,80,32,((const char*[]){"Normal","Reverse","Rotate","Swap"})[t.order],0);
-        snprintf(b,sizeof b,"Bar %d >",v->fxBar+1);button(s,240,54,80,32,b,0);
+        if(v->remix){
+            button(s,0,54,80,32,"< Steps",0);
+            button(s,80,54,80,32,t.slices==3?"Smart":"Even",t.slices==3);
+            button(s,160,54,80,32,v->remixWrite?"WRITE":"Jam",v->remixWrite);
+            button(s,240,54,80,32,v->remixRate==2?"1/8":"1/16",0);
+            for(int i=0;i<16;i++){
+                int x=i%4*80,y=86+i/4*31;
+                int hit=t.slices==3&&(v->attacks&(1u<<i));
+                int hot=v->remixLit==i+1;
+                snprintf(b,sizeof b,"%02d",i+1);
+                button(s,x,y,80,31,b,hot);
+                if(hit)rect(s,x+5,y+5,4,16,AMB);
+                int len=v->cutLength[i];
+                rect(s,x+9,y+24,len,2,hot?BG:DIM);
+                if(v->remixPad==i+1)rect(s,x+2,y+1,76,3,AMB);
+            }
+            return;
+        }
+        button(s,0,54,64,32,"Load WAV",0);
+        button(s,64,54,64,32,((const char*[]){"Off","Even","Pad","Smart"})[t.slices],t.slices);
+        button(s,128,54,64,32,((const char*[]){"Normal","Reverse","Rotate","Swap"})[t.order],0);
+        snprintf(b,sizeof b,"Bar %d >",v->fxBar+1);button(s,192,54,64,32,b,0);
+        button(s,256,54,64,32,"Remix >",1);
         for(int i=0;i<16;i++){
             int x=i%8*40,at=16*v->fxBar+i;
             snprintf(b,sizeof b,"S%d",i+1);button(s,x,86+30*(i/8),40,30,b,v->cutPad==i+1);
+            if(t.slices==3&&(v->attacks&(1u<<i)))rect(s,x+5,110+30*(i/8),30,2,AMB);
             int part=p->cuts[p->activePattern][at];
             if(part&&(p->grid[v->fxBar][3]&(1u<<i)))snprintf(b,sizeof b,"%d",part);else strcpy(b,"-");
             int y=146+33*(i/8);button(s,x,y,40,32,b,b[0]!='-');

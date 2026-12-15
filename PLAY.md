@@ -1,4 +1,4 @@
-# Dub Pocket 0.32.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.33.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,17 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-seven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Remix a sample
+
+1. Try **Grid > New > Open saved songs > Song packs > Offcut**. Keep the pattern playing. Or use **Record > Grab last 1 bar > Chops / Chord** on your own groove.
+2. Open **FX > Play FX > Chops**. If the second button says **Even**, tap it for **Smart**. Amber marks show where the sampler found sharp attacks. It also divides longer tails to give you 16 pads. With fewer than two clear attacks, use Even. Tap Smart again to turn slicing off. This changes playback across patterns and leaves the original WAV intact.
+3. Tap **Remix**. Tap a pad, hold for repeats or slide between pads. Each tap takes the next eighth note. Tap **1/8** to switch to sixteenths. The latest pad wins if you tap twice before the next division. The short line shows relative slice length. Stop with A to audition individual cuts.
+4. **Jam** plays over the current pattern without writing steps. It replaces Chord hits on the divisions you play. The other steps continue. Try holding a pad and moving the Circle Pad together.
+5. Tap **Jam** to arm **Write** during normal pattern playback. Play the pads again. Each hit replaces the slice and resets the accent, repeats, velocity and rule at that step. Locked Chord lanes and pinned steps are protected. **Y** undoes a stroke. Tap Write to return to Jam. Tap **< Steps** for detailed edits.
+6. Save the project to keep the sequence. The app rebuilds the hit map from audio on import. Keep the WAV with the project. Earlier versions can reject Smart songs or load an earlier save. Back up songs and samples before updating.
+
+**Offcut** uses a two-bar piano phrase from **Keys 110**. Smart found the attacks and four performances rearranged the phrase at 123 BPM. **Upper 123** supplies the strings. Choose **Grid > Track** for the full arrangement.
 
 ## Grab what just played
 
