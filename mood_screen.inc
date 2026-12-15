@@ -43,8 +43,7 @@ static void moodScreen(Screen s,const Panel *v){
         button(s,128,160,80,30,"Clear bar",0);
         snprintf(text,sizeof text,"Copy to bar %d",1+((b+1)&7));
         button(s,208,160,112,30,text,0);
-        type(s,6,197,p->moodLocks&(1<<b)?"Locked / tap Moods then this bar to unlock":
-            "Pick chord / tap step / repeat to erase",TXT,1);
+        for(int i=0;i<4;i++)button(s,80*i,190,80,21,((const char*[]){"Together","Strum up","Down","Slow"})[i],p->strumMode==i);
         return;
     }
     if(v->page==MOOD_PAGE){

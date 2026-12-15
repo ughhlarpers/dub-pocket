@@ -11,12 +11,16 @@ static void paintTouch(int x,int y){
     if(y<86||(y>=160&&x<128&&y<190)){
         if(y<86)d=x*7/320;
         else if(x<64)major=!major;
-        else q=(q+1)%3;
+        else q=(q+1)%5;
         chordBrush=moodCode(d,q,major);
         previewMood(&synth,&project,chordBrush);
         tell("Tap a step to place / same chord erases");return;
     }
-    if(y>=190)return;
+    if(y>=190){
+        checkpoint();project.strumMode=x/80;
+        if(!synth.playing)previewMood(&synth,&project,chordBrush);
+        tell("Strum changes chord timing across the song");return;
+    }
     if(project.moodLocks&(1<<b)){tell("Locked / tap Moods then this bar to unlock");return;}
     int next=(b+1)&7;
     if(y>=160&&x>=208&&(project.moodLocks&(1<<next))){

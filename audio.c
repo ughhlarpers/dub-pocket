@@ -483,7 +483,11 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         int osc=lane>=2&&p->synth[lane-2].on&&!slice;
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
-        if(osc)oscStart(v,&p->synth[lane-2],lane,note+interval);
+        if(osc){
+            int vel=sequence&&!pad?p->shape[p->activePattern][lane][step].velocity:0;
+            float touch=(vel?vel*.01f:1.f)*(accented?1.28f:1.f)*retrigGain;
+            oscStart(v,&p->synth[lane-2],lane,note+interval,touch);
+        }
         // End the previous note at the new attack, after human timing.
         int mode=lane==2?bassPlayback(p):BASS_RING;
         if(mode!=BASS_RING&&(p->bassMode||!slice)){
@@ -528,6 +532,10 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             v->releaseMultiplier=expf(-x*x*(lane<2?160.f:68.f)/SR);
         }
         v->wait=feel*((groove>>8)%109);
+        if(lane==3&&p->strumMode&&voices>1&&!slice){
+            int order=p->strumMode==2?voices-1-n:n;
+            v->wait+=order*(p->strumMode==3?SR/34:SR/80);
+        }
         if(slice>=1&&slice<=4){
             v->pos=s.frames*(slice-1)/4;v->sample.frames=s.frames*slice/4;
             if(v->pos&&(!v->attackStep||v->attackStep>1.f/32))v->attackStep=1.f/32;
@@ -744,6 +752,12 @@ static void tick(Engine *e,Project *p){
         int freeHit=!(p->lock&(1<<l))&&!(p->composer[p->activePattern].pinned[e->step/16][l]&(1<<j));
         if(e->liveNow&&(!e->trackIndex||bits))bits=liveHits(p,e->liveNow,l,e->step/16,e->moodBar,bits);
         if(mask&(1<<l))continue;
+        // Keep the written rhythm intact. Thin ghost positions before offbeats and downbeats.
+        if(l==1&&p->thinning&&freeHit&&!p->chop[1][e->step]&&
+           !p->rule[p->activePattern][1][e->step]&&!p->shape[p->activePattern][1][e->step].repeats){
+            int rank=(j&1?1:j&2?51:76)+(e->step*17%25);
+            if(p->thinning>=rank)continue;
+        }
         int move=l<2&&freeHit?rhythmChoice(p,e,l,bits):-1;
         if(move>=0)e->rhythmPulse[move]=2;
         if(!(bits&(1u<<j))){
@@ -841,6 +855,13 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
     float shade=0;
     float meter=v->meter;
     if(v->mixLane>=0&&v->mixLane<4)shade=fminf(1,p->damping[v->mixLane]*.01f);
+    // One-pole filters at SR. Keep state per voice so chops and tails stay independent.
+    static const float hpRate[]={0,.01145f,.02839f,.06499f,.14238f};
+    static const float lpRate[]={0,.7848f,.5360f,.3189f,.1747f};
+    static const float scale[]={0,2048,512,128,32};
+    int fx=v->mixLane>=0&&v->mixLane<5?v->mixLane:-1;
+    float hp=fx<0?0:hpRate[p->lowCut[fx]],lp=fx<0?0:lpRate[p->highCut[fx]];
+    float steps=fx<0?0:scale[p->crush[fx]],unit=steps?1/steps:0;
     float toneRate=1.f/(1.f+27.f*shade*shade);
     for(int i=skip;i<n;i++){
         int advance=(int)offset,at=start+advance;
@@ -885,6 +906,18 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             v->airMix+=(breath-v->airMix)*.004f;
             float air=v->airMix*(1.066667f+2.133333f*v->airMix);
             left+=air*right;right=left;
+        }
+        if(steps){
+            left=(int)(left*steps+(left<0?-.5f:.5f))*unit;
+            right=(int)(right*steps+(right<0?-.5f:.5f))*unit;
+        }
+        if(hp){
+            v->hpL+=hp*(left-v->hpL);v->hpR+=hp*(right-v->hpR);
+            left-=v->hpL;right-=v->hpR;
+        }
+        if(lp){
+            v->lpL+=lp*(left-v->lpL);v->lpR+=lp*(right-v->lpR);
+            left=v->lpL;right=v->lpR;
         }
         v->mixL+=(gl-v->mixL)*.008f;v->mixR+=(gr-v->mixR)*.008f;
         left*=v->mixL;right*=v->mixR;

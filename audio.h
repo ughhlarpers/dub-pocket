@@ -117,6 +117,10 @@ typedef struct {
     _Alignas(4) uint8_t drift[6],driftPeriod[6];
     _Alignas(4) uint8_t rhythmDepth[6],rhythmPeriod[6];
 
+    _Alignas(4) uint8_t crush[5];
+    _Alignas(4) uint8_t highCut[5];
+    _Alignas(4) uint8_t lowCut[5];
+    uint8_t thinning,strumMode;
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
 static inline int bassPlayback(const Project *p){
@@ -136,6 +140,8 @@ extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
     int oscillator;
     float phase,phase2,phase3,waveColor,waveSweep;
+    float hpL,hpR,lpL,lpR;
+    float phase4,modPhase,modRate,pressure,strike,hit,shadeMax;
     float attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
 enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
 typedef struct {

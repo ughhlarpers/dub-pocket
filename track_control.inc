@@ -59,7 +59,12 @@ static void toneAction(int x,int y){
         else synthLane=x/106;
         return;
     }
-    int n=x/107+3*((y-55)/39);
+    if(y>=179){
+        checkpoint();initPatch(&project.synth[synthLane],2+synthLane,12+x/80);
+        if(!synth.playing)playLane(&synth,&project,2+synthLane);
+        tell("Edit tone / last slider shapes expression");return;
+    }
+    int n=x/107+3*((y-55)/31);
     Patch *a=&project.synth[synthLane];
     if(toneIndex(synthLane,a)!=n){
         checkpoint();*a=tonePatch[synthLane][n];
@@ -77,11 +82,13 @@ static void synthAction(int x,int y){
     if(y<54){
         if(!s->on&&!s->decay&&!s->attack&&!s->color&&!s->sweep)initPatch(s,2+synthLane,1);
         else s->on=!s->on;
-    }else if(y<87)initPatch(s,2+synthLane,x>=256?((s->wave+4)%12):((s->wave&12)+x/64));
+    }else if(y<87)initPatch(s,2+synthLane,x>=256?((s->wave+4)%16):((s->wave&12)+x/64));
     else if(y<172){
         if(!s->on&&!s->decay)initPatch(s,2+synthLane,1);
         s->on=1;patchDrag=x/160+2*((y-88)/42);patchMove(x);
-        tell(((const char*[]){"Bright adds upper harmonics","Attack controls how fast the note enters","Length sets how long the note rings","Sweep starts bright then softens"})[patchDrag]);
+        if(s->wave>=12&&patchDrag==3)
+            tell(((const char*[]){"Hammer / harder hits add more bite","Bellows / swell and vibrato after the attack","Pick / tune the snap of the first instant","Drift / spread and sway the held chord"})[s->wave-12]);
+        else tell(((const char*[]){"Bright adds upper harmonics","Attack controls how fast the note enters","Length sets how long the note rings","Sweep starts bright then softens"})[patchDrag]);
         return;
     }else{
         initPatch(s,2+synthLane,s->wave);

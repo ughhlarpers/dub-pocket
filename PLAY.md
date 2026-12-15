@@ -1,4 +1,4 @@
-# Dub Pocket 0.28.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.29.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,25 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the twenty-four supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Six songs to take apart
+
+Open **Grid > New > Open saved songs > Song packs**. Import a song, then use **Grid > Track > Play** with the displayed duration for its full arrangement.
+
+- **Still Air** layers Cloud with a drone and moving notes. Slide Drift to change the motion between the left and right channels.
+- **Patio** plays at 95 BPM. Pattern C plays fast runs over the same cumbia pulse. Try Bellows on the Reeds sound.
+- **Half Light** uses swung drums and Tine keys. Hammer brings out the attack of accented notes.
+- **Circuit** pairs a short Pluck with sliding acid bass. Pick brings out the initial attack.
+- **Crossing** uses short Cloud attacks over a steady trance kick.
+- **Palma** plays a four-slice percussion sample made for the song. Try its hits individually on the Perc lane.
+
+## Play the controls
+
+1. **Kit > Synth > Presets** has four new choices at the bottom. Choose Chords or Bass first. Tap a preset, then return to Synth to adjust the controls.
+2. **Grid > Mixer > Pulse** keeps percussion level, Hits, swing and bass ducking together. Lower Hits to thin the percussion. Return it to 100 for the original pattern. Locks, pinned steps, slices, rules and written rolls are protected. Level changes loudness separately.
+3. **Grid > Harmony > House > Draw** lets you tap a chord and place it on a step. Tap the chord type to cycle through five colors. Together, Strum up, Down and Slow change chord attacks across the song. Single notes stay on time. MIDI exports chord notes together. Use WAV for strum timing.
+4. **Kit > User samples > Tone FX** works on each instrument lane, including the voice lane. Tap the lane name to change lanes. Try 12 bit for subtle grit or 8 bit for a stronger effect. High pass removes lows. Low pass softens highs. Tap Hear to audition the lane or Reset lane to clear just these effects. The settings save with the song and leave the WAV untouched.
 
 ## Play a continuous set
 
@@ -212,7 +230,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP30. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP31. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -248,7 +266,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 2. Tap **Draw**. Choose a bar at the top. The underline follows playback while the selected bar stays put. Tap **Clear bar** to start empty or keep the existing hits.
 3. Pick a chord from the second row. Tap **3, 7, 11, 15** under the little dashes. These hits sit halfway between four steady kicks. Tap the same chord on the same square to erase it. Pick another chord and tap an occupied square to replace just that hit.
 4. From bar 1 tap **Copy to bar 2**. Pick another chord and tap step 15 for a different ending. Try moving the last hit to 16 for a push into the next bar. Bar 8 copies back to bar 1. **Undo** reverses a copy.
-5. **Major / Minor** and **Triad / 7th / 9th** change what you paint next. Tap **Moods** and tap a bar to protect it. **Another** changes the chords over your timing. **Rhythm** replaces unlocked timing. **Original** lets you hear the underlying song.
+5. **Major / Minor** and **Triad / 7th / 9th / Sus4 / 6th** change what you paint next. Tap **Moods** and tap a bar to protect it. **Another** changes the chords over your timing. **Rhythm** replaces unlocked timing. **Original** lets you hear the underlying song.
 6. **Grid → Save** keeps the editable song. **Record → Cycle** captures all eight bars. Back up projects before updating. Older builds cannot read songs saved with House or Draw timing.
 
 To skip presets, go straight to **Grid → Harmony → Draw**. On a song without a mood, the first edit starts a progression on the home chord using the existing grid rhythm. Clear removes attacks from that bar. The bass still has a root to follow. On the main grid, toggling a drawn hit changes just that displayed bar. Use Draw to reach all eight.

@@ -632,6 +632,20 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<5;i++)button(s,i*64,147,64,26,i<4?lanes[i]:"Voice",!(sec.mutes&(1<<i)));
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
         for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
+    }else if(v->page==PULSE_PAGE){
+        const Project *song=&v->p;
+        int values[]={song->level[1],100-song->thinning,song->swing,song->ducking};
+        int amount[]={values[0],values[1],(values[2]-50)*5,values[3]*50};
+        for(int i=0;i<4;i++){
+            int y=23+i*47;
+            rect(s,2,y,316,45,WELL);
+            snprintf(b,sizeof b,"%s  %d",((const char*[]){"Perc level","Hits","Swing","Duck"})[i],values[i]);
+            type(s,12,y+6,b,TXT,1);
+            type(s,176,y+6,((const char*[]){"Quiet to loud","Sparse to original","Straight to loose","Off / light / deep"})[i],DIM,1);
+            int x=12+amount[i]*295/100;
+            rect(s,12,y+30,295,4,MID);rect(s,12,y+30,x-12,4,i&1?AMB:MINT);
+            rect(s,x-2,y+24,5,16,TXT);
+        }
     }else if(v->page==MIXER){
         if(v->mixEQ<3){
             button(s,0,23,56,23,"< Songs",0);
@@ -914,6 +928,20 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Lane / %s",v->micLane==4?"Voice":lanes[v->micLane]);button(s,212,138,108,30,b,0);
         button(s,0,173,106,37,"Preview",0);button(s,106,173,106,37,"Save WAV",0);button(s,212,173,108,37,"Save + use",0);
     }else{
+        if(v->page==CUT_PAGE){
+            int l=v->lane;
+            const char *rows[]={"BITS","HIGH PASS","LOW PASS"};
+            const char *opts[][5]={{"Clean","12 bit","10 bit","8 bit","6 bit"},{"Off","60","150","350","800"},{"Off","8k","4k","2k","1k"}};
+            int value[]={v->p.crush[l],v->p.lowCut[l],v->p.highCut[l]};
+            snprintf(b,sizeof b,"%s >",l==4?"Voice":lanes[l]);
+            button(s,0,24,106,32,b,1);button(s,106,24,107,32,"Hear",0);button(s,213,24,107,32,"Reset lane",0);
+            for(int r=0;r<3;r++){
+                int y=57+51*r;
+                type(s,6,y+4,rows[r],MINT,1);
+                if(r)type(s,268,y+4,"HZ",DIM,1);
+                for(int i=0;i<5;i++)button(s,64*i,y+16,64,34,opts[r][i],value[r]==i);
+            }
+        }else{
         button(s,218,24,102,26,"Mic sampler",0);
         if(v->lane==4)strcpy(b,"Lane / Voice");
         else if(v->lane<2)snprintf(b,sizeof b,"%s / Original pitch",lanes[v->lane]);
@@ -925,11 +953,14 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(v->lane==4){button(s,0,155,160,28,"Hear voice",0);button(s,160,155,160,28,"Echo window >",0);}
         else for(int i=0;i<4;i++){snprintf(b,sizeof b,"Chop %d",i+1);button(s,80*i,155,80,28,b,i+1==v->slice);}
         button(s,0,184,160,26,v->lane==4?"Voice steps >":"Stamp to step",0);button(s,160,184,160,26,v->lane==4?"Synth phrase":"Kit voice",0);
+        }
     }
     const char *transport=v->page==TRACK_PAGE&&!v->trackIndex?(v->playing?"Stop loop":"Play loop"):v->playing?"Stop":v->page==STAGE_PAGE&&v->stage.mode==STAGE_READY?"Audition":"Play";
     button(s,0,212,80,28,transport,v->playing);
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
+    if(v->page==SAMPLES)left="Tone FX";
+    if(v->page==CUT_PAGE)left="Samples";
     if(v->page==DJ_PAGE)left="Cue song";
     if(v->page==KIT){left="Sound edit";right="Synth";}
     if(v->page==TRACK_PAGE){left=v->writing==3?"Writing":"Track WAV";right=v->writing==7?"Writing":"MIDI";}
@@ -943,7 +974,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==LIBRARY||v->page==ALBUM_PICK){left="< Shelf";right="Shelf >";}
     if(v->page==PADS)right="Song";
     if(v->page==LIVE_PAGE)right=v->recording?"Save take":"Record";
-    if(v->page==MIXER)right="Live";
+    if(v->page==MIXER){left="Pulse";right="Live";}
+    if(v->page==PULSE_PAGE){left="Mixer";right="Grid";}
     if(v->page==MOOD_PAGE){left="House";right="Draw";}
     if(v->page==HOUSE_PAGE||v->page==DRAW_PAGE){left="Moods";right=v->page==HOUSE_PAGE?"Draw":"House";}
     button(s,80,212,80,28,v->page==ALBUM_PAGE||v->page==ALBUM_PICK?"Undo album":"Undo",0);

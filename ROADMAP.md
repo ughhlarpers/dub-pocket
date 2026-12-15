@@ -2,6 +2,15 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
+## Playable in 0.29.0
+
+- Four expressive synth voices, independent lane filters and bit reduction, percussion density and strum timing. Six new full-length projects.
+
+## Next performance studies
+
+- Compare the [FM-1 firmware catalog](https://thefirmwarehub.com/) and [CoralFlower](https://github.com/FicusFicusov/CoralFlower) with a stylus workflow. Prototype holding a chord color while playing roots, a separate bass latch and a synchronized note pattern. Check that a novice can hear each change before committing it.
+- Test space and motion macros against independent chord sends, leaving drums dry. Try an 85 BPM live keyboard part and a sliced French house loop. Measure audio deadlines on New 3DS XL.
+
 ## Playable in 0.28.0
 
 - **Play set** follows the album order and preloads the next arrangement. Hold a section or jump on the next downbeat. Hardware checks should cover large samples, speech and take recording together.

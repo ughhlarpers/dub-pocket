@@ -29,7 +29,7 @@ static Recorder tape;
 #define takePending (atomic_load(&tape.state)==TAKE_END||atomic_load(&tape.state)==TAKE_RETRY)
 static Project project,history[12],jobProject;
 static int housePick=-1,chordBrush=8;
-static int mixEQ,lastRecall;
+static int mixEQ,lastRecall,pulseDrag=-1;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
 static int histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
@@ -891,6 +891,13 @@ static void padAction(int x,int y){
 #include "studio_control.inc"
 #include "mood_control.inc"
 
+static void pulseMove(int x){
+    int v=limit(((x-12)*100+147)/295,0,100);
+    if(pulseDrag==0)project.level[1]=v;
+    if(pulseDrag==1)project.thinning=100-v;
+    if(pulseDrag==2)project.swing=50+(v+2)/5;
+    if(pulseDrag==3)project.ducking=(v+25)/50;
+}
 static void mixMove(int x){
     int i=mixDrag;
     if(mixEQ==5)project.rhythmDepth[i]=limit((x-147)*100/161,0,100);
@@ -1205,7 +1212,11 @@ static void touch(int x,int y){
         if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
-            if(page==KIT&&dir>0){page=SYNTH_PAGE;tell("Presets for sounds / Bright changes tone");}
+            if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
+            else if(page==PULSE_PAGE)page=dir<0?MIXER:GRID;
+            else if(page==SAMPLES&&dir<0){page=CUT_PAGE;tell("Choose bits or filters / Hear plays lane");}
+            else if(page==CUT_PAGE&&dir<0)page=SAMPLES;
+            else if(page==KIT&&dir>0){page=SYNTH_PAGE;tell("Presets for sounds / Bright changes tone");}
             else if(page==SYNTH_PAGE){page=dir<0?TONES_PAGE:TRACK_PAGE;}
             else if(page==TONES_PAGE){
                 if(dir<0)playLane(&synth,&project,2+synthLane);
@@ -1217,7 +1228,7 @@ static void touch(int x,int y){
                     dir<0?MOOD_PAGE:page==HOUSE_PAGE?DRAW_PAGE:HOUSE_PAGE;
                 if(dest==DRAW_PAGE){
                     moodEdit=0;chordBrush=project.mood?project.changes[0]:moodCode(0,1,0);
-                    if((chordBrush-1)/7%5>2)chordBrush=moodCode((chordBrush-1)%7,1,chordBrush>35);
+                    if(chordBrush<1||chordBrush>70)chordBrush=moodCode(0,1,0);
                     tell("Pick a chord then tap steps / repeat to erase");
                 }else if(dest==HOUSE_PAGE){housePick=-1;tell("Tap a house pattern / Draw edits the hits");}
                 else tell("Tap a bar to lock or unlock it");
@@ -1232,6 +1243,19 @@ static void touch(int x,int y){
                 int count=albumBook.plan[albumBook.active].count;
                 if(count){albumSelected=limit(albumSelected+dir,0,count-1);albumPage=albumSelected/8;}
             }else if(page!=PACKS){padWrite=0;page=dir<0?GRID:page==PADS?SONGS:PADS;}
+        }
+    }else if(page==PULSE_PAGE){
+        if(y>=23&&y<211){checkpoint();pulseDrag=(y-23)/47;pulseMove(x);}
+    }else if(page==CUT_PAGE){
+        if(y>=24&&y<56){
+            if(x<106)lane=(lane+1)%5;
+            else if(x<213)playLane(&synth,&project,lane);
+            else{checkpoint();project.crush[lane]=project.lowCut[lane]=project.highCut[lane]=0;}
+        }else if(y>=73&&y<209&&(y-73)%51<34){
+            int row=(y-73)/51;
+            checkpoint();
+            (row==0?project.crush:row==1?project.lowCut:project.highCut)[lane]=x/64;
+            if(!synth.playing)playLane(&synth,&project,lane);
         }
     }else if(page==TRACK_PAGE){trackAction(x,y);
     }else if(page==SYNTH_PAGE){synthAction(x,y);
@@ -1772,6 +1796,11 @@ int main(void){
         if(patchDrag>=0){
             touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
             patchMove(t.px);changed();LightLock_Unlock(&lock);
+        }
+        if(!(held&KEY_TOUCH)||page!=PULSE_PAGE)pulseDrag=-1;
+        if(pulseDrag>=0){
+            touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
+            pulseMove(t.px);changed();LightLock_Unlock(&lock);
         }
         if(!(held&KEY_TOUCH)||page!=MIXER)mixDrag=-1;
         if(mixDrag>=0&&(held&KEY_TOUCH)){

@@ -14,7 +14,15 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.28.0 prerelease
+## Try the 0.29.0 prerelease
+
+[Download and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.29.0) · [Watch five songs](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/Showcase.mp4) · [Hear Pulse and strums](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/Pulse.mp4)
+
+[Ambient](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/01-Still-Air.mp3) · [Cumbia](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/02-Patio.mp3) · [Garage](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/03-Half-Light.mp3) · [Electro](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/04-Circuit.mp3) · [Trance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/05-Crossing.mp3) · [Tribal house](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.29.0/06-Palma.mp3)
+
+The SD ZIP includes all six editable arrangements. Follow the [song guide](PLAY.md#six-songs-to-take-apart) to change their sound or play them live. Back up before upgrading. This build reads older projects and writes DP31. These videos and songs are host renders.
+
+### Live sets in 0.28.0
 
 [Four Tracks · 5:52](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Four-Tracks.mp3) · [Watch the live set](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Four-Tracks.mp4) · [Three transitions](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Transitions.mp3) · [Isolated keys](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.28.0/Keys.mp3) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.28.0)
 

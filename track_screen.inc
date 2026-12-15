@@ -1,12 +1,14 @@
 #include "presets.h"
-static const char *const waveNames[]={"Bell","Pulse","Organ","Saw","Sub","Acid","Piano","Choir","Strings","Glass","Drawbar","Tape EP"};
+static const char *const waveNames[]={"Bell","Pulse","Organ","Saw","Sub","Acid","Piano","Choir","Strings","Glass","Drawbar","Tape EP","Tine","Reeds","Pluck","Cloud"};
 static void toneScreen(Screen s,const Panel *v){
     int row=v->synthLane,chosen=toneIndex(row,&v->p.synth[row]);
     for(int k=0;k<2;k++)button(s,k*106,23,106,31,k?"Chords":"Bass",row==k);
     button(s,212,23,108,31,"Edit tone",0);
+    for(int i=0;i<4;i++)
+        button(s,i*80,179,80,32,waveNames[12+i],v->p.synth[row].on&&v->p.synth[row].wave==12+i);
     for(int i=0;i<12;i++){
-        int x=i%3*107,y=55+i/3*39;
-        button(s,x,y,i%3==2?106:107,38,toneName[row][i],chosen==i);
+        int x=i%3*107,y=55+i/3*31;
+        button(s,x,y,i%3==2?106:107,31,toneName[row][i],chosen==i);
     }
 }
 static const char *const arcNames[]={"Club","Two peaks","Ambient","Auto"};
@@ -108,7 +110,7 @@ static void synthScreen(Screen s,const Panel *v){
     for(int i=0;i<4;i++)button(s,64*i,55,64,32,waveNames[group+i],a.on&&a.wave==group+i);
     button(s,256,55,64,32,"More >",0);
     int vals[]={a.color,a.attack,a.decay,a.sweep};char b[28];
-    const char *label[]={"Bright","Attack","Length","Sweep"};
+    const char *label[]={"Bright","Attack","Length",a.wave>=12?((const char*[]){"Hammer","Bellows","Pick","Drift"})[a.wave-12]:"Sweep"};
     for(int i=0;i<4;i++){
         int x=160*(i%2),y=88+i/2*42;
         rect(s,x+2,y+1,156,40,WELL);

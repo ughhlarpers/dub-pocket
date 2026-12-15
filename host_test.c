@@ -949,6 +949,38 @@ int main(int argc,char **argv){
             run(&a,&p,SR/3);assert(a.peak[0]>.0001f&&a.peak[1]>.0001f);
         }
         puts("PASS live set fractional handoff, delayed loader, hold, jump and four layered synth voices");
+        for(int w=12;w<16;w++){
+            starter(&p);p.bars=1;p.grid[0][3]=1;p.grid[0][2]=1;p.bpm=120;
+            initPatch(&p.synth[1],3,w);initPatch(&p.synth[0],2,w);
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.synth[1].wave==w);
+            resetEngine(&a);a.stemOnly=4;run(&a,&q,SR/3);
+            int stereo=0;
+            render(&a,&q,block,512);
+            for(int i=0;i<512;i++)stereo+=abs(block[2*i]-block[2*i+1]);
+            assert(stereo>500);
+            resetEngine(&a);a.stemOnly=3;q.byLane=1;q.morph=0;q.delay=q.room=0;
+            render(&a,&q,block,512);assert(a.peak[0]>.001f);
+            for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
+        }
+        puts("PASS expressive synth presets, DP31, stereo chord layers and centered bass");
+        starter(&p);
+        int16_t reference[1024];
+        resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
+        for(int i=0;i<3;i++){
+            starter(&p);(i==0?p.crush:i==1?p.lowCut:p.highCut)[0]=i?4:1;
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q));
+            resetEngine(&a);a.stemOnly=1;render(&a,&q,block,512);
+            assert(memcmp(reference,block,sizeof reference));
+        }
+        puts("PASS per-lane bit reduction and high/low pass through save and render");
+        starter(&p);p.thinning=100;p.strumMode=3;p.grid[0][1]=p.grid[0][3]=1;
+        assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.thinning==100&&q.strumMode==3);
+        resetEngine(&a);render(&a,&q,block,64);
+        assert(!a.hitSerial[1]&&a.hitSerial[3]);int waiting=0;
+        for(int i=0;i<24;i++)waiting+=a.voice[i].wait>500;
+        assert(waiting>=2);
+        q.lock|=2;resetEngine(&a);render(&a,&q,block,64);assert(a.hitSerial[1]);
+        puts("PASS Pulse preserves locked percussion and chord strums stagger voices");
         static uint8_t phrases[64][128];int unique=0;
         starter(&p);generateMood(&p,1,0);p.moodLocks=1;memcpy(phrases[0],p.changes,128);
         for(int i=0;i<64;i++){
