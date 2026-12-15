@@ -885,7 +885,8 @@ static void padAction(int x,int y){
 
 static void mixMove(int x){
     int i=mixDrag;
-    if(mixEQ==3)project.swell[i]=limit((x-147)*100/161,0,100);
+    if(mixEQ==4)project.drift[i]=limit((x-147)*100/161,0,100);
+    else if(mixEQ==3)project.swell[i]=limit((x-147)*100/161,0,100);
     else if(mixEQ==2){
         int level=limit((x-62-132*mixPan)*100/118,0,100);
         if(mixPan)project.roomSend[i]=level;else project.echoSend[i]=level;
@@ -1273,19 +1274,29 @@ static void touch(int x,int y){
         if(y>=186&&y<210)page=x<106?GRID:x<212?MIXER:ARRANGE;
     }else if(page==MIXER){
         if(y<46){
-            if(x<56)page=SONGS;
+            if(x<56&&mixEQ>=3){
+                mixEQ=7-mixEQ;
+                tell(mixEQ==4?"Tap name for help / drag depth":"Tap Notes FX for pitch, filter and sends");
+            }else if(x<56)page=SONGS;
             else if(x<202){
                 mixEQ=x<100?0:x<143?1:2;
                 tell(mixEQ==2?"Drag Echo or Room / zero keeps that lane dry":
                      mixEQ?"Low and High center is flat / Comp left is off":"Drag volume and pan / hold name for solo");
             }else if(x<256){
-                mixEQ=3;tell("Tap bars for speed / drag depth to fade");
-            }else if(mixEQ==3){
-                checkpoint();memset(project.swell,0,6);changed();tell("All fades off / Undo restores them");
+                mixEQ=3;tell("Tap Notes FX for pitch, filter and sends");
+            }else if(mixEQ>=3){
+                checkpoint();memset(mixEQ==4?project.drift:project.swell,0,6);changed();tell("Page reset / Undo restores movement");
             }else if(mixEQ==2){
                 checkpoint();project.byLane=!project.byLane;
                 tell(project.byLane?"By lane / sends start at saved levels":"Full mix / saved sends kept");
             }else{checkpoint();project.ducking=(project.ducking+1)%3;}
+        }else if(mixEQ==4&&y<208){
+            int l=(y-46)/27;
+            if(x<56)tell(((const char*[]){"Bass follows scale / first step stays","Chord top note / pinned steps stay","Cutoff darkens from your setting","Resonance rises from your setting","Echo input dips / tails keep ringing","Room input dips / tails keep ringing"})[l]);
+            else if(x<138){
+                checkpoint();project.driftPeriod[l]=(project.driftPeriod[l]+1)%5;changed();
+                tell("Bars for one cycle / each row independent");
+            }else{checkpoint();mixDrag=l;mixMove(x);tell("Left off / right strongest movement");}
         }else if(mixEQ==3&&y<208){
             int l=(y-46)/27;
             if(x<56)tell("Depth zero keeps a steady level");
@@ -1809,7 +1820,7 @@ int main(void){
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
         }
         panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
-        for(int i=0;i<6;i++)panel.reduction[i]=(int)(100*synth.reduction[i]+.5f);
+        for(int i=0;i<6;i++)panel.reduction[i]=(int)(100*(mixEQ==4?synth.driftNow[i]:synth.reduction[i])+.5f);
         if(panel.p.activePattern!=project.activePattern){editBar=0;if(!synth.trackIndex&&!panel.trackIndex&&!synth.stage.mode)changed();}
         editBar%=project.bars;
         if(page==PADS&&!synth.playing)padWrite=0;
@@ -1862,6 +1873,8 @@ int main(void){
         panel.freshMode=freshMode;
         panel.soundingDegree=synth.step<0?project.chordPath[0]:synth.cycleDegree;
         panel.filterNow=effectiveTone(0);panel.resNow=effectiveTone(1);
+        panel.filterNow-=(int)(panel.filterNow*.88f*synth.driftNow[2]);
+        panel.resNow+=(int)((100-panel.resNow)*.75f*synth.driftNow[3]);
         if(page==MOOD_EDIT&&!project.mood)page=MOOD_PAGE;
         panel.chordBrush=chordBrush;panel.housePick=housePick;panel.moodEdit=moodEdit;panel.moodStep=moodStep;panel.moodBar=synth.step<0?0:synth.moodBar;
         panel.chordSlot=chordSlot;panel.chordBar=synth.chordBar;

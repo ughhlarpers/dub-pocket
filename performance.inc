@@ -58,6 +58,35 @@ static inline void feedSend(Engine *e,int lane,int i,float l,float r,float delay
     e->sends[i][2]+=(l+r)*.5f*g[1];
 }
 // Phase offsets keep matching periods apart. Smoothstep avoids trig in the render loop.
+// Independent sequencer clocks. Zero depth always leaves the source untouched.
+static void driftTick(Engine *e,const Project *p){
+    for(int k=0;k<6;k++){
+        unsigned span=64u<<p->driftPeriod[k];
+        unsigned pos=(e->swellStep+span*((const unsigned[]){0,3,5,1,7,2})[k]/8)&(span-1);
+        float t=(pos>span/2?span-pos:pos)*(2.f/span);
+        e->driftNow[k]=.01f*p->drift[k]*t*t*(3-2*t);
+    }
+}
+static int driftPitch(const Engine *e,const Project *p,int lane,int step,int degree,int code,int original){
+    float movement=e->driftNow[lane-2];
+    if(!p->drift[lane-2]||movement<.12f||(p->lock&(1<<lane))||
+       (p->composer[p->activePattern].pinned[step/16][lane]&(1u<<(step&15))))return original;
+    if(lane==2&&!(step&15))return original;
+    // Stagger changes across the phrase, repeating exactly at the clock boundary.
+    int index=(int)(movement*4.f+.24f*((step*5+lane)%4));
+    if(!index)return original;
+    int offset=lane==2?((int[]){0,4,2,4,0})[index]:((int[]){0,6,8,11,9})[index];
+    int pitch=(lane==2?36:60)+p->key+moodTone(degree+offset,code>35);
+    if(lane==2){
+        if(index==4)pitch+=12;
+        while(pitch>52)pitch-=12;
+        while(pitch<32)pitch+=12;
+    }else{
+        while(pitch>81)pitch-=12;
+        while(pitch<68)pitch+=12;
+    }
+    return pitch;
+}
 static float swellTarget(const Engine *e,const Project *p,int lane){
     if(!p->swell[lane])return 0;
     unsigned span=64u<<p->period[lane];

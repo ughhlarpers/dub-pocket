@@ -13,6 +13,10 @@
 #include <stdio.h>
 static Engine a,b;
 static int16_t block[2048],other[2048];
+static void driftLog(void *ctx,int lane,int key,int velocity){
+    (void)velocity;
+    if(lane==2||lane==3)((int*)ctx)[lane]=key;
+}
 static void run(Engine *e,Project *p,int frames){
     while(frames){int n=frames>1024?1024:frames;render(e,p,block,n);frames-=n;}
 }
@@ -672,6 +676,29 @@ int main(int argc,char **argv){
         memset(q.swell,0,6);run(&a,&q,SR);
         assert(!a.reduction[0]&&!a.reduction[3]&&!a.reduction[5]);
         puts("PASS independent mixer periods, 64-bar Cycle, save and reset");
+        starter(&p);p.bpm=120;p.bars=1;p.key=0;p.chord=0;p.lock=0;
+        p.grid[0][2]=p.grid[0][3]=0x1111;
+        memset(p.bass,1,sizeof p.bass);
+        int log[4]={0},first[4]={0};
+        for(int k=0;k<6;k++){p.drift[k]=100;p.driftPeriod[k]=k%5;}
+        assert(patternPasses(&p)==64&&saveProject("sendtest",&p)&&readProject("sendtest",&q));
+        assert(q.drift[4]==100&&q.driftPeriod[5]==0);
+        resetEngine(&a);a.noteEvent=driftLog;a.noteContext=log;run(&a,&q,SR/8);
+        memcpy(first,log,sizeof first);
+        assert(log[2]==36&&log[3]>0);
+        run(&a,&q,11*SR/2);
+        assert(first[3]==75&&log[2]==43&&log[3]==79);
+        assert(log[2]!=first[2]&&log[3]!=first[3]&&a.echoDip>0&&a.roomDip>0);
+        q.lock=4;run(&a,&q,SR);
+        assert(log[2]==36);
+        memset(q.drift,0,6);run(&a,&q,SR);
+        assert(a.echoDip<.00001f&&a.roomDip<.00001f);
+        assert(log[2]==36&&log[3]==67);
+        q=p;q.composer[q.activePattern].pinned[0][2]=0xffff;
+        q.composer[q.activePattern].pinned[0][3]=0xffff;
+        resetEngine(&a);a.noteEvent=driftLog;a.noteContext=log;run(&a,&q,45*SR/8);
+        assert(log[2]==36&&log[3]==67);
+        puts("PASS evolving notes, lane locks, independent FX clocks, DP27 and reset");
     }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");

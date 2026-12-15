@@ -2,7 +2,9 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.24.0
+## Playable in 0.25.0
+
+- **Notes FX** gives bass, chord notes, filter cutoff, resonance, echo and room independent clocks. Hear them in Phase 112.
 
 - **Mixer movement** gives each lane its own depth and 4 to 64 bar level cycle. The Contour 120 pack demonstrates staggered fades against a steady kick.
 

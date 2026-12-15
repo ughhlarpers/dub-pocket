@@ -14,7 +14,15 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.24.0 prerelease
+## Try the 0.25.0 prerelease
+
+[Phase 112 · listen](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.25.0/Phase-112.mp3) · [Watch the five-minute performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.25.0/Phase-112.mp4) · [Compare eight bars](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.25.0/Compare.mp3) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.25.0)
+
+Open **Phase 112** and try [Grid > Mixer > Move > Notes FX](PLAY.md#move-notes-filters-and-effects). Give bass, chords, cutoff, resonance, echo and room their own timing. In the comparison, the same eight bars repeat with the new controls enabled at 0:17.
+
+The ZIP includes the editable groove behind the scripted host performance. Back up songs and samples first. This build reads older songs and writes DP27.
+
+### Independent mixer levels in 0.24.0
 
 [Contour 120 · 4:48 video](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.24.0/Contour-120.mp4) · [Stereo WAV](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.24.0/Contour-120.wav) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.24.0)
 

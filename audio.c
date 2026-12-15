@@ -450,6 +450,9 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         note=36+p->key+moodTone(degree,code>35);
         while(note>51)note-=12;
     }
+    int evolve=sequence&&!pad&&!slice&&audition<0&&lane>=2&&lane<=3&&step>=0&&step<64;
+    int degreeRoot=cycle>=0?cycle:((int[]){0,3,4})[chord];
+    if(evolve&&lane==2)note=driftPitch(e,p,lane,step,degreeRoot,code,note);
     int root=custom?p->root[lane]:(lane==2?36:60);
     int voices=lane==3?(p->ninth==1?5:3):1;
     int led[5];
@@ -468,6 +471,8 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             if(p->ninth==2&&n==1&&tone<9)tone+=12;
             interval=tone-scaleSemitone(cycle)-(p->key>6?12:0);
         }else if(lane==3&&p->ninth==2&&n==1)interval+=12;
+        if(evolve&&lane==3&&n==voices-1)
+            interval=driftPitch(e,p,lane,step,degreeRoot,code,note+interval)-note;
         if(e->noteEvent&&sequence){
             int key=lane==0?36:lane==1?(hit?(int[]){42,46,37,39,38,51}[hit-1]:42):note+interval;
             int velocity=(int)(g*(lane==3?385:lane==2?210:lane==1?203:137));
@@ -634,6 +639,7 @@ static void tick(Engine *e,Project *p){
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
     e->swellStep=firstBar?0:(e->swellStep+1)&1023;
+    driftTick(e,p);
     airTick(e,p,firstBar,overlay);
     droneTune(e,p,overlay);
     const Ink *draw=&p->phraseInk;
@@ -958,6 +964,10 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
         global=.55f+.4f*send+.48f*e->echoThrow;
         oldInput=.5f*(route[0]+route[1])*global+programmed;
     }
+    if(e->echoDip>0&&!e->throwD){
+        global*=1-e->echoDip;
+        oldInput=programmed+(oldInput-programmed)*(1-e->echoDip);
+    }
     float oldDark[2]={0},tapeTap[2]={0};
     for(int ch=0;ch<2;ch++){
         if(classic)oldDark[ch]=e->dark[ch]+(head[ch]-e->dark[ch])*(.22f-.08f*space);
@@ -1120,6 +1130,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             e->stealLeft-=count;
         }
         int fc=(p->motionOn&&e->playing&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
+        fc-=(int)(fc*.88f*e->driftNow[2]);
         float target=.025f+.83f*(fc*.01f)*(fc*.01f);
         if(e->trackIndex&&p->energy[e->trackIndex-1]&&!p->motionOn){
             int part=e->trackIndex-1;
@@ -1131,6 +1142,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             target=.025f+.83f*tone*tone*.0001f;
         }
         int res=p->motionOn&&p->resMotionOn&&e->playing&&!e->writeMotion&&e->step>=0?p->motionRes[e->step]:p->resonance;
+        res+=(int)((100-res)*.75f*e->driftNow[3]);
         float amount=res>=100?1.f:res*.01f;
         int resActive=amount>0||e->resWet>.00001f;
         float g=0,damping=0,trim=1,wet=0;
@@ -1215,6 +1227,8 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
                 e->echoOutAt=(e->echoOutAt+1)&(REPEAT_HISTORY-1);e->echoOutLeft--;
             }
         }
+        e->echoDip+=.001f*(e->driftNow[4]-e->echoDip);
+        e->roomDip+=.001f*(e->driftNow[5]-e->roomDip);
         if(colored||e->echoRetime||live!=1.f){
             float head[2];readEchoHead(e,1,1,head);
             e->echoThrow=rampEcho(e->echoThrow,!!e->throwD);
@@ -1227,6 +1241,10 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             float input=p->lastEcho?word[i]*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send);
             if(p->byLane)input=.5f*(e->sends[i][0]+e->sends[i][1])*(.55f+.4f*send+(e->throwD?.48f:0))+
                 (p->lastEcho?word[i]*(.92f+.3f*send):0);
+            if(!e->throwD&&(!p->lastEcho||p->byLane)){
+                float wordSend=p->lastEcho?word[i]*(.92f+.3f*send):0;
+                input-=e->echoDip*(input-wordSend);
+            }
             input+=echoInput[i]*(.85f+.25f*send);
             e->delay[0][e->dp]=sat(input+feedback*e->dark[1]);
             e->delay[1][e->dp]=sat(input*.12f+feedback*e->dark[0]);
@@ -1236,6 +1254,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float a=e->roomA[e->ra],b=e->roomB[e->rb],c=e->roomC[e->rc];
         float excite=((p->lastEcho?0:dry*.7f*live)+d*.3f)*room;
         if(p->byLane)excite=e->sends[i][2]*live*(.35f+.6f*room);
+        if(!e->throwR)excite*=1-e->roomDip;
         e->roomA[e->ra]=excite+.67f*b;e->roomB[e->rb]=excite+.63f*c;e->roomC[e->rc]=excite-.61f*a;
         if(++e->ra==1949)e->ra=0;
         if(++e->rb==2659)e->rb=0;
