@@ -252,7 +252,7 @@ static void restore(Project target){
         discard(&synth.own[l]);synth.own[l]=replacements[l];
     }
     if(newPhrase){discard(&synth.own[4]);synth.own[4]=vocal;}
-    queueLive(&synth,&project,0);stopTrack(&synth,&project);synth.soloMask=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
+    queueLive(&synth,&project,0);stopTrack(&synth,&project);synth.soloMask=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;synth.air.count=0;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
     if(bad)tell("Sample missing / check User WAVs");
 }
 static int songBusy(void){
@@ -792,23 +792,41 @@ static void airAction(int x,int y){
         if(x<180){checkpoint();a->tone=(a->tone+1)%3;return;}
         if(!a->on){tell("Turn Air on first");return;}
         if(a->caught){
-            checkpoint();a->caught=0;synth.air.count=0;tell("Evolving / Undo brings your loop back");
+            checkpoint();a->caught=0;project.airLink=project.airMove=0;synth.air.count=0;tell("Evolving / Undo brings your loop back");
         }else if(synth.air.count<32)tell("Play two bars before tapping Catch");
-        else{checkpoint();airCatch(&synth,&project);airBar=0;tell("Kept / tap a dot to clear or add a note");}
+        else{checkpoint();airCatch(&synth,&project);airBar=0;tell("Tap Fixed to follow chords / Move to vary");}
     }else if(y<150){
         if(!a->caught){tell("Catch two bars to edit the notes");return;}
         int k=(y-82)/17,i=x/20+16*airBar;
         uint8_t *note=&a->loop[i][k];
-        checkpoint();*note=*note?0:60+project.key-(project.key>6?12:0)+((const int[]){0,7,12,-5})[k];
+        checkpoint();synth.air.count=0;*note=*note?0:60+project.key-(project.key>6?12:0)+((const int[]){0,7,12,-5})[k];
     }else if(y<180){
-        if(a->caught){airBar=x<160?0:1;return;}
+        if(a->caught){
+            if(x<136){airBar=x/68;return;}
+            if(x<224){
+                checkpoint();project.airLink=!project.airLink;synth.air.count=0;
+                tell(project.airLink?"Follow / notes fit the current chord":"Fixed / original pitches");
+            }else{
+                if(!project.airLink){tell("Tap Fixed to follow the chords first");return;}
+                if(!a->on||synth.air.count<32){tell("Play two bars before keeping the sound");return;}
+                checkpoint();airKeep(&synth,&project);tell("Kept last two bars / Y restores the source");
+            }
+            return;
+        }
         checkpoint();
         if(x<80)a->heads=a->heads%4+1;
         else if(x<160)a->layout=(a->layout+1)%11;
         else if(x<240)a->follow=!a->follow;
         else a->seed=a->seed*1664525u+1013904223u;
     }else{
-        if(x<160&&a->caught){tell("Tap Evolve to change chance");return;}
+        if(x<160&&a->caught){
+            checkpoint();synth.air.count=0;
+            project.airMove=project.airLink?(project.airMove+1)%5:1;
+            project.airLink=1;
+            if(!project.airMove)tell("Follow only / movement off");
+            else snprintf(status,sizeof status,"Notes open and return over %d bars",airSpan(&project));
+            return;
+        }
         checkpoint();
         if(x<160)a->chance=a->chance>=100?25:((a->chance/25)+1)*25;
         else a->level=limit((x-166)*100/146,0,100);
@@ -1741,7 +1759,7 @@ int main(void){
         }
         lastAirTime=synth.air.time;
         if(page==PADS&&padMode==4){
-            panel.airAt=(synth.air.time-1)&31;panel.airCount=synth.air.count;panel.airBar=airBar;
+            panel.airProgress=synth.air.time?((synth.air.time-1)/16)&63:0;panel.airAt=(synth.air.time-1)&31;panel.airCount=synth.air.count;panel.airBar=airBar;
             memcpy(panel.airGrid,project.air.caught?project.air.loop:synth.air.history,sizeof panel.airGrid);
         }
         if(!synth.playing&&synth.nature.writing){

@@ -1,4 +1,4 @@
-# Dub Pocket 0.21.1 · New Nintendo 3DS / XL
+# Dub Pocket 0.22.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,7 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the fourteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the fifteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
 ## Add percussion with Gravity
 
@@ -54,8 +54,17 @@ Open **Grid > New > Open saved songs > Song packs**. Import **House 120** and pr
 1. Start a groove. Tap **Pattern > Air > Start Air**. The new part plays alongside your chords and drums. Tap **Pluck** to switch to Glass or Pad.
 2. Watch the four rows. Each reads a shared melody at a different speed. Tap **Slow** for Pulse or Drift. Choose one to four parts. Tap the level strip to set volume. **Chance** changes how often notes play. **Follow** tracks chord changes and **Root** stays in the home key.
 3. Like what you just heard? Tap **Catch 2 bars** after 32 steps. The last two bars repeat at their original positions with fixed pitches, even if you change chords. Effects and the chosen sound remain live.
-4. Pick **Edit bar 1** or **Edit bar 2**. Tap a note to erase it. Tapping an empty step adds that row's default pitch in the project key. Use **Undo** to restore a removed pitch. Tap **Evolve** to generate again. The layer is shared across the song.
+4. Pick **Bar 1** or **Bar 2**. Tap a note to erase it. Tapping an empty step adds that row's default pitch in the project key. Use **Undo** to restore a removed pitch. Tap **Evolve** to generate again. The layer is shared across the song.
 5. **Record > Save project** keeps the phrase. For one-bar patterns, use **Cycle** to include both bars. Loop exports exactly the chosen pattern length. With Air enabled, stems include **06-Air** and MIDI uses channel 4 for Air. MIDI captures note starts, not synth timbre or tails.
+
+### Let a caught phrase change with the song
+
+- Tap **Fixed** to switch to **Follow**. The captured notes move to fit each chord. Timing and rests stay put. Tap **Follow** to hear the original pitches again.
+- Tap **Move** to choose 8, 16, 32 or 64 bars, then Off. Move switches on Follow. The notes spread out and come back over the selected span. The number on the left shows the current bar. The movement follows the song clock, so switching it on halfway through a cycle starts in the middle.
+- The grid is your original phrase. The upper screen shows the pitches that actually play. After two full bars, tap **Keep sound** to replace the phrase with the latest two bars of notes. This returns to Fixed. Press **Y** to undo. Tone and effects stay editable.
+- **Record > Cycle** includes the selected movement span. **Loop** keeps the pattern length. A full 64-bar cycle takes longer to render.
+
+To recreate the comparison, import **Motion 120**. Open **Pattern > Air** and tap **Follow** to hear the fixed version. Toggle back to hear the melody adapt. The pack holds the main groove at 0:48. The performance video adds manual changes.
 
 To try the example, open **Grid > New > Open saved songs > Song packs**. Import a copy of **Dub 120** from the Air pack. Press Play if stopped. Open **Pattern > Air** to change the caught notes.
 

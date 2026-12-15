@@ -561,6 +561,64 @@ int main(int argc,char **argv){
         free((void*)soft.pcm);
         puts("PASS grain gain cap and low noise protection");
     }
+    {
+        Project p,q;starter(&p);p.bpm=120;p.swing=61;p.bars=1;
+        airDefaults(&p.air);p.air.caught=1;p.air.heads=4;
+        for(int i=0;i<32;i++)for(int k=0;k<4;k++)
+            p.air.loop[i][k]=(i+k)%3?0:60+2*k+(i%8);
+        uint8_t source[32][4],heard[32][4];
+        memcpy(source,p.air.loop,sizeof source);
+        resetEngine(&a);a.stemOnly=6;
+        run(&a,&p,4*SR);assert(!memcmp(source,a.air.history,sizeof source));
+        p.airLink=1;p.chord=1;run(&a,&p,4*SR);
+        assert(memcmp(source,a.air.history,sizeof source));
+        for(int i=0;i<32;i++)for(int k=0;k<4;k++){
+            int note=a.air.history[i][k];
+            assert(!!note==!!source[i][k]);
+            if(note)assert(note>=36&&note<=96);
+        }
+        p.airLink=0;run(&a,&p,4*SR);
+        assert(!memcmp(source,a.air.history,sizeof source)&&!memcmp(source,p.air.loop,sizeof source));
+        puts("PASS Air Fixed and Follow switch preserves captured pitches and swung timing");
+        Project sweep=p;sweep.moodOn=sweep.airLink=1;sweep.airMove=4;
+        for(int i=0;i<32;i++)for(int k=0;k<4;k++)sweep.air.loop[i][k]=((i+k)&1)?36:96;
+        resetEngine(&a);a.stemOnly=6;
+        for(int code=1;code<=70;code++){
+            sweep.key=code%12;
+            memset(sweep.changes,code,sizeof sweep.changes);
+            int root=(code-1)%7,quality=((code-1)/7)%5;
+            int members=quality==2?5:quality==1||quality==4?4:3;
+            int chord=0;
+            for(int slot=0;slot<members;slot++)chord|=1<<((sweep.key+arp17Tone(code,root,slot))%12);
+            run(&a,&sweep,SR/4);
+            for(int h=0;h<4;h++){
+                int note=a.air.lit[h];
+                assert(note>=36&&note<=96&&(chord&(1<<(note%12))));
+            }
+        }
+        puts("PASS Follow pitch bounds and chord membership across 70 harmony codes");
+        p.airLink=1;p.airMove=1;resetEngine(&a);a.stemOnly=6;
+        run(&a,&p,SR);assert(!airKeep(&a,&p));run(&a,&p,3*SR);
+        memcpy(heard,a.air.history,sizeof heard);
+        run(&a,&p,4*SR);assert(memcmp(heard,a.air.history,sizeof heard));
+        run(&a,&p,12*SR);assert(!memcmp(heard,a.air.history,sizeof heard));
+        assert(!memcmp(p.air.loop,source,sizeof source));
+        for(int i=1;i<=4;i++){
+            p.airMove=i;assert(airSpan(&p)==(4<<i)&&patternPasses(&p)==(4<<i));
+        }
+        assert(!dpMkdir("airlink")&&saveProject("airlink",&p)&&readProject("airlink",&q));
+        assert(q.airLink&&q.airMove==4&&!memcmp(q.air.loop,source,sizeof source));
+        assert(airKeep(&a,&p)&&!p.airLink&&!p.airMove);
+        assert(!memcmp(p.air.loop,heard,sizeof heard));
+        run(&a,&p,4*SR);assert(!memcmp(a.air.history,heard,sizeof heard));
+        puts("PASS Air movement return, 8 to 64 bar cycle lengths, save and freeze");
+        q.airMove=1;char filename[48],path[128];Sample empty[5]={0};
+        assert(exportPattern("airlink",q,empty,1,filename,NULL,NULL));
+        snprintf(path,sizeof path,"airlink/%s",filename);
+        FILE *fp=fopen(path,"rb");assert(fp);fseek(fp,0,SEEK_END);
+        assert(ftell(fp)==44+16*SR*4);fclose(fp);
+        puts("PASS Air eight-bar movement renders exact cycle duration");
+    }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");
     natureStress();puts("PASS weather and bowl transitions and peak bounds");

@@ -97,7 +97,8 @@ typedef struct {
     Air air;
     Nature nature;
     _Alignas(4) uint8_t bassMode;
-    uint8_t reservedBass[3];
+    // Former DP23/24 reserved bytes. Zero preserves exact captured pitches.
+    uint8_t airLink,airMove,reserved;
     _Alignas(4) Ink phraseInk;
 
 } Project;
@@ -204,6 +205,10 @@ int moodCode(int degree,int quality,int major);
 int moodAt(const Project *p,int bar,int step);
 void airDefaults(Air *a);
 int airCatch(Engine *e,Project *p);
+int airKeep(Engine *e,Project *p);
+static inline int airSpan(const Project *p){
+    return p->air.caught&&p->airLink&&p->airMove>=1&&p->airMove<=4?(4<<p->airMove):0;
+}
 int moodTone(int degree,int major);
 void moodLabel(char *out,int key,int code);
 void generateMood(Project *p,int mood,int another);

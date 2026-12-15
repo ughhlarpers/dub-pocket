@@ -298,14 +298,22 @@ static void airScreen(Screen s,const Panel *v){
         if(n){int h=4+(n%12)/2;rect(s,x+5,y+12-h,10,h,lit?BG:MINT);}
     }
     if(a->caught){
-        button(s,0,150,160,30,"Edit bar 1",!bar);button(s,160,150,160,30,"Edit bar 2",bar);
+        button(s,0,150,68,30,"Bar 1",!bar);button(s,68,150,68,30,"Bar 2",bar);
+        button(s,136,150,88,30,v->p.airLink?"Follow":"Fixed",v->p.airLink);
+        button(s,224,150,96,30,"Keep sound",v->p.airLink&&v->airCount==32);
     }else{
         snprintf(b,sizeof b,"%d parts",a->heads);button(s,0,150,80,30,b,0);
         button(s,80,150,80,30,a->layout>=3?arpNames[a->layout-3]:((const char*[]){"Slow","Pulse","Drift"})[a->layout],0);
         button(s,160,150,80,30,a->follow?"Follow":"Root",a->follow);button(s,240,150,80,30,"New notes",0);
     }
     snprintf(b,sizeof b,"Chance %d%%",a->chance);
-    button(s,0,180,160,30,a->caught?"Tap grid to edit":b,0);
+    int span=airSpan(&v->p);
+    if(a->caught){
+        if(span)snprintf(b,sizeof b,"Move  %d / %d bars",1+v->airProgress%span,span);
+        else strcpy(b,"Move  /  Off");
+    }
+    button(s,0,180,160,30,b,span>0);
+    if(span)rect(s,6,204,148*(1+v->airProgress%span)/span,2,BG);
     snprintf(b,sizeof b,"Level %d",a->level);button(s,160,180,160,30,b,0);
     rect(s,166,204,146*a->level/100,2,AMB);
 }

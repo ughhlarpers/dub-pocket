@@ -108,6 +108,7 @@ static int slot(const char *dir,int i,Save *s){
     const Ink *draw=&s->p.phraseInk;
     if(draw->on>1||draw->tone>2||draw->level>100||draw->two>1)return 0;
     for(int i=0;i<32;i++)if(draw->notes[i]>8)return 0;
+    if(s->p.airLink>1||s->p.airMove>4)return 0;
     if(s->p.bassMode>BASS_RING)return 0;
     const Nature *nature=&s->p.nature;
     if(nature->texture>3||nature->volume>100||nature->degree>7||nature->repeat>1)return 0;
@@ -453,6 +454,7 @@ int exportTrack(const char *dir,Project p,const Sample own[5],char *name){
 }
 int patternPasses(const Project *p){
     int largest=p->moodOn?8/p->bars:p->chordCycleOn ? 4/p->bars : 1;
+    if(p->air.on&&airSpan(p)>largest*p->bars)largest=airSpan(p)/p->bars;
     if((p->air.on||p->nature.repeat||(p->phraseInk.on&&p->phraseInk.two))&&p->bars==1&&largest<2)largest=2;
     for(int lane=0;lane<4;lane++)for(int i=0;i<p->bars*16;i++){
         if(!(p->grid[i/16][lane]&(1u<<(i%16))))continue;

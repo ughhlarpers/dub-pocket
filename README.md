@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.21.1 prerelease
+## Try the 0.22.0 prerelease
+
+[Motion 120 · 3:12](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.22.0/Motion-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.22.0) · [Air guide](PLAY.md#let-a-caught-phrase-change-with-the-song)
+
+The performance starts with fixed notes. Listen for the change at 0:16 when Air follows the chords. Move starts at 0:32 and Keep sound freezes a new two-bar phrase at 2:24. The ZIP includes the editable groove from 0:48. Video rendered with the host engine.
+
+### Mic textures in 0.21.1
 
 [Watch a bell become a chord texture](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.21.1/Texture-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.21.1) · [Mic guide](PLAY.md#record-your-microphone-or-import-a-vocal)
 
