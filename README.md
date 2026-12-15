@@ -6,11 +6,13 @@ An offline groovebox for **New Nintendo 3DS and New Nintendo 3DS XL**. Tap a ste
 
 New here? The first launch walks you through a beat, a bass note, an editable save and a stereo export. On an existing installation open **Record → Guide**. [Follow the lesson from installation to playback](PLAY.md#install).
 
-**Tap New song and pick a style.** Choose Techno, House, Dub techno, Minimal techno, Ambient, Vaporwave, Slushwave or Cumbia. Tap a square to edit, a row name to mute, Change to vary, Undo to go back and Save to keep the song. Tap Grid to leave Tools.
+## Build a track
 
-![The eight styles](docs/styles.png) ![The live monitor and grid](docs/monitor.png)
+Tap **Grid → New** and choose one of ten styles. Edit the groove, then tap **Track → Club → 4 min → Build new copy**. Jump between parts on the next bar. Shape bass and chords in **Kit → Synth**. Export audio or take the notes into another sequencer.
 
-[Hear all eight styles](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.10.0/Eight-styles.mp4) · [Read the design and sound audit](AUDIT.md)
+![Track timeline](docs/track14.png) ![Synth controls](docs/synth14.png)
+
+[Watch ten styles](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.14.0/DP14-Reel.mp4) · [Watch four minutes of house](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.14.0/F-minor-120.mp4) · [Try the editable tracks](PLAY.md#turn-a-loop-into-a-track)
 
 ## Perform from the grid
 
@@ -20,7 +22,7 @@ Tap **Grid → Live**. Store two mixes, recall one on the next bar, or play a on
 
 [Watch a 36-second performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.13.0/DP13-Live.mp4) · [Hear Press, Tine, Drift and Bite](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.13.0/DP13-Soundcheck.wav) · [Play your first set](PLAY.md#play-a-live-set-in-one-minute)
 
-Back up projects and samples before upgrading. Saves now use DP17. Older builds can open a stale song. See [recovery](PLAY.md#recover-an-earlier-song).
+Back up projects and samples before upgrading. Saves now use DP18. Older builds can open a stale song. See [recovery](PLAY.md#recover-an-earlier-song).
 
 ## Draw your own house chords
 

@@ -28,6 +28,9 @@ typedef struct {
 } Snapshot;
 enum {LIVE_NONE,LIVE_BREAK,LIVE_FILL,LIVE_ANSWER,LIVE_A,LIVE_B};
 typedef struct {
+    uint8_t on,wave,color,attack,decay,sweep;
+} Patch;
+typedef struct {
     uint16_t grid[4][4];
     uint8_t bpm,bars,swing,kit,key,chord,mute,lock,filter,delay,room;
     uint8_t motionOn,motion[STEPS],root[4];
@@ -58,6 +61,9 @@ typedef struct {
     uint8_t rhythm[8],rhythmChoice;
     _Alignas(4) Strip strip[5];
     Snapshot snaps[2];
+    _Alignas(4) Patch synth[2];
+    uint8_t energy[16],formStyle,formMinutes;
+    uint32_t formSeed;
 } Project;
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -65,6 +71,8 @@ typedef struct {int count;WordSpan span[];} WordMap;
 typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;const WordMap *words;} Sample;
 extern const Sample factory[6][4];
 typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
+    int oscillator;
+    float phase,phase2,waveColor,waveSweep;
     float attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
 enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
 typedef struct {
@@ -74,7 +82,9 @@ typedef struct {uint8_t lane,degree,drum,slice,accent;} PadNote;
 enum {REPEAT_HISTORY=32768,REPEAT_EDGE=64,REPEAT_MAX=SR*60/70+1};
 typedef struct {float lo[2],mid[2],env,low,high,amount;} StripState;
 typedef struct {
-    int liveNext,liveNow,recallCount;
+    void (*noteEvent)(void *,int,int,int);
+    void *noteContext;
+    int liveNext,liveNow,recallCount,nextPart;
     StripState fx[5];
     float laneBuf[5][128][2];
     int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];
@@ -108,6 +118,11 @@ static inline void holdTailPad(const Engine *e,Project *p){
     }
 }
 int liveHits(const Project *p,int gesture,int lane,int bar,int path,int bits);
+void buildForm(Project *p,int style,int minutes,unsigned seed);
+float oscShape(int wave,int color,float phase);
+void initPatch(Patch *patch,int lane,int wave);
+int writeMidi(FILE *fp,Project *p);
+int exportMidi(const char *dir,Project p,char name[48]);
 void storeMix(Project *p,int slot);
 void queueLive(Engine *e,Project *p,int action);
 void accompany(Project *p,int lane,unsigned seed,int firstBar);

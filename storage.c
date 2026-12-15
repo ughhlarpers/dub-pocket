@@ -80,7 +80,7 @@ static uint32_t hash(const Project *p,size_t bytes){
 typedef struct {char magic[4];uint32_t seq,sum;Project p;} Save;
 static int slot(const char *dir,int i,Save *s){
     char path[320];
-    if(i==2)snprintf(path,sizeof(path),"%s/pre13.dp",dir);
+    if(i==2)snprintf(path,sizeof(path),"%s/pre14.dp",dir);
     else snprintf(path,sizeof(path),"%s/session%d.dp",dir,i);
     FILE *f=fopen(path,"rb");if(!f)return 0;
     memset(s,0,sizeof(*s));size_t size=fread(s,1,sizeof(*s),f);fclose(f);
@@ -98,11 +98,12 @@ static int slot(const char *dir,int i,Save *s){
     int v11=!memcmp(s->magic,"DP11",4);
     int v12=!memcmp(s->magic,"DP12",4);
     int v13=!memcmp(s->magic,"DP13",4);
+    int v17=!memcmp(s->magic,"DP17",4);
     int v16=!memcmp(s->magic,"DP16",4);
     int v15=!memcmp(s->magic,"DP15",4);
     int v14=!memcmp(s->magic,"DP14",4);
-    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):sizeof(Project);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&memcmp(s->magic,"DP17",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):sizeof(Project);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
     if(legacy||v2||v3||v4||v5){
         memset((char*)&s->p+offsetof(Project,accent),0,sizeof(Project)-offsetof(Project,accent));
@@ -133,6 +134,12 @@ static int slot(const char *dir,int i,Save *s){
             if(mix&&(mix->pan[l]>100||mix->level[l]>100))return 0;
         }
     }
+    for(int i=0;i<2;i++){
+        Patch a=s->p.synth[i];
+        if(a.on>1||a.wave>3||a.color>100||a.attack>100||a.decay>100||a.sweep>100)return 0;
+    }
+    if(s->p.formStyle>2||s->p.formMinutes>6)return 0;
+    for(int i=0;i<16;i++)if(s->p.energy[i]>5)return 0;
     if(s->p.rhythmChoice>7)return 0;
     for(int b=0;b<8;b++)if(s->p.rhythm[b]>DRAWN_RHYTHM)return 0;
     if(s->p.mood>8||s->p.moodOn>1||s->p.moodTake>=24||(!s->p.mood&&(s->p.moodOn||s->p.moodLocks)))return 0;
@@ -198,7 +205,7 @@ int readBackup(const char *dir,Project *p){
 // Do this once, before either rotating slot is overwritten by the upgrade.
 static int preserveOld(const char *dir,int prev,Save *old){
     char path[320],temp[320];struct stat st;
-    snprintf(path,sizeof path,"%s/pre13.dp",dir);
+    snprintf(path,sizeof path,"%s/pre14.dp",dir);
     unsigned seq=old->seq,sum=old->sum;
     int exists=!stat(path,&st);
     if(!exists&&errno!=ENOENT)return 0;
@@ -208,7 +215,7 @@ static int preserveOld(const char *dir,int prev,Save *old){
     size_t bytes=fread(old,1,sizeof(*old),in);
     int ok=bytes>=offsetof(Save,p)&&!ferror(in);fclose(in);
     if(!ok)return 0;
-    snprintf(temp,sizeof temp,"%s/pre13.tmp",dir);
+    snprintf(temp,sizeof temp,"%s/pre14.tmp",dir);
     FILE *out=fopen(temp,"wb");if(!out)return 0;
     ok=fwrite(old,1,bytes,out)==bytes;
     if(fclose(out)||!ok)return 0;
@@ -217,7 +224,7 @@ static int preserveOld(const char *dir,int prev,Save *old){
         // Archive that file before installing the newer recovery point.
         char archive[320];int moved=0;
         for(int n=1;n<=999;n++){
-            snprintf(archive,sizeof archive,"%s/pre13-%03d.dp",dir,n);
+            snprintf(archive,sizeof archive,"%s/pre14-%03d.dp",dir,n);
             if(!stat(archive,&st))continue;
             if(errno!=ENOENT||rename(path,archive))return 0;
             moved=1;break;
@@ -237,8 +244,8 @@ int saveProject(const char *dir,const Project *p){
         }
     }
     uint32_t seq=s.seq;
-    if(prev>=0&&memcmp(s.magic,"DP17",4)&&!preserveOld(dir,prev,&s))return 0;
-    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP17",4);
+    if(prev>=0&&memcmp(s.magic,"DP18",4)&&!preserveOld(dir,prev,&s))return 0;
+    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP18",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
     int ok=fwrite(&s,sizeof(s),1,f)==1;
@@ -365,6 +372,22 @@ int writeTake(const char *dir,int bpm,const int16_t *pcm,int frames,char *name){
 }
 int writeSongTake(const char *dir,const char *title,int bpm,const int16_t *pcm,int frames,char *name){
     return wav(dir,"Take",title,bpm,pcm,frames,2,name);
+}
+int exportMidi(const char *dir,Project p,char name[48]){
+    char path[320],partial[330],slug[20];songSlug(slug,p.songName);
+    for(int i=1;i<100000;i++){
+        snprintf(name,48,"Notes-%s-%03dBPM-%05d.mid",slug,p.bpm,i);
+        if(snprintf(path,sizeof path,"%s/%s",dir,name)>=(int)sizeof path)return 0;
+        snprintf(partial,sizeof partial,"%s.part",path);
+        int a=available(path),b=available(partial);
+        if(a<0||b<0)return 0;
+        if(!a||!b)continue;
+        FILE *fp=fopen(partial,"wb");if(!fp)return 0;
+        int ok=writeMidi(fp,&p);
+        if(fclose(fp)||!ok||rename(partial,path)){remove(partial);return 0;}
+        return 1;
+    }
+    return 0;
 }
 int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
     int body=(int)lround(SR*240.0*trackBars(&p)/p.bpm);

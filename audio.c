@@ -4,6 +4,8 @@
 #include <string.h>
 #include "bank.inc"
 #include "mood.inc"
+#include "waves.h"
+#include "oscillator.inc"
 
 const char *timbreName(int bank,int lane){
     static const char *const names[11][4]={
@@ -59,7 +61,7 @@ void switchPattern(Project *p,int target){
 void stopTrack(Engine *e,Project *p){
     if(!e->trackIndex)return;
     switchPattern(p,e->homePattern);
-    e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
+    e->nextPart=0;e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
 }
 void startTrack(Engine *e,Project *p){
     stopTrack(e,p);
@@ -92,7 +94,7 @@ void armStage(Engine *e){
 int keepStage(Engine *e,Project *p){
     Stage *s=&e->stage;
     if(s->mode!=STAGE_READY||!s->count)return 0;
-    p->sectionCount=s->count;memcpy(p->sections,s->form,s->count*sizeof(Section));
+    memset(p->energy,0,sizeof p->energy);p->formMinutes=0;p->sectionCount=s->count;memcpy(p->sections,s->form,s->count*sizeof(Section));
     leaveStage(e,p);return 1;
 }
 static int sameScene(Section a,Section b){
@@ -118,6 +120,7 @@ static void stageBoundary(Engine *e,Project *p){
     }
 }
 #include "performance.inc"
+#include "form.inc"
 static int layerMutes(const Engine *e,const Project *p){
     if(e->soloMask)return 31&~e->soloMask;
     return p->mute|(e->liveNow==LIVE_BREAK?5:0)|(e->stage.mode?e->stage.current.mutes:e->trackIndex?p->sections[e->trackIndex-1].mutes:0);
@@ -341,7 +344,7 @@ void varySection(Engine *e,Project *p,int kind,unsigned seed){
     if(p->activePattern!=original)switchPattern(p,original);
 }
 int loopFrames(const Project *p){return (int)(SR*240.0*p->bars/p->bpm+.5);}
-void resetEngine(Engine *e){memset(e,0,sizeof(*e));e->step=-1;e->playing=1;e->cut=.5f;}
+void resetEngine(Engine *e){prepareWaves();memset(e,0,sizeof(*e));e->step=-1;e->playing=1;e->cut=.5f;}
 static Voice *start(Engine *e,int lane,Sample s,float delta,float gain){
     int slot=e->alloc;float cheapest=1000;
     for(int i=0;i<24;i++){
@@ -420,6 +423,9 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     if(lane==0&&p->ducking&&p->level[0]&&(!e->soloMask||(e->soloMask&1)))e->duckTrigger=fminf(1,g/.70f)*p->level[0]*.01f;
     if(lane==2){
         int pitch=pad?pad->degree:sequence?p->bass[step]:0;
+        if(sequence&&e->trackIndex&&p->energy[e->trackIndex-1]>=3&&e->liveNow==LIVE_ANSWER&&
+           (step&15)>=8&&!(p->lock&4)&&!(p->composer[p->activePattern].pinned[step/16][2]&(1<<(step&15))))
+            pitch=(step&15)==9?5:8;
         if(pitch){
             int degree=(cycle>=0?cycle:(int[]){0,3,4}[chord])+pitch-1;
             note=36+p->key+scaleSemitone(degree);
@@ -427,6 +433,9 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     }
     if(code&&lane==2){
         int pitch=pad?pad->degree:sequence?p->bass[step]:0;
+        if(sequence&&e->trackIndex&&p->energy[e->trackIndex-1]>=3&&e->liveNow==LIVE_ANSWER&&
+           (step&15)>=8&&!(p->lock&4)&&!(p->composer[p->activePattern].pinned[step/16][2]&(1<<(step&15))))
+            pitch=(step&15)==9?5:8;
         int degree=cycle+(pitch?pitch-1:0);
         note=36+p->key+moodTone(degree,code>35);
         while(note>51)note-=12;
@@ -447,10 +456,18 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             if(p->ninth==2&&n==1&&tone<9)tone+=12;
             interval=tone-scaleSemitone(cycle)-(p->key>6?12:0);
         }else if(lane==3&&p->ninth==2&&n==1)interval+=12;
+        if(e->noteEvent&&sequence){
+            int key=lane==0?36:lane==1?(hit?(int[]){42,46,37,39,38,51}[hit-1]:42):note+interval;
+            int velocity=(int)(g*(lane==3?385:lane==2?210:lane==1?203:137));
+            e->noteEvent(e->noteContext,lane,key,velocity<1?1:velocity>127?127:velocity);
+            continue;
+        }
+        int osc=lane>=2&&p->synth[lane-2].on&&!slice;
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
+        if(osc)oscStart(v,&p->synth[lane-2],lane,note+interval);
         if(lane==2){e->bassNote=note;e->bassVoice=(int)(v-e->voice);e->bassTargetRate=v->delta;}
-        if(lane==2&&!custom&&(bank==6||bank==11||(!bank&&patch>=9&&patch<=10))){
+        if(lane==2&&!osc&&!custom&&(bank==6||bank==11||(!bank&&patch>=9&&patch<=10))){
             v->acid=1;
             v->acidEnv=accented?1.6f:1.f;
         }
@@ -469,11 +486,11 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             v->stepEcho=send&&due(send,e->pass);
         }
         v->mixLane=lane;v->drum=lane<2;
-        if(p->softness[lane]){
+        if(!osc&&p->softness[lane]){
             float x=fminf(1,p->softness[lane]*.01f);
             v->attackStep=1.f/(1.f+SR*x*x*(lane<2?.045f:.34f));
         }
-        if(p->shortening[lane]){
+        if(!osc&&p->shortening[lane]){
             float x=fminf(1,p->shortening[lane]*.01f);
             v->releaseGain=1.f;
             v->releaseMultiplier=expf(-x*x*(lane<2?160.f:68.f)/SR);
@@ -533,7 +550,10 @@ void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
 static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||e->stage.mode==STAGE_ARMED;
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
-        if(++e->sectionBar>=p->sections[e->trackIndex-1].bars){
+        if(e->nextPart>0&&e->nextPart<=p->sectionCount){
+            e->trackIndex=e->nextPart;e->nextPart=0;e->sectionBar=0;e->step=-1;
+            switchPattern(p,p->sections[e->trackIndex-1].pattern);
+        }else if(++e->sectionBar>=p->sections[e->trackIndex-1].bars){
             if(e->trackIndex>=p->sectionCount){stopTrack(e,p);return;}
             switchPattern(p,p->sections[e->trackIndex++].pattern);
             e->sectionBar=0;e->step=-1;
@@ -554,6 +574,7 @@ static void tick(Engine *e,Project *p){
         p->padRoom[e->step]=p->room>100?100:p->room;
     }
     if(e->step==0)e->pass=fresh?1:e->pass%4+1;
+    if(e->trackIndex&&!(e->step&15))formBar(e,p);
     if(e->step==0){
         if(e->breathWrite==BREATH_ARMED){e->breathWrite=BREATH_WRITING;p->breathReplay=1;}
         else if(e->breathWrite==BREATH_WRITING)e->breathWrite=BREATH_IDLE;
@@ -593,7 +614,7 @@ static void tick(Engine *e,Project *p){
         if(l==3&&p->moodOn&&!sceneHarmony(e,p))bits=chordHits(p,e->step/16,e->moodBar);
         int j=e->step&15;
         int freeHit=!(p->lock&(1<<l))&&!(p->composer[p->activePattern].pinned[e->step/16][l]&(1<<j));
-        if(e->liveNow)bits=liveHits(p,e->liveNow,l,e->step/16,e->moodBar,bits);
+        if(e->liveNow&&(!e->trackIndex||bits))bits=liveHits(p,e->liveNow,l,e->step/16,e->moodBar,bits);
         if((mask&(1<<l))||!(bits&(1u<<(e->step%16))))continue;
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
@@ -628,6 +649,7 @@ static double rollBoundary(Engine *e,const Project *p){
     }
     return next;
 }
+#include "midi.inc"
 static float sat(float v){return v/(1.f+.38f*fabsf(v));}
 static float maximum(float a,float b){return a>b?a:b;}
 static int16_t pcm(float v){
@@ -675,14 +697,20 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
         if(v->gateFrames>0&&!--v->gateFrames)v->gateFrames=-1;
         if(muted||v->gateFrames<0)v->fade=maximum(0,v->fade-.01f);
         float frac=offset-advance;
-        float left=interpolate(v,at,0,frac)*gain*v->fade;
-        float right=v->sample.channels==1?left:interpolate(v,at,1,frac)*gain*v->fade;
+        float left,right;
+        if(v->oscillator){
+            oscSample(v,p,&left,&right);
+            left*=v->gain*v->fade;right*=v->gain*v->fade;
+        }else{
+            left=interpolate(v,at,0,frac)*gain*v->fade;
+            right=v->sample.channels==1?left:interpolate(v,at,1,frac)*gain*v->fade;
+        }
         if(v->attackStep){
             v->attackGain+=v->attackStep;
             if(v->attackGain>=1){v->attackGain=1;v->attackStep=0;}
             left*=v->attackGain;right*=v->attackGain;
         }
-        if(v->releaseMultiplier){
+        if(v->releaseMultiplier&&(!v->oscillator||!v->attackStep)){
             left*=v->releaseGain;right*=v->releaseGain;
             v->releaseGain*=v->releaseMultiplier;
             if(v->releaseGain<.00003f){v->fade=0;break;}
@@ -723,7 +751,7 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
             float gate=edge<32?edge/32.f:1.f;
             word[i]+=.5f*(left+right)*gate;
         }
-        lastL=left;lastR=right;bus[i][0]+=left;bus[i][1]+=right;offset+=v->delta;
+        lastL=left;lastR=right;bus[i][0]+=left;bus[i][1]+=right;offset+=v->oscillator?1:v->delta;
         if(v->glideFrames>0){v->delta+=v->glideStep;if(!--v->glideFrames)v->delta=v->targetDelta;}
     }
     v->meter=meter;v->lastLeft=lastL;v->lastRight=lastR;
@@ -965,6 +993,15 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }
         int fc=(p->motionOn&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
         float target=.025f+.83f*(fc*.01f)*(fc*.01f);
+        if(e->trackIndex&&p->energy[e->trackIndex-1]&&!p->motionOn){
+            int part=e->trackIndex-1;
+            int level=p->energy[part];
+            float t=(e->sectionBar+(e->step%16)/16.f)/p->sections[part].bars;
+            float rise=part+1<p->sectionCount?p->energy[part+1]-level:-2;
+            float tone=fc+8*(level-4)+6*rise*t;
+            tone=tone<12?12:tone>100?100:tone;
+            target=.025f+.83f*tone*tone*.0001f;
+        }
         int res=p->motionOn&&p->resMotionOn&&!e->writeMotion&&e->step>=0?p->motionRes[e->step]:p->resonance;
         float amount=res>=100?1.f:res*.01f;
         int resActive=amount>0||e->resWet>.00001f;

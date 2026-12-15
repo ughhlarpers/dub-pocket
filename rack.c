@@ -71,6 +71,7 @@ static void ellipsePx(Screen s,int x,int y,int rx,int ry,int color){
 #include "monitor.inc"
 
 static void degreeLabel(char text[9],int key,int degree);
+#include "track_screen.inc"
 void drawTop(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette%4];Screen s={fb,400};char text[64];
     int bar=v->step<0?0:v->step/16;
@@ -90,6 +91,7 @@ void drawTop(uint8_t *fb,const Panel *v){
     rect(s,329,4,64,14,v->recording?RED:WELL);type(s,337,8,v->recording?"REC":v->playing?"PLAY":"STOP",v->recording?BG:MINT,1);
     snprintf(text,sizeof text,"PASS %d",v->pass?v->pass:1);type(s,337,22,text,DIM,1);
     monitor(s,v,mask,bar);
+    if(!v->lesson)studioFeedback(s,v);
     if(v->lesson){
         int i=v->lesson;
         const Lesson *step=&lessons[i];
@@ -124,7 +126,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
-    if(v->page>=MOOD_PAGE&&v->page<=DRAW_PAGE)moodScreen(s,v);
+    if(v->page==TRACK_PAGE)trackScreen(s,v);
+    else if(v->page==SYNTH_PAGE)synthScreen(s,v);
+    else if(v->page>=MOOD_PAGE&&v->page<=DRAW_PAGE)moodScreen(s,v);
     else if(v->page==LIVE_PAGE){
         const char *names[]={"Ready","Break","Fill","Answer","Mix A","Mix B"};
         int action=v->liveNext?v->liveNext:v->liveNow;
@@ -142,20 +146,21 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<4;i++)button(s,i*80,167,80,43,parts[i],0);
     }else if(v->page==STYLE_PAGE){
         button(s,0,23,160,28,"< Back to grid",0);button(s,160,23,160,28,"Open saved songs >",0);
-        for(int i=0;i<8;i++){
-            int x=(i%2)*160,y=53+(i/2)*39;
-            rect(s,x+1,y+1,158,37,WELL);rect(s,x+1,y+1,4,37,i%2?AMB:MINT);
-            type(s,x+12,y+7,styles[i],TXT,1);type(s,x+12,y+22,styleTip[i],DIM,1);
+        for(int i=0;i<10;i++){
+            int x=(i%2)*160,y=53+(i/2)*31;
+            rect(s,x+1,y+1,158,29,WELL);rect(s,x+1,y+1,4,29,i%2?AMB:MINT);
+            type(s,x+12,y+4,styles[i],TXT,1);type(s,x+12,y+17,styleTip[i],DIM,1);
         }
     }else if(v->page==DJ_PAGE){djBottom(s,v);
     }else if(v->page==HARMONY_PAGE){harmonyBottom(s,v);
     }else if(v->page==STUDIO_PAGE||v->page==XY_PAGE){studioBottom(s,v);
     }else if(v->page==GRID){
         if(!v->tools&&!v->lesson&&!v->gridMode){
-            static const char *actions[]={"New song","Change","Mixer","Live","Save","Tools >"};
-            for(int i=0;i<6;i++){
-                int x=(320*i+5)/6;
-                button(s,x,23,(320*(i+1)+5)/6-x,26,actions[i],0);
+            static const char *actions[]={"New","Change","Mixer","Track","Live","Save","Tools"};
+            for(int i=0;i<7;i++){
+                int x=(320*i+6)/7;
+                button(s,x,23,(320*(i+1)+6)/7-x,26,actions[i],0);
+                if(i==3)rect(s,x+5,45,35,2,AMB);
             }
         }else{
         const char *modes[]={"Hits","Notes","Acc","Rules"};
@@ -389,6 +394,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             int imported=v->p.file[l][0]&&!(v->p.useFactory&(1<<l));
             int patch=v->p.source[l];
             const char *name=imported?v->p.file[l]:v->p.timbre[l]?timbreName(v->p.timbre[l],l):l==2&&patch>=6?extraBassNames[patch-6]:patches[patch][l];
+            if(l>=2&&v->p.synth[l-2].on)name=waveNames[v->p.synth[l-2].wave];
             snprintf(b,sizeof b,"%.28s",name);button(s,83,y,186,27,b,0);
             button(s,269,y,51,27,">",0);
         }
@@ -469,7 +475,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"%d%s",values[i],i<2?"%":i>=4?" ms":"");
             type(s,202,y+5,b,i==2&&values[i]?AMB:TXT,1);
         }
-        button(s,0,175,152,35,"Reset counters",0);button(s,152,175,168,35,"Open pre-13 copy",0);
+        button(s,0,175,152,35,"Reset counters",0);button(s,152,175,168,35,"Open pre-14 copy",0);
     }else if(v->page==REC){
         button(s,4,23,128,22,"Audio check >",0);button(s,132,23,70,22,"Guide",0);button(s,202,23,116,22,"Recover takes",0);
         if(v->takeState==4)strcpy(b,"Retry save take");else if(v->takeState==3)strcpy(b,"Finishing WAV");
@@ -577,12 +583,14 @@ void drawBottom(uint8_t *fb,const Panel *v){
         else for(int i=0;i<4;i++){snprintf(b,sizeof b,"Chop %d",i+1);button(s,80*i,155,80,28,b,i+1==v->slice);}
         button(s,0,184,160,26,v->lane==4?"Voice steps >":"Stamp to step",0);button(s,160,184,160,26,v->lane==4?"Synth phrase":"Kit voice",0);
     }
-    const char *transport=v->playing?"Stop":v->page==STAGE_PAGE&&v->stage.mode==STAGE_READY?"Audition":"Play";
+    const char *transport=v->page==TRACK_PAGE&&!v->trackIndex?(v->playing?"Stop loop":"Play loop"):v->playing?"Stop":v->page==STAGE_PAGE&&v->stage.mode==STAGE_READY?"Audition":"Play";
     button(s,0,212,80,28,transport,v->playing);
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
     if(v->page==DJ_PAGE)left="Cue song";
-    if(v->page==KIT)left="Sound edit";
+    if(v->page==KIT){left="Sound edit";right="Synth";}
+    if(v->page==TRACK_PAGE){left="Track WAV";right="MIDI";}
+    if(v->page==SYNTH_PAGE){left="Kit";right="Track";}
     if(v->page==PATTERN)left="Chord path";
     if(hasBarButtons(v->page)){left="< Bar";right="Bar >";}
     if(v->page==ARRANGE){left="< Section";right="Section >";}

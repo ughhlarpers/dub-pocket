@@ -76,9 +76,39 @@ void freshPressing(Project *p,uint32_t seed){
     if(p->chordCycleOn)p->chordPath[3]=turns[nextColor(&seed)%6];
 }
 /* Eight playable entries for the Grid. The Quick Start library keeps its original songs. */
-const char *const styles[8]={"Techno","House","Dub techno","Minimal techno","Ambient","Vaporwave","Slushwave","Cumbia"};
-const char *const styleTip[8]={"136 / acid bass","124 / club kick","122 / deep echo","128 / tiny clicks","76 / slow chords","92 / tape keys","74 / long tails","96 / scraper"};
+const char *const styles[10]={"Techno","House","Dub techno","Minimal techno","Ambient","Vaporwave","Slushwave","Cumbia","Trance","Garage"};
+const char *const styleTip[10]={"136 / acid bass","124 / club kick","122 / deep echo","128 / tiny clicks","76 / slow chords","92 / tape keys","74 / long tails","96 / scraper","138 / offbeat","132 / two step"};
 void styleStart(Project *p,int style){
+    if(style==8||style==9){
+        int garage=style==9;
+        starter(p);strcpy(p->songName,garage?"Garage 132":"Trance 138");
+        p->bpm=garage?132:138;p->key=garage?3:5;p->swing=garage?63:50;
+        p->level[0]=84;p->level[1]=73;p->level[2]=82;p->level[3]=92;
+        p->ducking=garage?1:2;p->delay=garage?15:31;p->room=garage?24:44;
+        p->morph=garage?9:20;p->filter=92;p->timbre[0]=8;p->timbre[1]=garage?8:6;
+        p->timbre[2]=garage?9:8;p->timbre[3]=9;
+        if(!garage){
+            initPatch(p->synth,2,1);initPatch(p->synth+1,3,3);
+            p->synth[0].decay=48;p->synth[1].color=84;p->synth[1].decay=39;
+        }
+        for(int b=0;b<2;b++){
+            p->grid[b][0]=garage?(b?0x0241:0x0401):0x1111;
+            p->grid[b][1]=garage?(b?0x5292:0x9252):(b?0xd454:0x5454);
+            p->grid[b][2]=garage?(b?0x4488:0x490c):(b?0x44c4:0x4444);
+            p->grid[b][3]=garage?(b?0x1020:0x0480):(b?0x44a4:0x2249);
+            p->percHit[0][16*b+4]=p->percHit[0][16*b+12]=5;
+            p->bass[16*b+14]=b?5:1;
+            p->bass[16*b+7]=8;
+        }
+        housePattern(p,garage?2:0);
+        if(!garage){
+            setRhythm(p,0);generateMood(p,1,0);
+            for(int b=0;b<8;b++)p->changes[16*b]=moodCode("11664477"[b]-'1',0,0);
+        }
+        makeFamily(p);arrangeFamily(p);
+        for(int i=0;i<p->sectionCount;i++)p->sections[i].harmony=0;
+        return;
+    }
     if(style<0||style>7)style=0;
     quickStart(p,(int[]){1,4,0,3,7,6,7,2}[style]);
     if(style==0||style==1||style==2){
@@ -121,4 +151,5 @@ void styleStart(Project *p,int style){
             if(quiet)p->sections[i].mutes=i%3==0?4:0;
         }
     }
+    snprintf(p->songName,sizeof p->songName,"%.14s %d",styles[style],p->bpm);
 }

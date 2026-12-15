@@ -1,4 +1,4 @@
-# Dub Pocket 0.13.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.14.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,19 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the five supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the eight supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Turn a loop into a track
+
+1. Open **Grid → New** and try House, Garage or Trance. Tap squares until you like the beat. To start with a finished example, use **Grid → New → Open saved songs → Song packs** and import a copy of F minor 120, Cumbia 96 or Trance 138. For an imported song, skip to step 3 and tap the timed Play button.
+2. Tap **Grid → Track**. Pick **Club** for a build and return, **Two peaks** for two rises or **Ambient** for more space. Pick 3 to 6 minutes. **Build new copy** saves the original and starts a new song in a free slot. A single pattern gets related variations. A song with multiple patterns uses them. Times round to whole bars, up to 256 bars. The timed Play button shows the actual length.
+3. Follow the line on top. Width shows how many bars a part lasts. Height shows its Energy setting. Tap a numbered part while playing to go there on the next bar. The letter is the pattern it uses. The button with a time starts or stops the arrangement. Use **Play loop** for a single pattern when the arrangement is stopped.
+4. Stop the arrangement. Tap a part, then **Energy** to cycle through automatic changes or Manual. **Edit part** lets you set its pattern, length and muted lanes. Go back with **Grid → Track**. Tap **Grid → Save** to keep changes.
+5. Export **Track WAV** to hear the arrangement with its sounds and a two-second tail. Choose **MIDI** to edit bass on channel 1, chords on 2 and drums on 10 in another sequencer. MIDI uses approximate note lengths. Assign instruments there. Voice, FX, recorded audio and live gestures stay out of MIDI. Use a live take to capture your performance. Find exports in `/3ds/dub-pocket/exports/`.
+
+## Shape a sound by ear
+
+Open **Kit → Synth**, choose **Bass** or **Chords** and tap **Saw**. Press **Hear**. Drag **Attack** right and listen again. A short attack hits immediately. A longer one fades in. Watch the outline on top as you move **Length** to let the sound ring. **Bright** adds upper harmonics. **Sweep** makes the note start brighter and mellow as it plays. Try Bell, Pulse or Organ. **Variation** changes the settings. **Reset** restores the selected wave. Tap **Synth on** to hear your previous kit sound. Tap **Use synth** to switch back.
 
 ## Play a live set in one minute
 
@@ -30,11 +42,11 @@ Open **Kit → Sound edit**, tap a lane and try any bank. Press has a hard kick,
 
 ## Recover an earlier song
 
-Keep a separate copy of projects and samples before installing. On first save of an older song, Dub Pocket keeps its original project file as **pre13.dp** in the song folder. To recover it, open the upgraded song, then **Record → Audio check → Open pre-13 copy**. Recovery needs a free slot and keeps the current song. If a different pre-upgrade file already exists, it is kept under a numbered name such as pre13-001.dp. The backup references existing samples. It does not contain the WAVs. New 0.13 songs use two rotating saves and have no pre-upgrade copy.
+Keep a separate copy of projects and samples before installing. On first save of an older song, Dub Pocket keeps its original project file as **pre14.dp** in the song folder. To recover it, open the upgraded song, then **Record → Audio check → Open pre-14 copy**. Recovery needs a free slot and keeps the current song. If a different pre-upgrade file already exists, it is kept under a numbered name such as pre14-001.dp. The backup references existing samples. It does not contain the WAVs. New 0.14 songs use two rotating saves and have no pre-upgrade copy.
 
 ## Start playing in two taps
 
-**Tap New song, then a style.** If the first lesson is open, tap **Skip** at bottom right first. The current song is saved before the new one starts. Each choice uses a free slot. **Open saved songs** returns to the library. For another take on the same idea, try **Change** on the grid.
+**Tap New, then a style.** If the first lesson is open, tap **Skip** at bottom right first. The current song is saved before the new one starts. Each choice uses a free slot. **Open saved songs** returns to the library. For another take on the same idea, try **Change** on the grid.
 
 **Try one thing at a time.** Tap a square to add or remove a sound. Tap **Kick** on the left to silence it, then again to bring it back. **Undo** reverses an edit. **Change** varies the groove while leaving empty rows, hand edits, locks and programmed rules alone. **Mixer** controls loudness. **Save** keeps your editable song. **Record** makes audio files.
 
@@ -44,7 +56,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP17. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP18. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -66,7 +78,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 7. **Optional live recording.** Press **A** at the bonus prompt. Tap **Record take**. Once the timer starts, hold the left shoulder button **L** for a few beats, release it and listen to the echo fade. Tap **Save take**. Wait for the Take filename, then tap **Grid**. This second file contains your performance, including the echo. It leaves your Loop file intact.
 
-8. **Exit and return.** Wait for writing to finish. Press **START** to save and exit. Launch Dub Pocket again to resume the last saved song. To find another one, tap **Grid → New song → Open saved songs**, use the bottom shelf arrows and tap its name.
+8. **Exit and return.** Wait for writing to finish. Press **START** to save and exit. Launch Dub Pocket again to resume the last saved song. To find another one, tap **Grid → New → Open saved songs**, use the bottom shelf arrows and tap its name.
 
 9. **Listen elsewhere.** After exiting, power down before removing the card. On a computer open **3ds → dub-pocket → exports**. Copy the Loop or Take WAV to the computer and open it in a music player. Leave the projects folder in place for editing on the 3DS.
 
@@ -99,7 +111,7 @@ To skip presets, go straight to **Grid → Harmony → Draw**. On a song without
 
 **Keep the whole phrase.** Use **Save** for the editable song. Tap **Record** and choose **Cycle** for audio of all eight bars. A four-pass rule on a four-bar pattern extends the cycle to sixteen bars. **Export loop** still prints only the current one, two or four bars. Home, Lift, Tension and the back triggers switch to held harmony. Tap the mood again to resume. Stage and Arrange sections with an explicit chord override the mood, so choose Follow to let the progression play.
 
-**Play the demo.** Open **Grid → New song → Open saved songs → Song packs**, tap **Evening Swim**, then **Import a copy**. Tap **Harmony**. The demo starts with Deep. Tap **Another** once for Deep B and again for Deep C. The listening clips use a common level and short fades at the boundaries.
+**Play the demo.** Open **Grid → New → Open saved songs → Song packs**, tap **Evening Swim**, then **Import a copy**. Tap **Harmony**. The demo starts with Deep. Tap **Another** once for Deep B and again for Deep C. The listening clips use a common level and short fades at the boundaries.
 
 ## Shape the groove while playing
 

@@ -185,9 +185,9 @@ static void checkStudioProjects(void){
     assert(fwrite("DP14",1,4,file)==4&&fwrite(&seq,4,1,file)==1&&fwrite(&checksum,4,1,file)==1);
     assert(fwrite(&first,1,old,file)==old);fclose(file);
     assert(saveProject(".",&first)&&readBackup(".",&second)&&first.bpm==second.bpm);
-    assert(!remove("pre13.dp")&&!rename("pre13-001.dp","pre13.dp"));
+    assert(!remove("pre14.dp")&&!rename("pre14-001.dp","pre14.dp"));
     assert(readBackup(".",&second)&&first.bpm!=second.bpm);
-    remove("pre13.dp");remove("session0.dp");remove("session1.dp");
+    remove("pre14.dp");remove("session0.dp");remove("session1.dp");
     puts("PASS pre-upgrade backup archives stale copies and preserves both versions");
     puts("PASS repeatable fresh mixes preserve kicks and form; DP14 migration and DJ deck settings round trip");
 }
@@ -412,6 +412,21 @@ int main(int argc,char **argv){
         for(int i=0;i<2048;i+=2){l+=fabs(block[i]);r+=fabs(block[i+1]);}
         assert(l>4*r);
         puts("PASS per-lane EQ, compressor attenuation, isolated bypass and hard-left pan");
+    }
+    {
+        Project p,q;starter(&p);p.bpm=120;
+        assert(offsetof(Project,synth)==7384);
+        initPatch(&p.synth[1],3,2);
+        buildForm(&p,1,4,32);assert(trackBars(&p)==120);
+        assert(dpMkdir("four-min")==0);
+        assert(saveProject("four-min",&p)&&readProject("four-min",&q));
+        assert(!memcmp(&p,&q,sizeof p));
+        resetEngine(&a);startTrack(&a,&p);run(&a,&p,SR);
+        a.nextPart=10;run(&a,&p,SR-8);assert(a.trackIndex==1);
+        run(&a,&p,32);assert(a.trackIndex==10&&!a.nextPart);
+        char path[48],next[48];
+        assert(exportMidi("four-min",q,path)&&exportMidi("four-min",q,next)&&strcmp(path,next));
+        puts("PASS synth recall, four-minute form, next-bar jump and unique MIDI exports");
     }
     checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();checkResonance();checkReverseSlip();checkDJEcho();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();
