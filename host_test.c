@@ -962,7 +962,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP40, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP41, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -998,7 +998,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP40 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP41 recall");
         {
             static int16_t beats[SR*8*2];
             Sample s={beats,8*SR,SR,2,0,0,NULL};
@@ -1190,9 +1190,40 @@ int main(int argc,char **argv){
                 assert(up.frames==dn.frames&&dn.frames==a.voice[0].sample.frames);
                 assert(memcmp(up.pcm,dn.pcm,up.frames*sizeof(int16_t)));
             }
+            starter(&p);p.bars=1;p.bpm=120;p.swing=61;p.mute=31;
+            resetEngine(&a);assert(!armCalls(&a,&p,3)&&armCalls(&a,&p,2));
+            run(&a,&p,1200);playCall(&a,&p,3,1);
+            run(&a,&p,900);playCall(&a,&p,4,-1);
+            run(&a,&p,2*SR);playCall(&a,&p,5,0);
+            run(&a,&p,2*SR-2100+1);
+            assert(a.callDone==1&&p.calls[0].count==3&&patternPasses(&p)==2);
+            assert(p.calls[0].hit[2].step==16&&p.calls[0].hit[2].voice==5);
+            assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&!memcmp(p.calls,q.calls,sizeof p.calls));
+            resetEngine(&a);run(&a,&q,1170);assert(!a.sirenLeft);
+            run(&a,&q,60);assert(a.callVoice==9&&a.sirenLeft);
+            run(&a,&q,900);assert(a.callVoice==16);
+            run(&a,&q,2*SR);assert(a.callVoice==5);
+            run(&a,&q,2*SR-900);assert(a.callVoice==9);
+            resetEngine(&a);q.calls[0].on=0;run(&a,&q,SR);assert(!a.sirenLeft);
+            q.calls[0].on=1;assert(armCalls(&a,&q,1));run(&a,&q,SR+100);assert(a.callWrite==2);
+            switchPattern(&q,1);run(&a,&q,SR);assert(!a.callWrite&&!q.calls[1].count);
+            assert(!memcmp(&p.calls[0],&q.calls[0],sizeof(SirenLoop)));
+            resetEngine(&a);assert(armCalls(&a,&p,1));run(&a,&p,2*SR+1);
+            assert(a.callDone==2&&p.calls[0].count==3);
+            resetEngine(&a);assert(armCalls(&a,&p,1));run(&a,&p,1);
+            for(int k=0;k<67;k++)playCall(&a,&p,k%6,1);
+            run(&a,&p,2*SR);assert(p.calls[0].count==SIREN_HITS);
+            resetEngine(&a);resetEngine(&b);p.bpm=132;
+            for(int i=0;i<90;i++){
+                render(&a,&p,block,1024);
+                render(&b,&p,other,417);render(&b,&p,other+834,607);
+                assert(!memcmp(block,other,sizeof block));
+            }
+            puts("PASS 64 siren hit cap, tempo change and split audio buffers");
+            puts("PASS siren loop timing, double hit, directions, save, repeat, pause, cancellation and empty pass");
             puts("PASS hand kit, five-step bass, keyboard effects and six directional sirens");
             puts("PASS morph capture and target replay, cancelled overwrite and two cycles at 76, 95 and 128 BPM");
-            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP40");
+            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP41");
         }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;

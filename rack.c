@@ -920,14 +920,35 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
         button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
     }else if(v->page==FX){
-        rect(s,2,25,316,35,WELL);type(s,8,32,"CLEAN",TXT,1);type(s,148,32,"DUB",MINT,1);type(s,278,32,"STEEL",AMB,1);
-        rect(s,8,49,304,3,MID);rect(s,8+v->p.morph*3,44,4,13,AMB);
-        snprintf(b,sizeof b,"Delay send  %d",v->p.delay);button(s,0,63,160,31,b,0);
-        snprintf(b,sizeof b,"Room send   %d",v->p.room);button(s,160,63,160,31,b,0);
-        button(s,0,96,160,31,"Write motion",v->motionWrite);button(s,160,96,160,31,"Replay motion",v->p.motionOn);
-        button(s,138,130,89,30,"XY pad >",0);button(s,227,130,93,30,"DJ deck >",0);button(s,0,130,138,30,((const char*[]){"Chord voice / Triad","Chord voice / Ninth","Chord voice / Open"})[v->p.ninth],v->p.ninth);
-        type(s,6,166,"SIREN  /  TAP SELECTS + PLAYS  /  C-STICK UP OR DOWN",DIM,1);
-        for(int i=0;i<6;i++)button(s,i*320/6,178,(i+1)*320/6-i*320/6,32,((const char*[]){"Rise","Dive","Alarm","UKG","Zap","Wave"})[i],v->p.siren==i);
+        rect(s,2,24,316,26,WELL);type(s,8,27,"CLEAN",TXT,1);type(s,148,27,"DUB",MINT,1);type(s,278,27,"STEEL",AMB,1);
+        rect(s,8,41,304,3,MID);rect(s,8+v->p.morph*3,37,4,11,AMB);
+        snprintf(b,sizeof b,"Delay send  %d",v->p.delay);button(s,0,51,160,26,b,0);
+        snprintf(b,sizeof b,"Room send   %d",v->p.room);button(s,160,51,160,26,b,0);
+        button(s,0,78,160,26,"Write motion",v->motionWrite);button(s,160,78,160,26,"Replay motion",v->p.motionOn);
+        button(s,138,105,89,26,"XY pad >",0);button(s,227,105,93,26,"DJ deck >",0);button(s,0,105,138,26,((const char*[]){"Chord voice / Triad","Chord voice / Ninth","Chord voice / Open"})[v->p.ninth],v->p.ninth);
+        const SirenLoop *loop=&v->p.calls[v->p.activePattern];
+        int bars=v->callBars?v->callBars:4;
+        if(v->callWrite==1)strcpy(b,"ARMED / STARTS NEXT BAR");
+        else if(v->callWrite==2)snprintf(b,sizeof b,"REC %02d/%02d   %d/64 HITS",1+v->callStep/16,bars,v->callCount);
+        else if(loop->count)snprintf(b,sizeof b,"%s %02d/%02d   %d HITS",loop->on?"PLAY":"PAUSE",1+v->callStep/16,loop->bars,loop->count);
+        else strcpy(b,"C-STICK UP / DOWN");
+        type(s,5,135,"SIRENS",MINT,1);type(s,59,135,b,v->callWrite?AMB:TXT,1);
+        if(v->callFlash)type(s,264,135,v->callVoice<6?"TAP":v->callVoice<12?"UP":"DOWN",AMB,1);
+        snprintf(b,sizeof b,"%d bar%s",bars,bars==1?"":"s");button(s,0,146,80,29,b,0);
+        button(s,80,146,100,29,v->callWrite?"Cancel":"Rec sirens",v->callWrite!=0);
+        if(v->callWrite){
+            rect(s,182,148,136,25,WELL);
+            if(v->callWrite==2)rect(s,182,169,136*(1+v->callStep)/(16*bars),3,AMB);
+            type(s,192,155,v->callWrite==1?"WAIT FOR BAR":v->callCount==SIREN_HITS?"FULL / 64 HITS":"FLICK OR TAP",TXT,1);
+        }else{
+            button(s,180,146,76,29,loop->on?"Pause":"Replay",loop->on);
+            button(s,256,146,64,29,"Clear",0);
+        }
+        for(int i=0;i<6;i++){
+            int x=(i*320+5)/6,w=((i+1)*320+5)/6-x;
+            button(s,x,176,w,34,((const char*[]){"Rise","Dive","Alarm","UKG","Zap","Wave"})[i],v->p.siren==i);
+            if(v->callFlash&&i==v->callVoice%6)rect(s,x+4,204,w-8,3,AMB);
+        }
     }else if(v->page==HEALTH){
         button(s,0,23,90,28,"< Record",0);type(s,104,34,"AUDIO CHECK / " DUB_POCKET_VERSION,TXT,1);
         const char *labels[]={"Mix block","Peak block","Empty queue events","Peak voices","SD buffer now","SD buffer peak"};

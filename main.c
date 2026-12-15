@@ -299,7 +299,7 @@ static void restore(Project target){
         discard(&synth.own[l]);synth.own[l]=replacements[l];
     }
     if(newPhrase){discard(&synth.own[4]);synth.own[4]=vocal;}
-    queueLive(&synth,&project,0);stopTrack(&synth,&project);synth.soloMask=0;synth.rideState=synth.rideOwner=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;synth.air.count=0;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
+    queueLive(&synth,&project,0);stopTrack(&synth,&project);synth.soloMask=0;synth.callWrite=synth.callOwner=synth.callEnd=0;synth.rideState=synth.rideOwner=0;synth.padMotionWrite=0;memset(synth.skipPad,0,sizeof(synth.skipPad));synth.previousBass=0;project=target;synth.air.count=0;selected=0;synth.queuedPattern=0;synth.breathWrite=BREATH_IDLE;synth.writeMotion=0;editBar%=project.bars;LightLock_Unlock(&lock);
     if(bad)tell("Sample missing / check User WAVs");
 }
 static int songBusy(void){
@@ -649,6 +649,7 @@ static void micAction(int x,int y){
     snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
 }
 static void transport(void){
+    synth.callWrite=synth.callOwner=synth.callEnd=0;
     past.marks=0;synth.remix.pad=0;
     if(synth.nature.writing&&synth.playing){
         synth.nature.writing=0;project.nature.repeat=synth.nature.steps>0;changed();
@@ -1000,6 +1001,7 @@ static void mixMove(int x){
     }else if(mixPan)project.pan[i]=limit((x-202)*100/110,0,100);
     else project.level[i]=limit((x-62)*100/126,0,100);
 }
+static int callBars=4;
 static int blendView,blendDrag,blendPad,rideBars=4;
 static void freeRide(void){
     int a=project.activePattern;
@@ -1485,7 +1487,7 @@ static void touch(int x,int y){
     }else if(page>=MOOD_PAGE&&page<=DRAW_PAGE){moodTouch(x,y);
     }else if(page==HARMONY_PAGE){harmonyAction(x,y);
     }else if(page==STUDIO_PAGE||page==XY_PAGE){studioAction(x,y);
-    }else if(page==FX&&y>=130&&y<160&&x>=138){page=x>=227?DJ_PAGE:XY_PAGE;
+    }else if(page==FX&&y>=105&&y<131&&x>=138){page=x>=227?DJ_PAGE:XY_PAGE;
     }else if(page==STEP_PAGE){
         int at=16*editBar+ruleStep,bit=1<<ruleStep;
         StepShape *sh=&project.shape[project.activePattern][ruleLane][at];
@@ -1795,12 +1797,30 @@ static void touch(int x,int y){
         if(y>=139&&y<168){checkpoint();project.lock^=1<<(x/80);}
         if(y>=174&&y<204){if(x<155)page=COMPOSE;else{checkpoint();project.key=(project.key+1)%12;}}
     }else if(page==FX){
-        if(y>=178&&y<210){checkpoint();project.siren=x*6/320;fireSiren(&synth,project.siren);}
-        if(y>=25&&y<60){checkpoint();project.morph=limit((x-8)/3,0,100);}
-        if(y>=130&&y<160){checkpoint();project.ninth=(project.ninth+1)%3;playLane(&synth,&project,3);}
-        if(y>=63&&y<94&&x<160){checkpoint();project.delay=(project.delay/10*10+10)%110;}
-        if(y>=63&&y<94&&x>=160){checkpoint();project.room=(project.room/10*10+10)%110;}
-        if(y>=96&&y<127){if(x<160)toggleToneWrite();
+        if(y>=176&&y<210){
+            if(!synth.callWrite&&project.siren!=x*6/320)checkpoint();
+            project.siren=x*6/320;playCall(&synth,&project,project.siren,0);
+        }
+        if(y>=146&&y<175){
+            SirenLoop *loop=&project.calls[project.activePattern];
+            if(synth.callWrite){
+                if(x>=80&&x<180){synth.callWrite=0;tell("Cancelled / previous siren loop kept");}
+                else tell("Recording ends automatically / Cancel keeps old loop");
+            }else if(x<80){
+                callBars=callBars==16?1:callBars*2;tell("Length for next recording");
+            }else if(x<180){
+                if(armCalls(&synth,&project,callBars)){checkpoint();tell("Next bar / tap pads or flick C-stick");}
+                else tell("Start playback first");
+            }else if(x>=256&&loop->count){
+                checkpoint();*loop=(SirenLoop){0};synth.callEnd=0;tell("Siren loop cleared / Y undoes");
+            }else if(loop->count){checkpoint();loop->on^=1;tell(loop->on?"Sirens playing":"Sirens paused / echoes ring out");}
+            else tell("Tap Rec sirens to make a loop");
+        }
+        if(y>=24&&y<50){checkpoint();project.morph=limit((x-8)/3,0,100);}
+        if(y>=105&&y<131){checkpoint();project.ninth=(project.ninth+1)%3;playLane(&synth,&project,3);}
+        if(y>=51&&y<77&&x<160){checkpoint();project.delay=(project.delay/10*10+10)%110;}
+        if(y>=51&&y<77&&x>=160){checkpoint();project.room=(project.room/10*10+10)%110;}
+        if(y>=78&&y<104){if(x<160)toggleToneWrite();
             else{checkpoint();project.motionOn=synth.writeMotion?1:!project.motionOn;synth.writeMotion=0;}}
     }else if(page==WORD_ECHO){
         const WordMap *map=synth.own[4].words;
@@ -1931,7 +1951,7 @@ int main(void){
             down=0;held=lesson==RELEASE_GUIDE?(held&KEY_L):0;
             pendingGrid=0;
         }
-        if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);morphDrag=page==FX&&t.py>=25&&t.py<60;breathDrag=page==VOICE&&!project.vocalFile[0]&&project.whisper==1&&t.py>=105&&t.py<137;feedbackDrag=page==WORD_ECHO&&t.py>=148&&t.py<189;
+        if(down&KEY_TOUCH){touchPosition t;hidTouchRead(&t);morphDrag=page==FX&&t.py>=24&&t.py<50;breathDrag=page==VOICE&&!project.vocalFile[0]&&project.whisper==1&&t.py>=105&&t.py<137;feedbackDrag=page==WORD_ECHO&&t.py>=148&&t.py<189;
             if(page==MIXER&&mixEQ<2&&t.px<56&&t.py>=46&&t.py<201){soloLane=(t.py-46)/31;soloStart=osGetTime();}
             else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
@@ -2140,7 +2160,7 @@ int main(void){
         }
         if(down&(KEY_CSTICK_UP|KEY_CSTICK_DOWN)){
             int dir=(down&KEY_CSTICK_UP)?1:-1;
-            bendSiren(&synth,project.siren,dir);
+            playCall(&synth,&project,project.siren,dir);
             tell(dir>0?"Siren / pitch up":"Siren / pitch down");
         }
         if(page==STAGE_PAGE&&(down&(KEY_ZL|KEY_ZR)))synth.stage.next.harmony=(synth.stage.next.harmony+(down&KEY_ZL?3:1))%4;
@@ -2188,6 +2208,13 @@ int main(void){
         panel.qualityPad=qualityPad;panel.majorPad=majorPad;panel.cutPad=cutPad;panel.hitStep=hitStep;panel.punch=synth.grains.punch;
         for(int i=0;i<4;i++)panel.grainDots[i]=page==PLAY_FX&&fxTab==1?synth.grains.grain[i].age:0;
         if(synth.rideDone){synth.rideDone=0;changed();tell("Moves saved / replaying now");}
+        if(synth.callDone){
+            if(synth.callDone==1){changed();tell("Siren loop saved / Y undoes");}
+            else tell("Previous siren loop kept");
+            synth.callDone=0;
+        }
+        panel.callWrite=synth.callWrite;panel.callStep=synth.callStep;panel.callBars=callBars;
+        panel.callFlash=synth.callFlash>0;panel.callVoice=synth.callVoice;panel.callCount=synth.draft.count;
         panel.rideState=synth.rideState;panel.rideBars=rideBars;
         panel.rideAt=synth.rideAt;panel.rideTarget=synth.rideTarget;
         panel.hand=synth.hand;
@@ -2355,7 +2382,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(!panel.rideState&&!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(!panel.callWrite&&!panel.rideState&&!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     closeMicrophone(&micClip);

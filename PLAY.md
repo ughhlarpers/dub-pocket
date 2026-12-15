@@ -1,4 +1,4 @@
-# Dub Pocket 0.40.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.41.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,17 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 62 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 63 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Record sirens
+
+1. Start a loop. Open **FX** and tap **UKG** to select and hear it. Flick the C-stick up or down to try both directions.
+2. Choose 1, 2, 4, 8 or 16 bars beside **Rec sirens**. This sets the length of the next recording. Each pattern has its own loop.
+3. Tap **Rec sirens**. Wait for **REC** at the next bar. Tap any siren or flick the C-stick. The loop remembers the sound, direction and your timing within each swung step. Up to 64 hits fit, including several on one step.
+4. At the end, let go and listen. The recording repeats automatically. **Pause** leaves the echoes ringing. **Replay** rejoins at the current beat. **Clear** removes this pattern's siren hits. Press **Y** immediately after clearing to undo.
+5. A new pass replaces the old one only when you finish with at least one hit. **Cancel**, stopping early or changing pattern early keeps the previous recording. Save the song after recording. Use **Cycle** for a siren loop longer than the drum pattern. Loop export still follows the drum pattern length.
+
+Try **Grid > New > Open saved songs > Song packs > Signal Mix**. Use **Grid > Track > Play** with the displayed time for the full mix. The Chord lane plays 16 vocoded syllables prepared on PC with Flite. The Voice lane plays the four-bar chord backing printed in Dub Pocket. Open **FX > Play FX > Chops** to rearrange the vocals. Each pattern has two siren gestures over 16 bars. Short sections play only the opening bars of that pattern.
 
 ## Try the new sounds
 
@@ -369,9 +379,9 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Read the upper screen.** A white column marks the playing step. The five little instruments move when triggered. The bars estimate peak voice levels before the master effects. The green trace shows recent output and amber shows the echo. The top follows the playing bar while you choose the bar to edit below. **Kit → Colors** changes only the palette.
 
-**Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
+**Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP40. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP41. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

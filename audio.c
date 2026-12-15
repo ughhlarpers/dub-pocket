@@ -67,6 +67,7 @@ void stopTrack(Engine *e,Project *p){
     if(!e->trackIndex)return;
     switchPattern(p,e->homePattern);
     e->liveNow=e->liveNext=0;
+    e->callWrite=0;e->callOwner=0;
     e->nextPart=0;e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
 }
 void startTrack(Engine *e,Project *p){
@@ -87,6 +88,7 @@ void enterStage(Engine *e,Project *p){
 void leaveStage(Engine *e,Project *p){
     if(!e->stage.mode)return;
     switchPattern(p,e->stage.origin);
+    e->callWrite=e->callOwner=e->callEnd=0;
     e->stage=(Stage){0};e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
 }
 void armStage(Engine *e){
@@ -114,6 +116,7 @@ static void stageBoundary(Engine *e,Project *p){
         Section *last=&s->form[s->count-1];
         last->bars++;s->bars++;
         if(s->mode==STAGE_FINISH||(s->count==16&&(last->bars==16||!sameScene(s->next,s->current)))){
+            e->callWrite=e->callOwner=e->callEnd=0;
             s->mode=STAGE_READY;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;return;
         }
     }
@@ -682,7 +685,10 @@ void bendSiren(Engine *e,int mode,int direction){
     int bank=direction>0?6:direction<0?12:0;
     Voice *v=start(e,5,sirens[bank+(unsigned)mode%6],1,.48f);
     v->sirenVoice=1;
-    e->sirenLeft=SR*10;}
+    e->sirenLeft=SR*10;
+    e->callFlash=SR/5;e->callVoice=bank+(unsigned)mode%6;
+}
+#include "siren_loop.inc"
 #include "air.inc"
 #include "drone.inc"
 #include "ink.h"
@@ -865,6 +871,7 @@ static void tick(Engine *e,Project *p){
         switchPattern(p,e->queuedPattern-1);e->queuedPattern=0;e->step=0;fresh=1;
         e->breathWrite=BREATH_IDLE;
     }
+    callTick(e,p,firstBar);
     if(e->padMotionWrite&&e->step>=0&&e->step<STEPS){
         p->padMorph[e->step]=p->morph>100?100:p->morph;
         p->padRoom[e->step]=p->room>100?100:p->room;
@@ -1469,10 +1476,15 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             if(e->rolling){
                 double roll=rollBoundary(e,p);if(roll>boundary)boundary=roll;
             }
+            if(e->callIndex<e->callEnd){
+                double event=callBoundary(e,p);
+                if(event>boundary)boundary=event;
+            }
             int until=(int)ceil(e->remaining-boundary);
             if(n>until)n=until;
             e->remaining-=n;
         }
+        if(e->callFlash>0)e->callFlash-=n;
         float siren[SPAN][2]={0};
         float duckBus[SPAN][2]={0},tonal[SPAN][2]={0},kit[SPAN][2]={0},word[SPAN]={0},echoInput[SPAN]={0};
         float breath=effectiveBreath(e,p)*.01f;

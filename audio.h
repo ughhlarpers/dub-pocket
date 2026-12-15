@@ -53,7 +53,9 @@ typedef struct {
     uint8_t chop[4][STEPS],bass[STEPS],bars,chord;
 } Pattern;
 typedef struct {uint8_t pattern,bars,harmony,mutes;} Section;
-enum {RIDE_BARS=48};
+enum {RIDE_BARS=48, SIREN_HITS=64};
+typedef struct {uint8_t step,phase,voice;} SirenHit;
+typedef struct {uint8_t bars,on,count;SirenHit hit[SIREN_HITS];} SirenLoop;
 typedef struct {uint8_t amount,target;} RidePoint;
 typedef struct {
     uint8_t bars,on;
@@ -151,6 +153,7 @@ typedef struct {
     Blend blend[4];
     _Alignas(4) Ride ride[4];
     uint8_t handKit,bassSpan,chordFX,leading;
+    SirenLoop calls[4];
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"
@@ -229,6 +232,9 @@ typedef struct {
     // Dotted eighth at 70 BPM is the longest interval. Only active after a trigger.
     float sirenLine[SR*45/70+2],sirenLow;
     int sirenTime,sirenAt,sirenValid,sirenLeft;
+    SirenLoop draft;
+    int callWrite,callSource,callOwner,callStep,callIndex,callEnd,callDone;
+    int callFlash,callVoice;
     float delay[2][SR],roomA[1949],roomB[2659],roomC[3163];
     int dp,ra,rb,rc; float dark[2],drumLevel[2],low[2],cut,peak[2],echo;
     float resBand[2],resLow[2],resG,resDamping,resTrim,resWet;
@@ -352,6 +358,8 @@ void resetEngine(Engine *e);
 int makeSpeech(const char *phrase,int speaker,int mode,Sample *s);
 int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth);
 void padHit(Engine *e,const Project *p,int lane,int slice);
+int armCalls(Engine *e,const Project *p,int bars);
+void playCall(Engine *e,const Project *p,int mode,int direction);
 void fireSiren(Engine *e,int mode);
 void bendSiren(Engine *e,int mode,int direction);
 void playLane(Engine *e,const Project *p,int lane);
