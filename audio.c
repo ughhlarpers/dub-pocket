@@ -502,7 +502,10 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             v->releaseMultiplier=expf(-x*x*(lane<2?160.f:68.f)/SR);
         }
         v->wait=feel*((groove>>8)%109);
-        if(slice>=1&&slice<=4){v->pos=s.frames*(slice-1)/4;v->sample.frames=s.frames*slice/4;}
+        if(slice>=1&&slice<=4){
+            v->pos=s.frames*(slice-1)/4;v->sample.frames=s.frames*slice/4;
+            if(v->pos&&(!v->attackStep||v->attackStep>1.f/32))v->attackStep=1.f/32;
+        }
     }
 }
 static void trigger(Engine *e,const Project *p,int lane,int slice,int sequence){
@@ -929,7 +932,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
     if(!e->echoDelay)e->echoDelay=delay;
     if(delay!=e->echoDelay){
         e->echoPreviousDelay=e->echoDelay;e->echoDelay=delay;
-        e->echoRetime=custom||e->echoWasCustom?ECHO_RAMP:0;
+        e->echoRetime=ECHO_RAMP;
     }
     e->echoWasCustom=custom;
     float depth=p->ducking==2?.55f:p->ducking==1?.28f:0;

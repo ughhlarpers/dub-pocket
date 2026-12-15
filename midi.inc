@@ -25,6 +25,7 @@ int writeMidi(FILE *fp,Project *p){
             Note hit=notes.notes[j];
             int lane=hit.lane,ch=lane<2?9:lane-2;
             int repeats=(e->rolling&(1<<lane))?e->rollParts[lane]:1;
+            if(repeats<1||repeats>(64-n)/2){ok=0;break;}
             for(int k=0;k<repeats;k++){
                 unsigned t=start+duration*k/repeats;
                 int vel=hit.velocity*(100-12*k)/100;

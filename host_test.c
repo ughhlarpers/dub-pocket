@@ -443,6 +443,12 @@ int main(int argc,char **argv){
         queueLive(&a,&p,LIVE_FILL);stopTrack(&a,&p);assert(!a.liveNow&&!a.liveNext);
         puts("PASS bar gestures override automatic moves and follow a section jump");
     }
+    {
+        Project p;starter(&p);resetEngine(&a);a.playing=0;
+        padHit(&a,&p,0,3);assert(a.voice[0].attackStep==1.f/32);
+        run(&a,&p,128);p.bpm++;run(&a,&p,1);assert(a.echoRetime>0);
+        puts("PASS chop fade-in and default delay tempo crossfade");
+    }
     checkStemExports();
     {
         Project p,q;starter(&p);
