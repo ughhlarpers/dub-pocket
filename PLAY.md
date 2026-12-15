@@ -1,4 +1,4 @@
-# Dub Pocket 0.48.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.49.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,21 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 70 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 71 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## VHS
+
+Tap **FX → VHS → Worn VHS** while music plays. The top left button shows the active pattern. Tap it to switch the effects off and back on. The bottom row has four starting sounds. Tap a slider label for a hint and drag the bar to adjust it.
+
+- **Reverse** plays overlapping pieces of the Room tail backwards. Listen for a swell after the note.
+- **Clouds** scatters four short overlapping fragments from that same room. Some run backwards or at half speed. Turn up Room or the individual Room sends if these two effects sound quiet.
+- **Cassette** softens loud peaks and rolls off the highs across the stereo mix.
+- **Drift** moves the four Heads independently across the stereo field and spreads the reverse and granular returns. Keep kick and bass Room sends down for a steady center.
+- **Wear** bends the pitch of Heads, adds faint hiss that follows the music, darkens the mix and introduces soft dips in volume.
+
+Each pattern saves its own settings. **Copy to all** replaces the VHS settings on A through D. **Reset** clears only the current pattern. **Y** undoes an edit. The separate Tape switch on each Head stacks with Wear.
+
+Open **Song packs → Tracking → Import a copy**, then **Grid → Track → Play**. At 1:22 the nylon guitar and flute meet a held string part. At 2:03 the beat thins and the tape starts to buckle. The comparison plays a passage from 2:08 twice, with VHS off first and on at 0:12.5. The two excerpts are matched for loudness. Both full WAVs keep their original levels.
 
 ## Freeze a part and loop Shimmer
 
@@ -457,7 +471,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP45. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP46. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

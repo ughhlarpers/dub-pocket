@@ -1432,6 +1432,7 @@ static void chordColor(Engine *e,const Project *p,int n){
 }
 #include "livevox.inc"
 #include "master.inc"
+#include "vhs.inc"
 void render(Engine *e,Project *p,int16_t *out,int frames){
     int sliceEcho=focusedEcho(e,p);
     int blockFrames=frames;
@@ -1500,6 +1501,8 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             e->remaining-=n;
         }
         if(e->callFlash>0)e->callFlash-=n;
+        const Video *film=&p->video[p->activePattern];
+        int useFilm=film->on||e->film.active;
         float siren[SPAN][2]={0};
         float duckBus[SPAN][2]={0},tonal[SPAN][2]={0},kit[SPAN][2]={0},word[SPAN]={0},echoInput[SPAN]={0};
         if(e->liveVox)liveVoxBlock(e->liveVox,e,p,tonal,n,e->barEdge==blockFrames-frames);
@@ -1735,6 +1738,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
         if(p->master.freeze||shimmer||e->output.hold>0||e->output.shine>.0001f)
             bloom(e,&p->master,shimmer,p->activePattern,excite,a,b,c,fx);
+        if(useFilm)filmRoom(&e->film,film,.42f*a+.32f*b+.26f*c,fx);
         if(++e->ra==1949)e->ra=0;
         if(++e->rb==2659)e->rb=0;
         if(++e->rc==3163)e->rc=0;
@@ -1742,8 +1746,11 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         for(int ch=0;ch<2;ch++){
             e->low[ch]+=(mix[ch]*live+capture[ch]+fx[ch]-e->low[ch])*e->cut;
         }
-        if(p->master.on||e->output.wet>.0001f)finishMix(&e->output,&p->master,e->low,out+2*i);
-        else{out[2*i]=pcm(e->low[0]);out[2*i+1]=pcm(e->low[1]);}
+        float printed[2];
+        if(useFilm)filmPrint(&e->film,e->low,printed);
+        const float *signal=useFilm?printed:e->low;
+        if(p->master.on||e->output.wet>.0001f)finishMix(&e->output,&p->master,signal,out+2*i);
+        else{out[2*i]=pcm(signal[0]);out[2*i+1]=pcm(signal[1]);}
         }
         if(e->repeatReady||e->repeatLength)repeatBlock(e,p->bpm,out,n);
         for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)

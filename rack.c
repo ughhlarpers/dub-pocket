@@ -380,7 +380,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         type(s,202,194,"DELETE",BG,2);return;
     }
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
-    for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&(v->page==WORD_ECHO||v->page==LIVE_VOX||v->page==VOCODER_PAGE)));
+    for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==FX&&(v->page==VHS_PAGE||v->page==MASTER_PAGE))||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&(v->page==WORD_ECHO||v->page==LIVE_VOX||v->page==VOCODER_PAGE)));
     if(v->page==TRACK_PAGE)trackScreen(s,v);
     else if(v->page==SYNTH_PAGE)synthScreen(s,v);
     else if(v->page==TONES_PAGE)toneScreen(s,v);
@@ -921,6 +921,22 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,164,117,52,21,"Ink",v->p.phraseInk.on);button(s,216,117,52,21,"Air >",v->p.air.on);button(s,268,117,52,21,"Bowl",v->p.nature.repeat||v->p.nature.texture||v->p.drone);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
         button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
+    }else if(v->page==VHS_PAGE){
+        int k=v->p.activePattern;
+        const Video *f=&v->p.video[k];
+        snprintf(b,sizeof b,"VHS %c / %s",'A'+k,f->on?"On":"Bypass");
+        button(s,0,23,108,32,b,f->on);
+        button(s,108,23,106,32,"Copy to all",0);
+        button(s,214,23,106,32,"Reset",0);
+        for(int i=0;i<5;i++){
+            int y=55+i*25,n=f->amount[i];
+            snprintf(b,sizeof b,"%s %d",((const char*[]){"Reverse","Clouds","Cassette","Drift","Wear"})[i],n);
+            type(s,5,y+9,b,f->on?TXT:DIM,1);
+            rect(s,93,y+5,216,15,WELL);
+            rect(s,93,y+10,215*n/100,5,f->on?MINT:MID);
+            rect(s,91+215*n/100,y+4,5,17,f->on?AMB:DIM);
+        }
+        for(int j=0;j<4;j++)button(s,80*j,180,80,31,((const char*[]){"Cassette","Reverse","Clouds","Worn VHS"})[j],0);
     }else if(v->page==MASTER_PAGE){
         const Master *m=&v->p.master;
         int hold=m->freeze&(1<<v->p.activePattern);
@@ -951,7 +967,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Delay send  %d",v->p.delay);button(s,0,51,160,26,b,0);
         snprintf(b,sizeof b,"Room send   %d",v->p.room);button(s,160,51,160,26,b,0);
         button(s,0,78,160,26,"Write motion",v->motionWrite);button(s,160,78,160,26,"Replay motion",v->p.motionOn);
-        button(s,138,105,89,26,"XY pad >",0);button(s,227,105,93,26,"DJ deck >",0);button(s,0,105,138,26,((const char*[]){"Chord voice / Triad","Chord voice / Ninth","Chord voice / Open"})[v->p.ninth],v->p.ninth);
+        button(s,0,105,80,26,((const char*[]){"Triad","Ninth","Open"})[v->p.ninth],v->p.ninth);
+        button(s,80,105,80,26,"XY pad >",0);button(s,160,105,80,26,"DJ deck >",0);
+        button(s,240,105,80,26,"VHS >",v->p.video[v->p.activePattern].on);
         const SirenLoop *loop=&v->p.calls[v->p.activePattern];
         int bars=v->callBars?v->callBars:4;
         if(v->callWrite==1)strcpy(b,"ARMED / STARTS NEXT BAR");
@@ -1186,6 +1204,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==LIVE_VOX){left="Vocoder";right="Play FX";}
     if(v->page==PRINT_PAGE){left="Record";right="Play FX";}
     if(v->page==FX){left="Play FX";right="Master";}
+    if(v->page==VHS_PAGE){left="FX";right="Master";}
     if(v->page==MASTER_PAGE){left="FX";right="Mixer";}
     if(v->page==SAMPLES)left="Tone FX";
     if(v->page==CUT_PAGE)left="Samples";

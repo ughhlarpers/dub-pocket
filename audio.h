@@ -62,9 +62,17 @@ typedef struct {
     float attack,step,decay,tail,strike,pan,drift,oldL,oldR,lastL,lastR;
     int tone;
 } HeadVoice;
-typedef struct { HeadVoice pair[2]; int slot,cell,note; float gain; int frozen; unsigned reel; } HeadRun;
+typedef struct { HeadVoice pair[2]; int slot,cell,note; float gain; int frozen; unsigned reel,spin; } HeadRun;
 typedef struct {uint8_t on,shimmer,freeze,glue;int8_t eq[3],width,trim;} Master;
 typedef struct {uint8_t held[4],replay[4],sweep[4][STEPS*BREATH_POINTS],tape;} Ambience;
+typedef struct { uint8_t amount[5],on; } Video;
+typedef struct {
+    int16_t ring[32768];
+    unsigned time,age,seed;
+    struct { unsigned at,speed; float pan; } grain[4];
+    float level[5],dc,pre,pre2,wet[2],smooth[2],tint[2],gate;
+    int active;
+} VideoRun;
 typedef struct {
     float ring[2048],tank[1151],hold,shine,pre,pre2,high,post;
     int pos,tap,warm;
@@ -174,6 +182,7 @@ typedef struct {
     _Alignas(4) Playhead heads[4];
     _Alignas(4) Master master;
     _Alignas(4) Ambience ambience;
+    _Alignas(4) Video video[4];
 } Project;
 static inline int shimmerValue(const Project *p,int step,int sub,int playing,int writing){
     int k=p->activePattern;
@@ -240,6 +249,7 @@ typedef struct {
     InkRun inkRun;
     HeadRun heads[4];
     MasterRun output;
+    VideoRun film;
     int shineInput,shineWrite; // 1..4 while touching the armed pattern
     DroneRun droneRun;
     Gravity gravity;

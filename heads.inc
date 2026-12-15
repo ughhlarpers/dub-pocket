@@ -89,11 +89,19 @@ static void mixHeads(Engine *e,const Project *p,float out[][2],int n){
         float bend=0;
         if(p->ambience.tape&(1<<k))
             bend=.0061f*headSin(reel)+.0024f*headSin(reel*3+871236451u)+.0011f*headSin(reel*17);
+        float travel=0;
+        if(e->film.active){
+            unsigned spin=r->spin+(k+1)*783519421u;
+            r->spin+=n*(8853u+k*1317u);
+            travel=.56f*e->film.level[3]*headSin(spin);
+            bend+=e->film.level[4]*(.009f*headSin(reel*2)+.003f*headSin(reel*21));
+        }
         float slew=(goal-r->gain)*.0015f;
         for(int q=0;q<2;q++){
             HeadVoice *v=&r->pair[q];
             if(v->decay<.00025f)continue;
             float gain=r->gain,tail=r->frozen?1.f:v->tail;
+            float pan=fminf(.94f,fmaxf(-.94f,v->pan+travel));
             unsigned rate=v->rate+(int)(bend*v->rate),detune=v->detune+(int)(bend*v->detune);
             unsigned overtone=v->overtone+(int)(bend*v->overtone);
             for(int i=0;i<n;i++){
@@ -157,8 +165,8 @@ static void mixHeads(Engine *e,const Project *p,float out[][2],int n){
                 float amp=gain*v->decay*v->attack;
                 v->decay*=tail;
                 v->oldL*=.985f;v->oldR*=.985f;
-                v->lastL=amp*(body*(1-v->pan)+side)+v->oldL;
-                v->lastR=amp*(body*(1+v->pan)-side)+v->oldR;
+                v->lastL=amp*(body*(1-pan)+side)+v->oldL;
+                v->lastR=amp*(body*(1+pan)-side)+v->oldR;
                 out[i][0]+=v->lastL;out[i][1]+=v->lastR;
             }
         }

@@ -4,6 +4,10 @@
 
 Earlier demos and release notes follow. Version numbers, QR codes and installation links below belong to previous builds.
 
+## Still · 0.48.0
+
+[Full track · 5:13](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.48.0/Still.mp3) · [Both screens](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.48.0/Still-Live.mp4) · [Editable song, MIDI and WAV](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.48.0/Still-session.zip)
+
 ## Inlet · 0.47.0
 
 [Full track · 4:59](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet.mp3) · [Mastering comparison](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet-AB.mp3) · [Both screens](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet-Live.mp4) · [Editable song, MIDI and both WAVs](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet-session.zip)

@@ -96,7 +96,7 @@ static char **files;
 static int fileCount,fileIndex;
 static Panel panel;
 static int freshMode,chordSlot,toolsOpen;
-static int16_t scope[96];
+static int16_t scope[96],stereo[2][96];
 static int studioLane,studioDrag=-1,xyDrag;
 static int deckHold,deckFeedback,echoOutHeld;
 static int gridDialDrag=-1,dialTouched,dialStartX,dialStartY,dialStartValue;
@@ -145,6 +145,7 @@ static void stream(void *arg){
         for(int i=0;i<96;i++){
             int a=out[i*4],b=out[i*4+1];
             scope[i]=abs(a)>abs(b)?a:b;
+            stereo[0][i]=a;stereo[1][i]=b;
         }
         feedRecorder(&tape,out,BLOCK);
         u64 ticks=svcGetSystemTick()-mixStart;
@@ -1524,6 +1525,7 @@ static void touch(int x,int y){
             else if(page==LIVE_VOX)page=dir<0?VOCODER_PAGE:PLAY_FX;
             else if(page==PRINT_PAGE)page=dir<0?REC:PLAY_FX;
             else if(page==FX&&dir>0){page=MASTER_PAGE;tell("Rec sweep / drag Shimmer / lift to loop");}
+            else if(page==VHS_PAGE)page=dir<0?FX:MASTER_PAGE;
             else if(page==MASTER_PAGE)page=dir<0?FX:MIXER;
             else if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
             else if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
@@ -1590,7 +1592,10 @@ static void touch(int x,int y){
     }else if(page==MASTER_PAGE){masterAction(x,y);
     }else if(page==HARMONY_PAGE){harmonyAction(x,y);
     }else if(page==STUDIO_PAGE||page==XY_PAGE){studioAction(x,y);
-    }else if(page==FX&&y>=105&&y<131&&x>=138){page=x>=227?DJ_PAGE:XY_PAGE;
+    }else if(page==VHS_PAGE){filmAction(x,y);
+    }else if(page==FX&&y>=105&&y<131&&x>=80){
+        page=x>=240?VHS_PAGE:x>=160?DJ_PAGE:XY_PAGE;
+        if(page==VHS_PAGE)tell("Try Worn VHS / Reverse and Clouds use Room");
     }else if(page==STEP_PAGE){
         int at=16*editBar+ruleStep,bit=1<<ruleStep;
         StepShape *sh=&project.shape[project.activePattern][ruleLane][at];
@@ -2077,6 +2082,11 @@ int main(void){
                 gravityMove(pen.px);LightLock_Unlock(&lock);
             }
         }
+        if(page!=VHS_PAGE||!(held&KEY_TOUCH))filmDrag=-1;
+        if(filmDrag>=0){
+            touchPosition pen;hidTouchRead(&pen);LightLock_Lock(&lock);
+            filmMove(pen.px);LightLock_Unlock(&lock);
+        }
         if(page!=MASTER_PAGE||!(held&KEY_TOUCH)){
             if(masterDrag==0){
                 LightLock_Lock(&lock);
@@ -2474,6 +2484,7 @@ int main(void){
         panel.tools=toolsOpen;
         if(!(frame%2)){
             memcpy(panel.scope,scope,sizeof scope);
+            if(page==VHS_PAGE)memcpy(panel.stereo,stereo,sizeof stereo);
             float peaks[5]={0};
             for(int j=0;j<24;j++){
                 Voice *voice=&synth.voice[j];int l=voice->mixLane;

@@ -1,3 +1,33 @@
+static int filmDrag=-1,filmSlot;
+static void filmMove(int x){
+    Video *f=&project.video[filmSlot];
+    f->amount[filmDrag]=limit((x-93)*100/215,0,100);
+    f->on=1;changed();
+}
+static void filmAction(int x,int y){
+    if(y<23||y>=211)return;
+    filmSlot=project.activePattern;
+    Video *f=&project.video[filmSlot];
+    if(y<55||y>=180||x>=93)checkpoint();
+    if(y<55){
+        if(x<108)f->on^=1;
+        else if(x<214){
+            for(int k=0;k<4;k++)project.video[k]=*f;
+            tell("VHS copied to A B C D / Y undoes");
+        }else *f=(Video){0};
+    }else if(y<180){
+        filmDrag=(y-55)/25;
+        if(x>=93)filmMove(x);
+        else filmDrag=-1;
+        tell(((const char*[]){"Reverse / backwards Room tails","Clouds / scatter Room into grains",
+            "Cassette / soften peaks and highs","Drift / move Heads and Room in stereo",
+            "Wear / pitch wobble, hiss and tracking dips"})[(y-55)/25]);
+    }else{
+        static const Video preset[]={{{0,0,67,8,19},1},{{90,0,12,55,5},1},
+            {{35,84,18,84,17},1},{{81,76,57,88,59},1}};
+        *f=preset[x/80];tell("VHS preset / tap On to compare");
+    }
+}
 static int masterDrag=-1,shineArm;
 static void masterMove(int row,int x){
     Master *m=&project.master;

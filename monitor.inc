@@ -152,6 +152,22 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
         int h=(int)fminf(37,110*v->echo[i]);
         rect(s,206+i*3,211-h,2,1+h,h?AMB:MID);
     }
+    if(v->page==VHS_PAGE){
+        rect(s,0,159,400,56,BG);
+        for(int ch=0;ch<2;ch++){
+            int x=6+200*ch,last=193,peak=0;
+            type(s,x,162,ch?"RIGHT":"LEFT",DIM,1);
+            rect(s,x,193,190,1,MID);
+            for(int j=0;j<96;j++){
+                int a=v->stereo[ch][j],y=193-a*18/32768;
+                if(abs(a)>peak)peak=abs(a);
+                if(j)linePx(s,x+2*j-2,last,x+2*j,y,ch?AMB:MINT);
+                last=y;
+            }
+            rect(s,x+53,163,136,5,WELL);
+            rect(s,x+53,163,136*peak/32768,5,ch?AMB:MINT);
+        }
+    }
     if(v->page==PADS&&v->padMode==7){
         rect(s,205,159,195,56,BG);
         type(s,207,162,"INK / LAST TWO BARS",DIM,1);
