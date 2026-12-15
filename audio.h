@@ -14,6 +14,9 @@ typedef struct {
 } Ink;
 typedef struct { AirSound sound; float gain; uint8_t heard[32]; } InkRun;
 typedef struct {
+    uint8_t count[4],offset[4],enabled,preview,slot,bar;
+} Gravity;
+typedef struct {
     Weather weather;
     Bowl bowl;
     int input,writing,steps,playing,decay,linger;
@@ -128,6 +131,7 @@ typedef struct {
     AirRun air;
     NatureRun nature;
     InkRun inkRun;
+    Gravity gravity;
     void (*noteEvent)(void *,int,int,int);
     void *noteContext;
     int liveNext,liveNow,recallCount,nextPart;

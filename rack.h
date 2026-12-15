@@ -11,6 +11,7 @@ static inline int hasBarButtons(int page){
 typedef struct {
     uint8_t airGrid[32][4];int airAt,airCount,airBar;int inkBar,inkAt,inkErase;uint8_t inkHeard[32];
     uint8_t airGlow[4],airPitch[4];
+    Gravity gravity;int gravityBar;float gravityPhase;
     int grooveTarget,grooveBar,bowlForce,bowlPhase,bowlWriting,bowlSteps;
     PhraseEdit draft;int editingText,voiceBusy,deleteMode,deleteSlot;
     int planStyle,planMin,synthLane,nextPart;

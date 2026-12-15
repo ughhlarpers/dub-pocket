@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.19.0 prerelease
+## Try the 0.20.0 prerelease
+
+[Watch Gravity in 48 seconds](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.20.0/Gravity-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.20.0) · [Player guide](PLAY.md#add-percussion-with-gravity)
+
+Open **Pattern > Grooves > Gravity**. Drag a ball to move its beat. Compare the preview with your original, then keep the hits you like. The ZIP includes the editable Gravity 120 groove. Project format stays DP24.
+
+### Ink in 0.19.0
 
 [Watch Ink in 48 seconds](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.19.0/Ink-120.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.19.0) · [Roadmap](ROADMAP.md)
 

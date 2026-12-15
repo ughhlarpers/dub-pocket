@@ -668,6 +668,56 @@ static void inkAction(int x,int y){
     }
 }
 static int grooveTarget,grooveBar,bowlDrag,bowlX,bowlY,bowlPhase;
+#include "gravity.h"
+static int gravityDrag,gravityFromDrums;
+static void openGravity(int bar){
+    if(project.lock&2){tell("Unlock Perc on Pattern to use Gravity");return;}
+    if(synth.trackIndex||synth.stage.mode||synth.liveNow||synth.queuedPattern){
+        tell("Finish live changes before Gravity");return;
+    }
+    gravityFromDrums=page==DRUMS;
+    synth.gravity=gravityStart(&project,bar);
+    padWrite=0;padMode=8;page=PADS;
+    tell(project.mute&2?"Perc muted / unmute on Grid to hear":"Drag a ball / Keep adds colored hits");
+}
+static void gravityMove(int x){
+    int i=gravityDrag-1;
+    Gravity *g=&synth.gravity;
+    g->offset[i]=limit((x-52)/13,0,15);
+    g->enabled|=1<<i;g->preview=1;
+}
+static void gravityAction(int x,int y){
+    Gravity *g=&synth.gravity;
+    if(y<23)return;
+    if(y<49){
+        if(x<56){g->preview=0;padMode=6;if(gravityFromDrums)page=DRUMS;tell("Original beat kept");return;}
+        if(x<144){g->preview=!g->preview;tell(g->preview?"Preview / colored hits fill gaps":"Original / tap again to compare");return;}
+        if(x<228)g->bar=(g->bar+1)%(project.bars+1);
+        else{
+            for(int i=0;i<4;i++){
+                randomState=1664525u*randomState+1013904223u;
+                g->count[i]=1+(randomState>>16)%(i==0?6:4);
+                g->offset[i]=randomState>>28;
+            }
+            if(!g->enabled)g->enabled=15;
+        }
+        g->preview=1;
+    }else if(y>=50&&y<178){
+        int i=(y-50)/32;
+        if(x<52)g->enabled^=1<<i;
+        else if(x>=260){g->count[i]=g->count[i]%8+1;g->enabled|=1<<i;}
+        else{gravityDrag=i+1;gravityMove(x);}
+        g->preview=1;
+        tell("Drag to move / tap hit count for more");
+    }else if(y>=179&&y<210&&x>=196){
+        if(!g->preview){g->preview=1;tell("Listen first / tap Keep again to add");return;}
+        if(!gravityCommit(g,&project,0)){tell("No gaps / try Mix it up or unlock Perc");return;}
+        checkpoint();int n=gravityCommit(g,&project,1);
+        if(g->bar)editBar=g->bar-1;
+        g->preview=0;padMode=6;page=DRUMS;
+        snprintf(status,sizeof status,"Added %d hits / edit here or Y to undo",n);
+    }
+}
 static void grooveAction(int x,int y){
     if(y>=23&&y<50){
         if(x<80)page=PATTERN;else grooveTarget=x/80-1;
@@ -683,7 +733,8 @@ static void grooveAction(int x,int y){
         }
         snprintf(status,sizeof status,"%s / locked and pinned hits stay",grooveNames[pick]);
     }else if(y>=180&&y<210){
-        grooveBar=(grooveBar+1)%(project.bars+1);
+        if(x<190)grooveBar=(grooveBar+1)%(project.bars+1);
+        else openGravity(grooveBar);
     }
 }
 static void natureAction(int x,int y){
@@ -1144,7 +1195,8 @@ static void touch(int x,int y){
             *rule=4*send+hit;
         }
     }else if(page==PADS){
-        if(padMode==7)inkAction(x,y);
+        if(padMode==8)gravityAction(x,y);
+        else if(padMode==7)inkAction(x,y);
         else if(padMode==6)grooveAction(x,y);
         else if(padMode==5)natureAction(x,y);
         else if(padMode==4&&y>=50)airAction(x,y);else padAction(x,y);
@@ -1318,6 +1370,7 @@ static void touch(int x,int y){
         }
     }else if(page==DRUMS){
         if(y>=23&&y<51&&x<70)page=KIT;
+        else if(y>=23&&y<51&&x>=204)openGravity(editBar+1);
         else if(y>=54&&y<110){
             brush=x/80+4*((y-54)/28);
             if(brush==0)playLane(&synth,&project,1);
@@ -1500,6 +1553,13 @@ int main(void){
             else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
             }else touch(t.px,t.py);
+        }
+        if(gravityDrag){
+            if(page!=PADS||padMode!=8||!(held&KEY_TOUCH))gravityDrag=0;
+            else if(!(down&KEY_TOUCH)){
+                touchPosition pen;hidTouchRead(&pen);LightLock_Lock(&lock);
+                gravityMove(pen.px);LightLock_Unlock(&lock);
+            }
         }
         if(inkDrag){
             if(page!=PADS||padMode!=7||!(held&KEY_TOUCH))inkDrag=0;
@@ -1686,6 +1746,17 @@ int main(void){
             for(int i=0;i<32;i++)panel.inkHeard[i]=synth.inkRun.heard[(synth.air.time+i)&31];
         }
         panel.inkBar=inkBar;panel.inkErase=inkErase;
+        if(page!=PADS||padMode!=8||synth.gravity.slot!=project.activePattern||
+           synth.trackIndex||synth.stage.mode||synth.liveNow||synth.gravity.bar>project.bars){
+            synth.gravity.preview=0;
+            if(padMode==8)padMode=6;
+        }else{
+            panel.gravity=synth.gravity;
+            panel.gravityBar=synth.gravity.bar?synth.gravity.bar-1:synth.step<0?0:synth.step/16;
+            double len=synth.breathQuarter*BREATH_POINTS;
+            float frac=len>0?1-synth.remaining/len:0;
+            panel.gravityPhase=synth.step<0||synth.step/16!=panel.gravityBar?0:(synth.step&15)+fminf(.999f,fmaxf(0,frac));
+        }
         panel.grooveTarget=grooveTarget;panel.grooveBar=grooveBar;
         panel.padMode=padMode;panel.padWrite=padWrite;panel.padAccent=padAccent;panel.padEighth=padEighth;
         if(!synth.playing)synth.writeMotion=0;

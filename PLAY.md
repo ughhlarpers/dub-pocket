@@ -1,4 +1,4 @@
-# Dub Pocket 0.19.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.20.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,17 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the twelve supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Add percussion with Gravity
+
+1. Press Play. Open **Pattern > Grooves > Gravity**. For just the current bar, open **Kit > Drum steps > Gravity** instead. The original rhythm stays in place.
+2. Drag across a row to choose where its first bounce lands. Tap the number on the right to cycle through one to eight hits. Tap the sound name on the left to silence or enable that row.
+3. Look at the strip below the balls. White marks your existing beat. Color shows proposed additions. Dim landings lose to existing hits, pinned steps, step rules or another ball. Perc has room for one sound per step. The lower rows win ties.
+4. Tap **Preview** to hear the original, then **Original** to hear the preview again. **Mix it up** changes the spacing and starting positions. **All bars** cycles through individual bars. The count on **Keep** covers all selected bars.
+5. Tap **Keep** to add the colored hits. Edit them immediately in Drum steps. Press **Y** to undo the whole addition. Back or another page discards the preview. Save and export after Keep. Live takes include what you hear during preview.
+
+If nothing changes, check Perc on Grid for mute and Pattern for a lane lock. A full bar has no gaps. Try a sparser bar. The **Gravity 120** song pack contains the editable result at 0:32 in the demo.
 
 ## Draw a melody with Ink
 

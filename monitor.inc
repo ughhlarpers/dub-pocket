@@ -103,6 +103,13 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
         for(int i=0;i<16;i++){
             int x=70+i*14,on=bits&(1<<i);
             rect(s,x,y,12,17,on&&!mute?c:i%4?WELL:MID);
+            if(!on&&l==1&&!mute&&v->page==PADS&&v->padMode==8&&v->gravity.preview){
+                int ball=gravityBall(&v->gravity,&v->p,bar*16+i);
+                if(ball>=0){
+                    rect(s,x+1,y+2,10,13,gravityColor(ball));
+                    rect(s,x+4,y+5,4,2,BG);
+                }
+            }
             if(!on)continue;
             if(mute)rect(s,x+3,y+8,6,2,RED);
             else if(l==2){

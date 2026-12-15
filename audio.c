@@ -427,7 +427,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int accented=pad?pad->accent:sequence&&!!(p->accent[step/16][lane]&(1u<<(step%16)));
     if(accented)g*=1.42f;
     if(sequence){
-        int velocity=p->shape[p->activePattern][lane][step].velocity;
+        int velocity=pad?0:p->shape[p->activePattern][lane][step].velocity;
         g*=retrigGain*(velocity?velocity*.01f:1.f);
     }
     if(lane==0&&p->ducking&&p->level[0]&&(!e->soloMask||(e->soloMask&1)))e->duckTrigger=fminf(1,g/.70f)*p->level[0]*.01f;
@@ -583,6 +583,7 @@ void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
     e->sirenLeft=SR*10;}
 #include "air.inc"
 #include "ink.h"
+#include "gravity.h"
 static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||(e->stage.mode==STAGE_ARMED&&e->step%16==15);
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
@@ -675,7 +676,17 @@ static void tick(Engine *e,Project *p){
         int j=e->step&15;
         int freeHit=!(p->lock&(1<<l))&&!(p->composer[p->activePattern].pinned[e->step/16][l]&(1<<j));
         if(e->liveNow&&(!e->trackIndex||bits))bits=liveHits(p,e->liveNow,l,e->step/16,e->moodBar,bits);
-        if((mask&(1<<l))||!(bits&(1u<<(e->step%16))))continue;
+        if(mask&(1<<l))continue;
+        if(!(bits&(1u<<j))){
+            if(l==1&&e->gravity.preview&&!e->liveNow&&!e->trackIndex&&!e->stage.mode){
+                int ball=gravityBall(&e->gravity,p,e->step);
+                if(ball>=0){
+                    PadNote hit={.lane=1,.drum=gravityDrum(ball)};
+                    triggerAt(e,p,1,0,1,e->step,&hit,gravityLevel(ball,j)*.01f,-1);
+                }
+            }
+            continue;
+        }
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
         int rolls=p->shape[p->activePattern][l][e->step].repeats;

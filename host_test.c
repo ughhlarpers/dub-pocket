@@ -19,6 +19,7 @@ static void run(Engine *e,Project *p,int frames){
 #include "siren_test.inc"
 #include "arp17.h"
 #include "ink.h"
+#include "gravity.h"
 #include "arpcheck.inc"
 #include "nature_stress.inc"
 static void checkSoundBank(void){
@@ -480,6 +481,35 @@ int main(int argc,char **argv){
         assert(peak>50);free((void*)wav.pcm);
         FILE *fp=fopen("inktest/notes.mid","wb");assert(fp&&writeMidi(fp,&p));fclose(fp);
         puts("PASS Ink sixth stem signal, exact duration and MIDI render");
+    }
+    {
+        Project p,q,original;starter(&p);p.swing=65;p.bpm=120;p.feel=2;
+        Gravity g=gravityStart(&p,0);
+        for(int n=1;n<=8;n++)for(int phase=0;phase<16;phase++){
+            g.offset[0]=phase;g.count[0]=n;
+            int total=0;for(int i=0;i<16;i++)total+=gravityLands(&g,0,i);
+            assert(total==n&&gravityLands(&g,0,phase));
+        }
+        puts("PASS Gravity all 128 rate and phase combinations");
+        p.grid[0][1]=1<<4;p.grid[1][1]=0;
+        p.composer[0].pinned[0][1]=1<<2;p.rule[0][1][15]=1;
+        g=gravityStart(&p,1);p.lock=2;original=p;
+        assert(!gravityCommit(&g,&p,1)&&!memcmp(&p,&original,sizeof p));
+        p.lock=0;original=p;
+        int n=gravityCommit(&g,&p,0);assert(n>0&&!memcmp(&p,&original,sizeof p));
+        assert(gravityCommit(&g,&p,1)==n&&!gravityCommit(&g,&p,0));
+        assert(!(p.grid[0][1]&((1<<2)|(1<<15)))&&!p.grid[1][1]&&!p.percHit[0][4]);
+        puts("PASS Gravity preview isolation, lane lock, pinned rests, old hits and bar limits");
+        p=original;g=gravityStart(&p,0);q=p;assert(gravityCommit(&g,&q,1)>0);
+        resetEngine(&a);resetEngine(&b);a.gravity=g;
+        for(int i=0;i<310;i++){
+            render(&a,&p,block,512);render(&b,&q,other,512);
+            assert(!memcmp(block,other,2048));
+        }
+        assert(!memcmp(&original,&p,sizeof p));
+        assert(!dpMkdir("gravity")&&saveProject("gravity",&q)&&readProject("gravity",&p));
+        assert(!memcmp(&q,&p,sizeof p));
+        puts("PASS Gravity preview equals committed stereo under swing and survives reopen");
     }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");

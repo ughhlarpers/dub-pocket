@@ -68,6 +68,8 @@ static void ellipsePx(Screen s,int x,int y,int rx,int ry,int color){
     }
 }
 
+#include "gravity.h"
+static int gravityColor(int i){return ((const int[]){MINT,AMB,0xe29ee0,0x88caff})[i];}
 #include "monitor.inc"
 
 static void degreeLabel(char text[9],int key,int degree);
@@ -179,6 +181,60 @@ static void inkScreen(Screen s,const Panel *v){
     button(s,164,187,156,24,b,0);rect(s,169,206,146*d->level/100,2,AMB);
 }
 #include "groove_patterns.h"
+static void gravityScreen(Screen s,const Panel *v){
+    const Gravity *g=&v->gravity;
+    int bar=v->gravityBar;
+    int moving=v->playing&&v->step>=0&&v->step/16==bar;
+    const char *name[]={"Tick","Clap","Shuffle","Metal"};
+    char text[32];
+    button(s,0,23,56,26,"< Back",0);
+    button(s,56,23,88,26,g->preview?"Preview":"Original",g->preview);
+    if(g->bar)snprintf(text,sizeof text,"Bar %d",g->bar);else strcpy(text,"All bars");
+    button(s,144,23,84,26,text,0);
+    button(s,228,23,92,26,"Mix it up",0);
+    int step=(int)v->gravityPhase&15;
+    for(int i=0;i<4;i++){
+        int y=50+i*32,c=gravityColor(i),enabled=(g->enabled>>i)&1;
+        button(s,0,y,52,32,name[i],0);
+        rect(s,4,y+26,44,2,enabled?c:MID);
+        snprintf(text,sizeof text,"%d hit%s",g->count[i],g->count[i]==1?"":"s");button(s,260,y,60,32,text,0);
+        for(int j=0;j<16;j++){
+            int x=52+13*j;
+            rect(s,x,y,12,31,j%4?WELL:MID);
+            if(j==step&&moving)rect(s,x+6,y,1,30,DIM);
+            if(gravityLands(g,i,j)){
+                int wins=gravityBall(g,&v->p,bar*16+j)==i;
+                rect(s,x+2,y+27,9,3,wins?c:DIM);
+            }
+        }
+        if(!enabled)continue;
+        // A ballistic arc between consecutive, quantized impact points.
+        int a=0,b=1;
+        while(a<16&&!gravityLands(g,i,step-a))a++;
+        while(b<16&&!gravityLands(g,i,step+b))b++;
+        float t=(a+v->gravityPhase-step)/(a+b);
+        int x=58+(int)(13*v->gravityPhase);
+        if(x>255)x=255;
+        if(x<56)x=56;
+        int lift=4*t*(1-t)*(a+b>=5?18:6+2*(a+b));
+        int cy=y+22-lift;
+        int lit=g->preview&&moving&&gravityBall(g,&v->p,bar*16+step)==i&&v->gravityPhase-step<.45f;
+        rect(s,x-2,cy-4,5,9,lit?TXT:c);
+        rect(s,x-4,cy-2,9,5,lit?TXT:c);
+        rect(s,x-3,cy-3,7,7,lit?TXT:c);
+        rect(s,x-2,cy-2,2,2,TXT);
+        if(lit)rect(s,x-5,y+26,11,2,TXT);
+    }
+    for(int j=0;j<16;j++){
+        int bit=1<<j,i=gravityBall(g,&v->p,16*bar+j);
+        int old=v->p.grid[bar][1]&bit;
+        rect(s,2+12*j,185,10,17,old?TXT:g->preview&&i>=0?gravityColor(i):MID);
+    }
+    int hits=0;
+    for(int at=0;at<v->p.bars*16;at++)hits+=gravityBall(g,&v->p,at)>=0;
+    snprintf(text,sizeof text,"Keep +%d",hits);
+    button(s,196,179,124,31,hits?text:"No space",hits&&g->preview);
+}
 static void grooveScreen(Screen s,const Panel *v){
     const char *targets[]={"< Back","Drums","Bass","Both"};char b[40];
     for(int i=0;i<4;i++)button(s,i*80,23,80,27,targets[i],i==v->grooveTarget+1);
@@ -189,7 +245,7 @@ static void grooveScreen(Screen s,const Panel *v){
     }
     if(v->grooveBar)snprintf(b,sizeof b,"Change bar %d only >",v->grooveBar);
     else strcpy(b,"Change all bars >");
-    button(s,0,180,320,30,b,0);
+    button(s,0,180,190,30,b,0);button(s,190,180,130,30,"Gravity >",1);
 }
 static void natureScreen(Screen s,const Panel *v){
     const Nature *p=&v->p.nature;char b[40];
@@ -384,6 +440,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(v->padMode==5)natureScreen(s,v);
         else if(v->padMode==6)grooveScreen(s,v);
         else if(v->padMode==7)inkScreen(s,v);
+        else if(v->padMode==8)gravityScreen(s,v);
         else{
         const char *mode[]={"< Back","Kit","Bass","Chops","Keys","Air"};
         for(int i=0;i<6;i++)button(s,i*320/6,23,(i+1)*320/6-i*320/6,26,mode[i],v->padMode==i-1);
@@ -600,7 +657,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
     }else if(v->page==DRUMS){
         button(s,0,23,70,28,"< Kit",0);
-        snprintf(b,sizeof b,"PERC  /  PAT %c  BAR %d",65+v->p.activePattern,v->bar+1);type(s,80,34,b,TXT,1);
+        snprintf(b,sizeof b,"PERC %c / BAR %d",65+v->p.activePattern,v->bar+1);type(s,80,34,b,TXT,1);button(s,204,23,116,28,"Gravity >",0);
         for(int i=0;i<8;i++)button(s,80*(i%4),54+28*(i/4),80,28,i==0?"Lane":i==7?"Erase":patches[i-1][1],v->brush==i);
         for(int i=0;i<16;i++){
             int on=v->p.grid[v->bar][1]&(1u<<i),hit=v->p.percHit[v->p.activePattern][v->bar*16+i];

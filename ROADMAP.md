@@ -2,7 +2,9 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.19.0
+## Playable in 0.20.0
+
+- **Gravity** adds bouncing percussion to open steps. Compare with the original, then keep the rhythm and edit it in Drum steps.
 
 - **Draw** a line in Ink. The notes follow harmony while the rhythm stays put. Spread the hits, shift them or write an answer. Play over the existing sequencer and Air.
 - **Catch** two bars from the Air generator. Edit individual steps or return to evolving playback. Captured Air keeps exact pitches. Ink follows chords.
@@ -12,12 +14,11 @@ The first test for every instrument is simple. Can a new player hear something u
 
 These are proposals. Each needs a playable prototype and a test on a New 3DS XL.
 
-1. **Gravity percussion.** Move bouncing objects to change timing. Catch one bar into a preview, hear it against the existing pattern, then merge into unlocked steps. Preserve pinned hits and support Undo.
-2. **Sample textures.** Record a short sound, mark a region on its waveform and stretch it into a playable cloud. Start with a small voice limit. Check the longest recording alongside speech, delay and live input.
-3. **Shared harmony.** Give caught phrases a choice between fixed pitches and following the current chord. Compare versions without changing the groove. Extend this to drones, organ and strings.
-4. **Slow changes.** Let one instrument vary over 8 to 64 bars. Show the next change and let the performer hold or capture it. Build a longer arrangement from selected passes.
-5. **Performance and production.** Prototype per-part echo sends, return metering, mono checks, transition effects and independent automation. Compare live playback with stems and MIDI.
-6. **Play and personalization.** Explore Orbit, Garden, tilt and microphone control, custom startup sets and favorites. Keep common gestures visible and explain each control while playing.
+1. **Sample textures.** Record a short sound, mark a region on its waveform and stretch it into a playable cloud. Start with a small voice limit. Check the longest recording alongside speech, delay and live input.
+2. **Shared harmony.** Give caught phrases a choice between fixed pitches and following the current chord. Compare versions without changing the groove. Extend this to drones, organ and strings.
+3. **Slow changes.** Let one instrument vary over 8 to 64 bars. Show the next change and let the performer hold or capture it. Build a longer arrangement from selected passes.
+4. **Performance and production.** Prototype per-part echo sends, return metering, mono checks, transition effects and independent automation. Compare live playback with stems and MIDI.
+5. **Play and personalization.** Explore Orbit, Garden, tilt and microphone control, custom startup sets and favorites. Keep common gestures visible and explain each control while playing.
 
 ## Hardware checks
 
