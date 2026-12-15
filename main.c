@@ -1523,7 +1523,7 @@ static void touch(int x,int y){
             }
             else if(page==LIVE_VOX)page=dir<0?VOCODER_PAGE:PLAY_FX;
             else if(page==PRINT_PAGE)page=dir<0?REC:PLAY_FX;
-            else if(page==FX&&dir>0){page=MASTER_PAGE;tell("Shimmer uses Room / freeze holds this pattern");}
+            else if(page==FX&&dir>0){page=MASTER_PAGE;tell("Rec sweep / drag Shimmer / lift to loop");}
             else if(page==MASTER_PAGE)page=dir<0?FX:MIXER;
             else if(page==FX&&dir<0){page=PLAY_FX;tell("Chords, grains, cuts and acid / Y undoes");}
             else if(page==MIXER&&dir<0){page=PULSE_PAGE;tell("Hits keeps chops and locked steps / 100 restores");}
@@ -2077,7 +2077,17 @@ int main(void){
                 gravityMove(pen.px);LightLock_Unlock(&lock);
             }
         }
-        if(page!=MASTER_PAGE||!(held&KEY_TOUCH))masterDrag=-1;
+        if(page!=MASTER_PAGE||!(held&KEY_TOUCH)){
+            if(masterDrag==0){
+                LightLock_Lock(&lock);
+                if(synth.shineWrite){
+                    synth.shineWrite=shineArm=0;changed();tell("Sweep loops / Rec sweep to overdub");
+                }
+                LightLock_Unlock(&lock);
+            }
+            if(page!=MASTER_PAGE)shineArm=0;
+            masterDrag=-1;
+        }
         if(masterDrag>=0){
             touchPosition pen;hidTouchRead(&pen);LightLock_Lock(&lock);
             masterMove(masterDrag,pen.px);LightLock_Unlock(&lock);
@@ -2390,6 +2400,8 @@ int main(void){
         if(page==PADS&&padMode==7){
             for(int i=0;i<32;i++)panel.inkHeard[i]=synth.inkRun.heard[(synth.air.time+i)&31];
         }
+        panel.shineArm=shineArm;panel.shineWrite=synth.shineWrite;
+        panel.shineInput=synth.shineInput;panel.shineSub=synth.breathSub;
         panel.masterMeter=page==MASTER_PAGE&&project.master.on?(int)(synth.output.reduction*100):0;
         panel.headShape=headShape;panel.headPick=headPick;panel.headErase=headErase;
         if(page==PADS&&padMode==10)for(int k=0;k<4;k++)panel.headAt[k]=synth.heads[k].cell;

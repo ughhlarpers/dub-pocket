@@ -1,4 +1,4 @@
-# Dub Pocket 0.47.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.48.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,16 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 69 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 70 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Freeze a part and loop Shimmer
+
+1. Start playback. Tap **Pattern → Heads**, then **Start four parts** if needed. Select a part and tap its sound name with the arrow.
+2. Tap **Freeze** while a note rings. This sustains that part's current synth voices. If silent, it waits for a note. Two bars beside a name mark a held part. Tap **Release** to let the sound decay. The clock keeps moving, so the next notes land in time. **Tape** adds gentle pitch drift to this part across every pattern.
+3. Open **FX → Master**. Make sure some sound reaches Room. Set the starting Shimmer level, then tap **Rec sweep**. Drag **Shimmer** while the beat plays. Lift to loop. Record for the full pattern to replace the whole curve or touch up just a few beats.
+4. **Clear loop** returns to manual Shimmer. **Y** undoes your last edit. Each pattern remembers its own four holds and one shared Shimmer curve, sampled four times per step. Save the song to keep them. Stopping releases the actual voices. Restarting catches new notes.
+
+**Still** is a 74 BPM slushwave track made with the built-in instruments. Open **Song packs → Still → Import a copy**, then **Grid → Track → Play**. Listen for sustained marimba in B, nylon in C and felt piano in D. A lets every phrase move freely. MIDI carries note events only. Use the WAV or editable pack to hear the sustains and effects.
 
 ## Master and freeze
 
@@ -448,7 +457,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP44. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP45. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

@@ -4,6 +4,10 @@
 
 Earlier demos and release notes follow. Version numbers, QR codes and installation links below belong to previous builds.
 
+## Inlet · 0.47.0
+
+[Full track · 4:59](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet.mp3) · [Mastering comparison](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet-AB.mp3) · [Both screens](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet-Live.mp4) · [Editable song, MIDI and both WAVs](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.47.0/Inlet-session.zip)
+
 ## Make a track on a New 3DS
 
 [![Play the captioned Dub Pocket walkthrough, 8 minutes and 4 seconds](docs/tour-015.jpg)](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/Dub-Pocket-YouTube.mp4)

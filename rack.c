@@ -925,10 +925,14 @@ void drawBottom(uint8_t *fb,const Panel *v){
         const Master *m=&v->p.master;
         int hold=m->freeze&(1<<v->p.activePattern);
         snprintf(b,sizeof b,"%s %c",hold?"Release":"Freeze",65+v->p.activePattern);
-        button(s,0,23,160,28,b,hold);
-        button(s,160,23,160,28,m->on?"Master on":"Bypassed",m->on);
-        rect(s,166,47,144*v->masterMeter/100,2,AMB);
-        int values[]={m->shimmer,m->eq[0],m->eq[1],m->eq[2],m->width,m->glue,m->trim};
+        button(s,0,23,80,28,b,hold);
+        int k=v->p.activePattern,armed=v->shineArm==k+1,loop=v->p.ambience.replay[k];
+        button(s,80,23,80,28,armed?"Armed":"Rec sweep",armed);
+        button(s,160,23,80,28,loop?"Clear loop":"No loop",loop);
+        button(s,240,23,80,28,m->on?"Master on":"Bypassed",m->on);
+        rect(s,244,47,72*v->masterMeter/100,2,AMB);
+        int value=v->shineWrite==k+1?v->shineInput:shimmerValue(&v->p,v->step,v->shineSub,v->playing,0);
+        int values[]={value,m->eq[0],m->eq[1],m->eq[2],m->width,m->glue,m->trim};
         int max[]={100,6,6,6,50,100,9};
         for(int i=0;i<7;i++){
             int y=51+i*19,uni=i==0||i==5;

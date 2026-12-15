@@ -1,12 +1,12 @@
 // The room becomes a lossless four-line network at full hold. The normalized
 // Hadamard transform preserves energy. Keep the pitch shifter outside that loop.
-static void bloom(Engine *e,const Master *m,int pattern,float excite,float a,float b,float c,float fx[2]){
+static void bloom(Engine *e,const Master *m,int shimmer,int pattern,float excite,float a,float b,float c,float fx[2]){
     MasterRun *r=&e->output;
     int hold=e->playing&&(m->freeze&(1<<pattern));
     if(r->warm<8192)r->warm++;
     r->hold+=hold&&r->warm>=8192?1.f/1024:-1.f/4096;
     r->hold=fminf(1,fmaxf(0,r->hold));
-    r->shine+=.001f*(.01f*m->shimmer-r->shine);
+    r->shine+=.001f*(.01f*shimmer-r->shine);
     float d=r->tank[r->tap],amount=r->hold;
     if(amount>0){
         float input=excite*(1-amount);
@@ -18,7 +18,7 @@ static void bloom(Engine *e,const Master *m,int pattern,float excite,float a,flo
         fx[1]+=amount*(.28f*b-.19f*d);
     }else r->tank[r->tap]=0;
     if(++r->tap==1151)r->tap=0;
-    if(r->shine<.0001f&&!m->shimmer)return;
+    if(r->shine<.0001f&&!shimmer)return;
     // Two overlapping 62 ms windows read the diffused return at double speed.
     float in=.31f*(a+b-c);
     r->high+=.019f*(in-r->high);

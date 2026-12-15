@@ -62,8 +62,9 @@ typedef struct {
     float attack,step,decay,tail,strike,pan,drift,oldL,oldR,lastL,lastR;
     int tone;
 } HeadVoice;
-typedef struct { HeadVoice pair[2]; int slot,cell,note; float gain; } HeadRun;
+typedef struct { HeadVoice pair[2]; int slot,cell,note; float gain; int frozen; unsigned reel; } HeadRun;
 typedef struct {uint8_t on,shimmer,freeze,glue;int8_t eq[3],width,trim;} Master;
+typedef struct {uint8_t held[4],replay[4],sweep[4][STEPS*BREATH_POINTS],tape;} Ambience;
 typedef struct {
     float ring[2048],tank[1151],hold,shine,pre,pre2,high,post;
     int pos,tap,warm;
@@ -172,7 +173,13 @@ typedef struct {
     _Alignas(4) VocalRide vocalRide[4];
     _Alignas(4) Playhead heads[4];
     _Alignas(4) Master master;
+    _Alignas(4) Ambience ambience;
 } Project;
+static inline int shimmerValue(const Project *p,int step,int sub,int playing,int writing){
+    int k=p->activePattern;
+    if(!playing||writing==k+1||!p->ambience.replay[k]||step<0||step>=STEPS)return p->master.shimmer;
+    return p->ambience.sweep[k][step*BREATH_POINTS+sub];
+}
 #include "stepfx.h"
 #include "soundsteps.h"
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
@@ -233,6 +240,7 @@ typedef struct {
     InkRun inkRun;
     HeadRun heads[4];
     MasterRun output;
+    int shineInput,shineWrite; // 1..4 while touching the armed pattern
     DroneRun droneRun;
     Gravity gravity;
     void (*noteEvent)(void *,int,int,int);

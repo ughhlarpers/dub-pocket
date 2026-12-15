@@ -397,6 +397,8 @@ int effectiveBreath(const Engine *e,const Project *p){
     return p->breathCurve[e->step*BREATH_POINTS+e->breathSub];
 }
 static void sampleBreath(Engine *e,Project *p){
+    if(e->shineWrite==p->activePattern+1&&e->step>=0&&e->step<STEPS)
+        p->ambience.sweep[p->activePattern][e->step*BREATH_POINTS+e->breathSub]=e->shineInput;
     if(e->breathWrite==BREATH_WRITING)p->breathCurve[e->step*BREATH_POINTS+e->breathSub]=p->breath;
 }
 static int scaleSemitone(int degree){
@@ -1478,7 +1480,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
-            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox){
+            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->ambience.replay[p->activePattern]){
                 boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
                 while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
                     e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
@@ -1590,6 +1592,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             }
             e->stealLeft-=count;
         }
+        int shimmer=e->shineWrite==p->activePattern+1?e->shineInput:shimmerValue(p,e->step,e->breathSub,e->playing,e->shineWrite);
         int fc=(p->motionOn&&e->playing&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
         fc-=(int)(fc*.88f*e->driftNow[2]);
         float target=.025f+.83f*(fc*.01f)*(fc*.01f);
@@ -1730,8 +1733,8 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(!e->throwR)excite*=1-e->roomDip;
         e->roomA[e->ra]=excite+.67f*b;e->roomB[e->rb]=excite+.63f*c;e->roomC[e->rc]=excite-.61f*a;
         float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
-        if(p->master.freeze||p->master.shimmer||e->output.hold>0||e->output.shine>.0001f)
-            bloom(e,&p->master,p->activePattern,excite,a,b,c,fx);
+        if(p->master.freeze||shimmer||e->output.hold>0||e->output.shine>.0001f)
+            bloom(e,&p->master,shimmer,p->activePattern,excite,a,b,c,fx);
         if(++e->ra==1949)e->ra=0;
         if(++e->rb==2659)e->rb=0;
         if(++e->rc==3163)e->rc=0;

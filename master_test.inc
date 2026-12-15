@@ -33,5 +33,32 @@ static void checkMaster(void){
         render(&a,&p,block,256);
         for(int j=0;j<512;j++)assert(abs(block[j])<26200);
     }
+    starter(&p);startHeads(&p);
+    resetEngine(&a);
+    p.ambience.held[0]=1;
+    p.heads[0].tone=8;p.heads[0].speed=0;
+    memset(p.heads[0].notes,3,16);p.heads[0].notes[0]=0;
+    p.ambience.replay[0]=1;a.shineWrite=1;a.shineInput=78;
+    run(&a,&p,SR/3);
+    assert(a.heads[0].frozen&&a.heads[0].slot==1);
+    float level=a.heads[0].pair[1].decay;
+    for(int j=0;j<8;j++)assert(p.ambience.sweep[0][j]==78);
+    a.shineWrite=0;
+    run(&a,&p,SR*3);
+    assert(a.heads[0].pair[1].decay==level&&a.heads[0].slot==1);
+    assert(a.heads[1].pair[1].decay>0);
+    p.ambience.held[0]=0;run(&a,&p,SR/12);
+    assert(!a.heads[0].frozen&&a.heads[0].pair[1].decay<level);
+    p.ambience.held[0]=15;p.ambience.tape=13;p.swing=61;
+    for(int j=0;j<256;j++)p.ambience.sweep[0][j]=j%101;
+    assert(saveProject(".",&p)&&readProject(".",&q)&&!memcmp(&p,&q,sizeof p));
+    remove("session0.dp");remove("session1.dp");
+    resetEngine(&a);resetEngine(&b);
+    run(&a,&p,SR*5);run(&b,&q,SR*5);
+    render(&a,&p,block,256);render(&b,&q,other,256);
+    assert(!memcmp(block,other,1024)&&a.output.shine>.001f);
+    switchPattern(&p,1);run(&a,&p,SR);
+    assert(!a.heads[0].frozen&&a.output.shine<.001f);
+    puts("PASS per-part freeze, silent start, independent shimmer punch and saved replay");
     puts("PASS four acoustic patches, master bypass and ceiling, lossless room hold and release");
 }

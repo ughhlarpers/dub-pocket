@@ -31,6 +31,12 @@ static float headSin(unsigned a){
     unsigned i=a>>24;
     return cycleSine[i]+(cycleSine[i+1]-cycleSine[i])*((a>>8)&65535)*(1.f/65536);
 }
+// Keep pitch, detuning and breath moving, but stop energy loss and new strikes.
+static int heldPart(const Engine *e,const Project *p,int k){
+    const HeadRun *r=&e->heads[k];
+    return e->playing&&(p->ambience.held[p->activePattern]&(1<<k))&&
+        (r->frozen||r->pair[0].decay>.035f||r->pair[1].decay>.035f);
+}
 static void tickHeads(Engine *e,const Project *p,int overlay){
     unsigned t=e->air.time-1;
     for(int k=0;k<4;k++){
@@ -39,7 +45,7 @@ static void tickHeads(Engine *e,const Project *p,int overlay){
         if(!h->length)continue;
         r->cell=headPosition(h,t);
         int height=h->notes[r->cell];
-        if(!h->on||!h->level||!height||!(h->patterns&(1<<p->activePattern))||t%headStride(h->speed))continue;
+        if(heldPart(e,p,k)||!h->on||!h->level||!height||!(h->patterns&(1<<p->activePattern))||t%headStride(h->speed))continue;
         int code=overlay?moodAt(p,e->moodBar,e->step):0;
         int root=code?(code-1)%7:p->chordCycleOn&&!sceneHarmony(e,p)?e->cycleDegree:
             ((const int[]){0,3,4})[harmony(e,p)];
@@ -72,18 +78,27 @@ static void mixHeads(Engine *e,const Project *p,float out[][2],int n){
     for(int k=0;k<4;k++){
         HeadRun *r=&e->heads[k];const Playhead *h=&p->heads[k];
         float goal=h->on&&(h->patterns&(1<<p->activePattern))&&!e->soloMask?h->level*.00104f:0;
+        r->frozen=goal&&heldPart(e,p,k);
         if(!goal&&r->gain<.00001f){
             if(r->gain){memset(r->pair,0,sizeof r->pair);r->gain=0;}
             continue;
         }
+        // Shared reel per instrument. Bend the partials together, leaving drums on the grid.
+        unsigned reel=r->reel;
+        r->reel+=n*(35411u+k*5267u);
+        float bend=0;
+        if(p->ambience.tape&(1<<k))
+            bend=.0061f*headSin(reel)+.0024f*headSin(reel*3+871236451u)+.0011f*headSin(reel*17);
         float slew=(goal-r->gain)*.0015f;
         for(int q=0;q<2;q++){
             HeadVoice *v=&r->pair[q];
             if(v->decay<.00025f)continue;
-            float gain=r->gain;
+            float gain=r->gain,tail=r->frozen?1.f:v->tail;
+            unsigned rate=v->rate+(int)(bend*v->rate),detune=v->detune+(int)(bend*v->detune);
+            unsigned overtone=v->overtone+(int)(bend*v->overtone);
             for(int i=0;i<n;i++){
                 gain+=slew;
-                v->phase+=v->rate;v->second+=v->detune;v->partial+=v->overtone;
+                v->phase+=rate;v->second+=detune;v->partial+=overtone;
                 float a=headSin(v->phase),b=headSin(v->second),c=headSin(v->partial);
                 float octave=headSin(2*v->phase),side=.24f*(a-b),body;
                 if(v->tone>=8){
@@ -140,7 +155,7 @@ static void mixHeads(Engine *e,const Project *p,float out[][2],int n){
                 v->attack+=v->step;if(v->attack>1)v->attack=1;
                 side*=v->width;
                 float amp=gain*v->decay*v->attack;
-                v->decay*=v->tail;
+                v->decay*=tail;
                 v->oldL*=.985f;v->oldR*=.985f;
                 v->lastL=amp*(body*(1-v->pan)+side)+v->oldL;
                 v->lastR=amp*(body*(1+v->pan)-side)+v->oldR;

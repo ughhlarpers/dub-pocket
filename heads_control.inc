@@ -22,8 +22,17 @@ static void headAction(int x,int y){
     Playhead *h=&project.heads[headPick];
     if(headShape){
         if(y>=187){
-            if(x<160)headShape=0;
-            else{checkpoint();memset(h->shape,0,sizeof h->shape);}
+            if(x<80)headShape=0;
+            else if(x<160){
+                checkpoint();
+                project.ambience.held[project.activePattern]^=1<<headPick;
+                tell(project.ambience.held[project.activePattern]&(1<<headPick)?
+                    "Sustain this part / clock keeps moving":"Release / next notes follow the clock");
+            }
+            else if(x<240){
+                checkpoint();project.ambience.tape^=1<<headPick;
+                tell(project.ambience.tape&(1<<headPick)?"Tape / slow pitch drift":"Tape off");
+            }else{checkpoint();memset(h->shape,0,sizeof h->shape);}
         }else if(y>=53&&y<119){
             checkpoint();h->tone=4*((y-53)/22)+x/80;
         }else if(y>=119){

@@ -12,6 +12,10 @@ static void headsScreen(Screen s,const Panel *v){
         const Playhead *h=&v->p.heads[k];
         snprintf(b,sizeof b,"%d %s",k+1,names[h->tone]);
         button(s,80*k,23,80,25,b,k==v->headPick);
+        if(v->p.ambience.held[v->p.activePattern]&(1<<k)){
+            rect(s,80*k+69,31,2,8,k==v->headPick?WELL:AMB);
+            rect(s,80*k+73,31,2,8,k==v->headPick?WELL:AMB);
+        }
         int active=h->on&&(h->patterns&(1<<v->p.activePattern));
         for(int i=0;i<h->length;i++)rect(s,80*k+5*i,48,4,4,
             active&&v->playing&&i==v->headAt[k]?AMB:h->notes[i]&&active?MINT:MID);
@@ -27,8 +31,12 @@ static void headsScreen(Screen s,const Panel *v){
             int x=68+(50+h->shape[j])*242/100;
             rect(s,x-3,y+2,6,14,MINT);
         }
-        button(s,0,187,160,24,"< Notes",0);
-        button(s,160,187,160,24,"Reset tone",0);return;
+        button(s,0,187,80,24,"< Notes",0);
+        int held=v->p.ambience.held[v->p.activePattern]&(1<<k);
+        snprintf(b,sizeof b,"%s %c",held?"Release":"Freeze",65+v->p.activePattern);
+        button(s,80,187,80,24,b,held);
+        button(s,160,187,80,24,"Tape",v->p.ambience.tape&(1<<k));
+        button(s,240,187,80,24,"Reset tone",0);return;
     }
     button(s,0,53,60,27,h->on?"On":"Muted",h->on);
     snprintf(b,sizeof b,"%s >",names[h->tone]);button(s,60,53,82,27,b,0);
