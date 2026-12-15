@@ -10,8 +10,8 @@ static double studioEnergy(Project p,int lane){
 }
 static void checkStudioSounds(void){
     Project p;starter(&p);
-    const int16_t *seen[16]={0};
-    for(int bank=1;bank<=4;bank++)for(int lane=0;lane<4;lane++){
+    const int16_t *seen[28]={0};
+    for(int bank=1;bank<=7;bank++)for(int lane=0;lane<4;lane++){
         p.timbre[lane]=bank;resetEngine(&a);a.playing=0;playLane(&a,&p,lane);
         Sample s=a.voice[0].sample;
         assert(s.frames>SR/10&&s.rate==SR&&s.channels==(lane==3?2:1));

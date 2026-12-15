@@ -16,8 +16,8 @@ static void studioBottom(Screen s,const Panel *v){
     }
     int lane=v->studioLane;
     for(int i=0;i<4;i++)button(s,i*80,23,80,27,lanes[i],lane==i);
-    const char *banks[]={"Kit","House","Garage","Vapor","Slush"};
-    for(int i=0;i<5;i++)button(s,i*64,53,64,28,banks[i],p->timbre[lane]==i);
+    const char *banks[]={"Kit","House","Garage","Vapor","Slush","08","09","Reed"};
+    for(int i=0;i<8;i++)button(s,i*40,53,40,28,banks[i],p->timbre[lane]==i);
     const char *patch=p->file[lane][0]&&!(p->useFactory&(1<<lane))?p->file[lane]:p->timbre[lane]?timbreName(p->timbre[lane],lane):"Original kit voice";
     snprintf(label,sizeof label,"%.43s",patch);type(s,6,84,label,MINT,1);
     const char *params[]={"Soft attack","Damping","Shorten"};
@@ -28,7 +28,7 @@ static void studioBottom(Screen s,const Panel *v){
         rect(s,94+values[i]*213/100,y+10,3,12,AMB);
         snprintf(label,sizeof label,"%d",values[i]);type(s,285,y+2,label,DIM,1);
     }
-    button(s,0,183,104,27,"Audition",0);button(s,104,183,106,27,"Reset shape",0);button(s,210,183,110,27,"New songs >",0);
+    button(s,0,183,104,27,"Audition",0);button(s,104,183,106,27,"Reset shape",0);button(s,210,183,110,27,"Quick start >",0);
 }
 static void degreeLabel(char text[9],int key,int degree){
     static const int offsets[]={0,2,3,5,7,8,10};

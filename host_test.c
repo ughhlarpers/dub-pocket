@@ -244,6 +244,25 @@ static void checkAlbums(void){
 #include "studio_checks.h"
 int main(int argc,char **argv){
     checkStudioProjects();
+    for(int style=0;style<8;style++){
+        Project song;styleStart(&song,style);assert(song.patternMask==15&&song.bars==2);
+        assert(song.bpm>=70&&song.bpm<=180);
+        assert(studioEnergy(song,2)>1.e8);
+        song.composer[0].pinned[0][1]=65535;
+        int perc=song.grid[0][1],kick=song.grid[0][0];
+        variation(&song,143);
+        assert(song.grid[0][1]==perc&&((song.grid[0][0]^kick)&0x1111)==0);
+        if(style==4)assert(!song.grid[0][0]&&!song.grid[1][1]);
+    }
+    for(int mode=0;mode<3;mode++){
+        Project siren;starter(&siren);siren.lastEcho=1;siren.room=0;siren.delay=0;
+        resetEngine(&a);a.playing=0;fireSiren(&a,mode);run(&a,&siren,SR*2);
+        render(&a,&siren,block,1024);
+        double power=0;
+        for(int j=0;j<2048;j++)power+=(double)block[j]*block[j];
+        assert(power>1.e6);run(&a,&siren,SR*9);assert(!a.sirenLeft&&!a.sirenTime);
+    }
+    puts("PASS eight styles, protected edits and isolated siren returns");
     checkStudioSounds();checkLivePadMotion();checkChordPath();checkBeatRepeat();checkResonance();checkReverseSlip();checkDJEcho();
     if(argc>1&&!strcmp(argv[1],"--stress"))checkLongForm();
     checkFamilyForm();

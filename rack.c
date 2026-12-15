@@ -53,7 +53,21 @@ static void button(Screen s,int x,int y,int w,int h,const char *t,int active){
     rect(s,x+1,y+1,w-2,h-2,active?MINT:WELL);
     type(s,x+(w-(int)strlen(t)*6)/2,y+(h-7)/2,t,active?BG:TXT,1);
 }
-#include "theatre.inc"
+static void linePx(Screen s,int x,int y,int ex,int ey,int color){
+    int dx=abs(ex-x),dy=-abs(ey-y),sx=x<ex?1:-1,sy=y<ey?1:-1,err=dx+dy;
+    for(;;){rect(s,x,y,1,1,color);if(x==ex&&y==ey)break;
+        int e=2*err;if(e>=dy){err+=dy;x+=sx;}if(e<=dx){err+=dx;y+=sy;}}
+}
+static void ellipsePx(Screen s,int x,int y,int rx,int ry,int color){
+    int w=rx,xx=rx*rx,yy=ry*ry;
+    for(int j=0;j<=ry;j++){
+        while(w>0&&w*w*yy+j*j*xx>xx*yy)w--;
+        rect(s,x-w,y-j,2*w+1,1,color);
+        if(j)rect(s,x-w,y+j,2*w+1,1,color);
+    }
+}
+
+#include "monitor.inc"
 
 static void degreeLabel(char text[9],int key,int degree);
 void drawTop(uint8_t *fb,const Panel *v){
@@ -71,7 +85,7 @@ void drawTop(uint8_t *fb,const Panel *v){
     snprintf(text,sizeof text,"%d BPM",v->p.bpm);type(s,269,7,text,AMB,1);
     rect(s,329,4,64,14,v->recording?RED:WELL);type(s,337,8,v->recording?"REC":v->playing?"PLAY":"STOP",v->recording?BG:MINT,1);
     snprintf(text,sizeof text,"PASS %d",v->pass?v->pass:1);type(s,337,22,text,DIM,1);
-    drawTheatre(s,v);
+    monitor(s,v,mask,bar);
     if(v->lesson){
         int i=v->lesson;
         const Lesson *step=&lessons[i];
@@ -89,54 +103,6 @@ void drawTop(uint8_t *fb,const Panel *v){
         rect(s,8,216,384,1,MID);
         type(s,9,225,v->status,DIM,1);return;
     }
-    rect(s,0,153,400,1,MID);
-    for(int l=0;l<5;l++){
-        int y=158+l*12,muted=mask&(1<<l),color=l<2?AMB:MINT;
-        rect(s,5,y,3,7,v->flash[l]&&!muted?color:WELL);
-        type(s,11,y,l<4?lanes[l]:"Voice",muted?DIM:TXT,1);
-        unsigned hits=l<4?v->p.grid[bar][l]:v->p.vocalGrid[bar];
-        for(int i=0;i<16;i++){
-            int x=45+i*11+(i/4)*2,active=(hits>>i)&1;
-            rect(s,x,y,9,7,active?(muted?MID:color):i%4?WELL:MID);
-            if(v->playing&&v->step>=0&&(v->step&15)==i)rect(s,x,y+8,9,1,TXT);
-        }
-    }
-    if(v->page==LOOK){
-        static const char *const soundParts[4][5]={
-            {"Cedar block","Brass cups","Bamboo pipe","Seed bells","Paper sail"},
-            {"Clay pot","Petal edges","Flower spike","Blossom / fall","Blossom / fall"},
-            {"Surf","Hermit crab","Kelp","Anemone","Minnows"},
-            {"Tension arm","Splice mark","Low needle","High needle","Cue lamp"}
-        };
-        for(int l=0;l<5;l++){
-            int y=158+l*12,lit=v->flash[l]&&!(mask&(1<<l));
-            rect(s,240,y+2,lit?9:4,3,lit?(l<2?AMB:MINT):MID);
-            type(s,254,y,soundParts[v->p.palette%4][l],lit?TXT:DIM,1);
-        }
-        rect(s,5,219,390,1,MID);type(s,8,226,v->status,TXT,1);return;
-    }
-    type(s,240,158,"RETURN",DIM,1);
-    for(int i=0;i<64;i++){
-        int h=(int)fminf(12,v->echo[i]*80);
-        rect(s,281+i*7/4,168-h,1,1+h,h?AMB:WELL);
-    }
-    int air=v->page==VOICE&&!v->p.vocalFile[0]&&v->p.whisper==1;
-    type(s,240,177,air?"BREATH":"FILTER",DIM,1);
-    int steps=v->p.bars*16;
-    for(int i=0;i<steps;i++){
-        int val=air?(v->p.breathReplay?v->p.breathCurve[i*BREATH_POINTS]:v->airValue):(v->p.motionOn?v->p.motion[i]:v->p.filter);
-        int h=1+val/11;
-        rect(s,281+111*i/steps,187-h,111*(i+1)/steps-111*i/steps,h,i==v->step?AMB:MINT);
-    }
-    type(s,240,197,"L / R",DIM,1);
-    for(int ch=0;ch<2;ch++)for(int i=0;i<19;i++)rect(s,281+i*6,196+ch*5,5,3,i<v->peak[ch]*27?AMB:WELL);
-    type(s,240,208,"BASS",DIM,1);rect(s,281,215,111,1,WELL);
-    for(int i=0;i<64;i++)if(v->pitch[i]){
-        int x=281+110*i/63,y=215-8*v->pitch[i]/64;
-        int prior=i&&v->pitch[i-1]?215-8*v->pitch[i-1]/64:y;
-        rect(s,x,y<prior?y:prior,2,1+abs(y-prior),MINT);
-    }
-    rect(s,5,219,390,1,MID);type(s,8,226,v->status,TXT,1);
 }
 static const char *extraBassNames[]={"Rubber","Twin coil","Octave FM","Acid saw","Acid square"};
 static const char *patches[6][4]={
@@ -153,15 +119,27 @@ void drawBottom(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette];Screen s={fb,320};rect(s,0,0,320,240,BG);char b[72];
     const char *tabs[]={"Grid","Kit","Pattern","FX","Record","Voice"};
     for(int t=0;t<6;t++)button(s,t*320/6,0,(t+1)*320/6-t*320/6,22,tabs[t],t==v->page||(t==PATTERN&&v->page==PADS)||(t==KIT&&(v->page==SAMPLES||v->page==DRUMS||v->page==BASSLINE||v->page==LOOK))||(t==VOICE&&v->page==WORD_ECHO));
-    if(v->page==DJ_PAGE){djBottom(s,v);
+    if(v->page==STYLE_PAGE){
+        button(s,0,23,160,28,"< Back to grid",0);button(s,160,23,160,28,"Open saved songs >",0);
+        for(int i=0;i<8;i++){
+            int x=(i%2)*160,y=53+(i/2)*39;
+            rect(s,x+1,y+1,158,37,WELL);rect(s,x+1,y+1,4,37,i%2?AMB:MINT);
+            type(s,x+12,y+7,styles[i],TXT,1);type(s,x+12,y+22,styleTip[i],DIM,1);
+        }
+    }else if(v->page==DJ_PAGE){djBottom(s,v);
     }else if(v->page==HARMONY_PAGE){harmonyBottom(s,v);
     }else if(v->page==STUDIO_PAGE||v->page==XY_PAGE){studioBottom(s,v);
     }else if(v->page==GRID){
+        if(!v->tools&&!v->lesson&&!v->gridMode){
+            static const char *actions[]={"New song","Change","Mixer","Save","Tools >"};
+            for(int i=0;i<5;i++)button(s,64*i,23,64,26,actions[i],0);
+        }else{
         const char *modes[]={"Hits","Notes","Acc","Rules"};
         for(int i=0;i<4;i++)button(s,i*36,23,36,25,modes[i],i==v->gridMode);
         gridDial(s,144,"CUT",v->filterNow,MINT);gridDial(s,185,"RES",v->resNow,AMB);
         button(s,226,23,35,25,"Write",v->motionWrite);
         snprintf(b,sizeof b,"Song %c >",65+v->p.activePattern);button(s,261,23,59,25,b,0);
+        }
         snprintf(b,sizeof b,"%d/%d",v->bar+1,v->p.bars);type(s,4,50,b,DIM,1);
         for(int i=0;i<4;i++){snprintf(b,sizeof b,"%d",1+i*4);type(s,48+i*68,50,b,DIM,1);}
         for(int l=0;l<4;l++){
@@ -370,31 +348,28 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"%.28s",name);button(s,83,y,186,27,b,0);
             button(s,269,y,51,27,">",0);
         }
-        button(s,0,184,80,25,"Drum steps",0);button(s,80,184,80,25,"Bass line",0);button(s,160,184,80,25,"User WAVs",0);button(s,240,184,80,25,"Look",0);
+        button(s,0,184,80,25,"Drum steps",0);button(s,80,184,80,25,"Bass line",0);button(s,160,184,80,25,"User WAVs",0);button(s,240,184,80,25,"Colors",0);
     }else if(v->page==LOOK){
         button(s,0,23,64,25,"< Kit",0);
         for(int i=0;i<5;i++){
             int x=64+(i*256+4)/5,end=64+((i+1)*256+4)/5;
             button(s,x,23,end-x,25,i<4?lanes[i]:"Voice",v->flash[i]>5);
         }
-        const char *names[]={"Rain chimes","Night orchid","Tide pool","Tape works"};
+        const char *names[]={"Mint","Orchid","Ocean","Amber"};
         for(int i=0;i<4;i++){
-            int x=i%2*160,y=51+i/2*78;paint=scenery[i];
-            rect(s,x+2,y+1,156,70,i==v->p.palette?MINT:MID);
-            rect(s,x+4,y+3,152,66,paint[1]);
-            if(i==1){sprig(s,x+13,y+39,x+83,y+15,2,4);sprig(s,x+83,y+15,x+143,y+22,2,4);
-                artSprite(s,x+58,y+26,blossoms[0][0],orchidInk);artSprite(s,x+93,y+24,blossoms[4][0],orchidInk);
-                artSprite(s,x+128,y+20,budArt,orchidInk);}
-            else if(i==0)rainThumbnail(s,x,y);
-            else if(i==2)tidepoolThumbnail(s,x,y);
-            else tapeThumbnail(s,x,y);
-            type(s,x+10,y+55,names[i],paint[8],1);
-            if(i==v->p.palette)rect(s,x+141,y+55,6,6,MINT);
+            int x=i%2*160,y=51+i/2*78;
+            rect(s,x+2,y+1,156,70,i==v->p.palette?TXT:MID);
+            rect(s,x+4,y+3,152,66,colors[i][0]);
+            for(int j=0;j<5;j++)rect(s,x+10+j*28,y+10,25,26,colors[i][3+j]);
+            type(s,x+10,y+48,names[i],colors[i][3],1);
+            if(i==v->p.palette)type(s,x+103,y+48,"IN USE",MINT,1);
         }
     }else if(v->page==BASSLINE){
         button(s,0,23,70,28,"< Kit",0);int patch=v->p.source[2];int imported=v->p.file[2][0]&&!(v->p.useFactory&4);
         button(s,70,23,142,28,imported?"User bass":v->p.timbre[2]?timbreName(v->p.timbre[2],2):patch>=6?extraBassNames[patch-6]:patches[patch][2],0);
-        snprintf(b,sizeof b,"Squelch %d",v->p.squelch);button(s,212,23,108,28,b,patch>=9&&!imported);
+        int acid=!imported&&(v->p.timbre[2]==6||(!v->p.timbre[2]&&patch>=9));
+        if(acid)snprintf(b,sizeof b,"Squelch %d",v->p.squelch);else strcpy(b,"Try acid");
+        button(s,212,23,108,28,b,acid);
         for(int i=0;i<8;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*40,54,40,28,b,v->degree==i+1);}
         const char *style[]={"Normal","Pluck","Slide","Erase"};
         for(int i=0;i<4;i++)button(s,i*80,84,80,28,style[i],v->bassBrush==i);
@@ -572,7 +547,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==LIBRARY||v->page==ALBUM_PICK){left="< Shelf";right="Shelf >";}
     if(v->page==PADS)right="Song";
     button(s,80,212,80,28,v->page==ALBUM_PAGE||v->page==ALBUM_PICK?"Undo album":"Undo",0);
-    button(s,160,212,80,28,left,0);button(s,240,212,80,28,right,0);
+    button(s,160,212,80,28,left,0);button(s,240,212,80,28,v->lesson==PAUSE_GUIDE?"Skip":right,0);
     if(v->lesson){
         const Lesson *step=&lessons[v->lesson];
         int x=step->x,y=step->y,w=step->w,h=step->h;

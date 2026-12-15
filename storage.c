@@ -112,7 +112,7 @@ static int slot(const char *dir,int i,Save *s){
             StepShape sh=s->p.shape[j][lane][step];if(sh.repeats>3||sh.velocity>127)return 0;
         }
         if(s->p.composer[j].feel>2||s->p.composer[j].scope>3||s->p.composer[j].follow>1)return 0;
-        if(s->p.timbre[j]>4||s->p.softness[j]>100||s->p.damping[j]>100||s->p.shortening[j]>100)return 0;
+        if(s->p.timbre[j]>7||s->p.softness[j]>100||s->p.damping[j]>100||s->p.shortening[j]>100)return 0;
         if(s->p.source[j]>=(j==2?11:6))return 0;
         for(int i=0;i<STEPS;i++)if(s->p.percHit[j][i]>6||s->p.bassStyle[j][i]>2)return 0;
     }

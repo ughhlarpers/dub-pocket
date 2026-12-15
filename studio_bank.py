@@ -102,16 +102,63 @@ def instrument(bank, lane):
     return [round(v*target/peak) for v in samples]
 
 
+def circuit(bank,lane):
+    """Original drum circuits and keys. Only the generated PCM runs on device."""
+    k=bank-4
+    length=((.82,.19,.94,1.6),(.45,.33,.88,.94),(.41,.21,.69,1.18))[k][lane]
+    rng=Random(1954+bank*7+lane)
+    ph=old=mid=0.
+    data=[]
+    for i in range(round(length*RATE)):
+        t=i/RATE
+        noise=rng.uniform(-1.,1.)
+        mid+=.44*(noise-mid)
+        bright=mid-old
+        old=mid
+        if lane==0:
+            hz=(45,51,64)[k]+(108,182,88)[k]*exp(-(48,55,64)[k]*t)+515*exp(-460*t)
+            ph+=TAU*hz/RATE
+            body=sin(ph)+(.13,.29,.43)[k]*sin(2*ph+.35)*exp(-19*t)
+            click=(.52*bright+.34*sin(TAU*1610*t))*exp(-480*t)
+            shell=.28*sin(TAU*185*t)*exp(-26*t) if k==2 else 0
+            a=tanh((1.62,2.35,1.55)[k]*body)*exp(-(5.1,8.8,12)[k]*t)+click+shell
+        elif lane==1:
+            if k==2:
+                # A comb of short noise bursts imitates the teeth of a scraper.
+                x=TAU*(59*t-43*t*t)
+                a=(.24+max(0,sin(x))**4)*(bright+.28*sin(20110*t))*exp(-8*t)
+            else:
+                metal=sum(sin(TAU*h*t+2.3*sin(TAU*.63*h*t)) for h in (3171,4310,5509,7053,8297,9902))/6
+                a=(1.14*bright+.67*metal)*(.66*exp(-115*t)+.58*exp(-(29,15)[k]*t))
+                a+=.12*sin(TAU*9021*t)*exp(-94*t)
+        elif lane==2:
+            x=TAU*65.40639*t
+            if k==0:a=tanh(1.6*sin(x)+.29*sin(2*x))*exp(-3.2*t)
+            elif k==1:a=sum(sin(h*x)/h for h in range(1,26))*exp(-2.8*t)
+            else:a=(sin(x)+.53*sin(2*x)*exp(-10*t)+.32*sin(3*x)*exp(-21*t))*exp(-6*t)
+        env=min(1,t/(.00024,.00018,.002,.009)[lane])*min(1,(length-t)/(.021 if lane<2 else .081))
+        if lane==3:
+            for side in (-1,1):
+                x=TAU*261.62556*t*(1+side*.0017)
+                if k==0:a=sin(x+.78*sin(x*2.003)*exp(-8*t))+.22*sin(3*x)
+                elif k==1:a=sum(sin(x*h)/h for h in range(1,10))+.28*sin(x*1.009)
+                else:a=.77*sin(x+.025*sin(34*t))+.42*sin(2*x)+.16*sin(3*x+side*.1)
+                data.append(tanh(a)*env*exp(-(2.6,5.8,4.9)[k]*t))
+        else:data.append(tanh(a*1.13)*env)
+    scale=(30400,27100,28000,23000)[lane]/max(map(abs,data))
+    return [round(a*scale) for a in data]
+
+
 def write_studio_bank(out):
-    for bank in range(4):
+    for bank in range(7):
         for lane in range(4):
-            data = instrument(bank, lane)
+            data = (instrument if bank<4 else circuit)(bank, lane)
             out.write(f'static const int16_t studio{bank}{lane}[]={{\n')
             for i in range(0,len(data),32):
                 out.write(','.join(map(str,data[i:i+32]))+',\n')
             out.write('};\n')
-    out.write('static const Sample studioBank[4][4]={\n')
-    for bank in range(4):
+    out.write('static const Sample studioBank[7][4]={\n')
+    for bank in range(7):
         row=[]
         for lane in range(4):
             name=f'studio{bank}{lane}'

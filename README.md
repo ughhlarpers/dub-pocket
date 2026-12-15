@@ -6,11 +6,11 @@ An offline groovebox for **New Nintendo 3DS and New Nintendo 3DS XL**. Tap a ste
 
 New here? The first launch walks you through a beat, a bass note, an editable save and a stereo export. On an existing installation open **Record → Guide**. [Follow the lesson from installation to playback](PLAY.md#install).
 
-![Four playable pixel-art stages: Rain Chimes, Night Orchid, Tide Pool and Tape Works.](docs/four-stages.png)
+**Tap New song and pick a style.** Choose Techno, House, Dub techno, Minimal techno, Ambient, Vaporwave, Slushwave or Cumbia. Tap a square to edit, a row name to mute, Change to vary, Undo to go back and Save to keep the song. Tap Grid to leave Tools.
 
-[**Watch Rain at the Quay, a four-stage live performance**](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.2/Rain-at-the-Quay-live-0.8.2.mp4)
+![The eight styles](docs/styles.png) ![The live monitor and grid](docs/monitor.png)
 
-[See the stages in motion](docs/stage-movement.gif) · [Listen to Orchid Room](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Orchid-Room.wav) · [Compare the studio sound palettes](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Studio-palette-comparison.wav) · [Watch Pocket Garage live](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Pocket-Garage-live.mp4)
+[Hear all eight styles](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.10.0/Eight-styles.mp4) · [Read the design and sound audit](AUDIT.md)
 
 ## Play a continuous set
 
@@ -18,21 +18,15 @@ Open **FX → DJ deck → Cue song** during a loop. Choose another saved song, t
 
 ## Make it yours
 
-- **Kit → Look** is a playable two-screen gallery. Pick Rain Chimes, Night Orchid, Tide Pool or Tape Works, then tap the five instrument pads to play individual parts and set their mechanisms in motion. You can try them while the transport is stopped. [Watch the pixel stages move](docs/stage-movement.gif)
-
 - **FX → DJ deck** puts Clean, Tape and Space echo on the shoulders. Set a beat division, send a hit, hold Echo Out to let the return take over, or use Slip Reverse over a moving groove. Release the control to land back on the song.
 
-- **Grid → CUT / RES** gives the bass and chords a resonant low-pass filter. Drag either dial, or move the Circle Pad vertically for cutoff and horizontally for resonance. [Hear the same phrase with different settings](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Cutoff-Resonance-AB.wav)
+- **Grid → Tools → CUT / RES** gives the bass and chords a resonant low-pass filter. Drag either dial, or move the Circle Pad vertically for cutoff and horizontally for resonance. [Hear the same phrase with different settings](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.8.1/Cutoff-Resonance-AB.wav)
 
-- **Kit → Sound edit → New songs** opens playable arrangements such as **Pocket Garage** and **Slow Bloom**. Tap **As written** to switch to **Fresh mix** for a new key, envelopes and variation. Choose a different House, Garage, Vapor or Slush sound on each instrument lane and shape its attack, tone and length.
+- **Kit → Sound edit → Quick start** opens playable arrangements such as **Pocket Garage** and **Slow Bloom**. Tap **As written** to switch to **Fresh mix** for a new key, envelopes and variation. Choose a different House, Garage, Vapor, Slush, 08, 09 or Reed sound on each instrument lane and shape its attack, tone and length.
 
 - **Pattern → Chord path** gives each bar an in-key chord. Pick a path by ear, or tap a bar and change that chord while the groove plays.
 
 - **FX → Live XY** puts drive and room under the stylus. Write a movement, replay it with the pattern, or hold the D-pad to perform beat repeats. A live take captures the performance.
-
-## What comes next
-
-The next design priorities are bar-aligned transitions between different songs during a set, and non-destructive stereo sample trim and reverse. Both are proposals. Players can post a short example of how either would fit their set in [Issues](https://github.com/ughhlarpers/dub-pocket/issues).
 
 ## Play the first minute
 
@@ -40,11 +34,11 @@ The next design priorities are bar-aligned transitions between different songs d
 
 2. Launch Dub Pocket. The starter plays immediately. Tap grid cells to change the groove. Hold a hit to set its velocity, repeats or the passes on which its echo sounds.
 
-3. Go to **Grid → Song → Build family**. On **Stage**, launch the main, breakdown, answer and fill as you listen. **Write arrangement** remembers your bar changes.
+3. Go to **Grid → Tools → Song → Build family**. On **Stage**, launch the main, breakdown, answer and fill as you listen. **Write arrangement** remembers your bar changes.
 
 4. Press **SELECT** to open a live stereo take and press it again to finish. The WAV appears under `/3ds/dub-pocket/exports/`. **Export loop** gives you an exact whole-bar sample.
 
-**Grid → Song → Library → Song packs** lets you import editable copies of the bundled tracks. The interactive studio guide in the release opens offline on a computer.
+**Grid → Tools → Song → Library → Song packs** lets you import editable copies of the bundled tracks. The interactive studio guide in the release opens offline on a computer.
 
 ## Inside the instrument
 

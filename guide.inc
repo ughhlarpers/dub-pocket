@@ -1,7 +1,8 @@
 static void guideInput(u32 down,u32 held,int x,int y){
-    if(down&KEY_B){
+    if((down&KEY_B)||(lesson==PAUSE_GUIDE&&(down&KEY_TOUCH)&&x>=240&&y>=212)){
         if(capturing)record();
-        if(!takePending&&!writer)tell("Record > Guide to practice / START saves and exits");
+        if(!takePending&&!writer)tell(page==GRID?"New song picks a style / Record > Guide helps":"Record > Guide to practice / START saves and exits");
+        if(page==GRID)gridMode=toolsOpen=0;
         lesson=OFF_GUIDE;return;
     }
     switch(lesson){
@@ -16,7 +17,7 @@ static void guideInput(u32 down,u32 held,int x,int y){
             LightLock_Lock(&lock);
             if(!synth.playing)transport();
             LightLock_Unlock(&lock);
-            page=GRID;gridMode=0;bassDegree=1;lesson=PAUSE_GUIDE;
+            page=GRID;toolsOpen=gridMode=0;bassDegree=1;lesson=PAUSE_GUIDE;
             tell("Practice song ready");
         }
         return;
@@ -55,6 +56,6 @@ static void guideInput(u32 down,u32 held,int x,int y){
     if(lesson==RECORD_GUIDE)tell("Project for editing / WAV for listening");
     if(lesson==TAKE_GUIDE&&!capturing)return;
     if(lesson==DONE_GUIDE){
-        lesson=OFF_GUIDE;tell("Record > Guide to practice / START saves and exits");
+        lesson=OFF_GUIDE;tell("New song picks a style / START saves and exits");
     }else lesson++;
 }

@@ -39,7 +39,7 @@ details{{border-bottom:1px solid #534356;padding:.6rem 0}}summary{{font-size:1.1
 <h2>Make your first loop</h2>
 <p>On a fresh installation, follow the white outline. Already have songs? Tap <strong>Record → Guide</strong>, then press <strong>A</strong> for a new practice song. Press <strong>B</strong> to leave the lesson.</p>"""]
 manual = (root / "PLAY.md").read_text(encoding="utf8")
-for title in ("Install", "First loop from start to finish"):
+for title in ("Install", "Start playing in two taps", "First loop from start to finish"):
     body = manual.split("## " + title + "\n", 1)[1].split("\n## ", 1)[0]
     parts.append("<details><summary>" + title + "</summary>")
     parts.extend("<p>" + markup(line) + "</p>" for line in body.splitlines() if line.strip())
@@ -51,15 +51,12 @@ for number, (title, action, why) in enumerate(steps, 1):
     label = str(number) if number <= 14 else f"Bonus {number-14}"
     parts.append(f'<details><summary>{label} · {html.escape(title)}</summary><p><strong>{html.escape(action)}</strong></p><p>{html.escape(why)}</p><img loading="lazy" src="{shot}" alt="{html.escape(action)}"></details>')
 parts.append(f"""<h2>Explore the studio</h2>
-<figure><img src="{embedded(root/'docs'/'four-stages.png','image/png')}" alt="Rain Chimes, Night Orchid, Tide Pool and Tape Works on the New Nintendo 3DS."></figure>
-<details><summary>Watch the four stages move</summary><img loading="lazy" src="{embedded(root/'docs'/'stage-movement.gif','image/gif')}" alt="The performance stage responding to the groove."></details>""")
-grid_image = embedded(root / "docs" / "grid-filter.png", "image/png")
-parts.append(f'<details><summary>Grid filter controls</summary><img loading="lazy" src="{grid_image}" alt="The cutoff and resonance dials on the touch grid."></details>')
+<figure><img src="{embedded(root/'docs'/'styles.png','image/png')}" alt="New song with eight styles"> <img src="{embedded(root/'docs'/'monitor.png','image/png')}" alt="The playing bar and the grid"></figure>""")
 for file, name in ((args.comparison, "Studio palette comparison"), (args.filter_demo, "Cutoff and resonance comparison"), (args.song, "Orchid Room")):
     if file:
         parts.append(f'<figure><figcaption>{name}</figcaption><audio controls preload="none" src="{embedded(file,"audio/wav")}"></audio></figure>')
 if args.video:
-    poster = embedded(root / "docs" / "four-stages.png", "image/png")
+    poster = embedded(root / "docs" / "styles.png", "image/png")
     movie = embedded(args.video, "video/mp4")
     parts.append(f'<figure><figcaption>{html.escape(args.video_title)}</figcaption><video style="max-width:100%;height:auto" controls preload="none" playsinline poster="{poster}" src="{movie}"></video></figure>')
 section = False

@@ -50,7 +50,7 @@ typedef struct {int start,end;char label[81];} WordSpan;
 typedef struct {int count;WordSpan span[];} WordMap;
 typedef struct {const int16_t *pcm; int frames,rate,channels,wordStart,wordEnd;const WordMap *words;} Sample;
 extern const Sample factory[6][4];
-typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho;float lastLeft,lastRight;
+typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum;float frac,airMix;int whisperLayers,mixLane;float mixL,mixR,targetDelta,glideStep;int glideFrames,gateFrames,acid;float acidEnv,acidLow,acidBand;int stepEcho,sirenVoice;float meter;float lastLeft,lastRight;
     float attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
 enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
 typedef struct {
@@ -70,6 +70,9 @@ typedef struct {
     unsigned rolling,soloMask;float duckTrigger,duckLevel,duckDepth;
     Stage stage;
     Voice voice[24];int alloc,stealPos,stealLeft;float steal[2][32][2];
+    // Dotted eighth at 70 BPM is the longest interval. Only active after a trigger.
+    float sirenLine[SR*45/70+2],sirenLow;
+    int sirenTime,sirenAt,sirenValid,sirenLeft;
     float delay[2][SR],roomA[1949],roomB[2659],roomC[3163];
     int dp,ra,rb,rc; float dark[2],drumLevel[2],low[2],cut,peak[2],echo;
     float resBand[2],resLow[2],resG,resDamping,resTrim,resWet;

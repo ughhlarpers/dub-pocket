@@ -75,3 +75,50 @@ void freshPressing(Project *p,uint32_t seed){
     switchPattern(p,original);
     if(p->chordCycleOn)p->chordPath[3]=turns[nextColor(&seed)%6];
 }
+/* Eight playable entries for the Grid. The Quick Start library keeps its original songs. */
+const char *const styles[8]={"Techno","House","Dub techno","Minimal techno","Ambient","Vaporwave","Slushwave","Cumbia"};
+const char *const styleTip[8]={"136 / acid bass","124 / club kick","122 / deep echo","128 / tiny clicks","76 / slow chords","92 / tape keys","74 / long tails","96 / scraper"};
+void styleStart(Project *p,int style){
+    if(style<0||style>7)style=0;
+    quickStart(p,(int[]){1,4,0,3,7,6,7,2}[style]);
+    if(style==0||style==1||style==2){
+        p->timbre[0]=style==2?5:6;p->timbre[1]=style==0?5:6;
+        p->shortening[1]=style==0?14:7;
+        p->ducking=1;
+        if(style==0){p->timbre[2]=6;p->timbre[3]=6;}
+        if(style==2)p->timbre[3]=5;
+    }
+    if(style==3||style==4||style==7){
+        starter(p);
+        int cumbia=style==7,quiet=style==4;
+        strcpy(p->songName,cumbia?"Rio de noche":quiet?"Still water":"Pin drop");
+        p->bpm=cumbia?96:quiet?76:128;p->swing=cumbia?54:quiet?50:57;
+        p->filter=cumbia?86:quiet?71:80;p->ninth=quiet;
+        p->key=cumbia?5:quiet?2:3;p->room=cumbia?20:quiet?92:30;
+        p->delay=cumbia?9:quiet?52:18;p->morph=quiet?50:12;p->feel=1;
+        p->chordCycleOn=cumbia||quiet;
+        p->chordPath[1]=quiet?5:0;p->chordPath[2]=3;p->chordPath[3]=quiet?2:4;
+        memset(p->timbre,cumbia?7:quiet?4:5,4);
+        if(!cumbia&&!quiet){p->shortening[0]=19;p->shortening[2]=29;p->timbre[3]=2;p->rule[0][3][6]=12;}
+        for(int b=0;b<2;b++){
+            p->grid[b][0]=cumbia?0x1111:quiet?0:0x1111;
+            p->grid[b][1]=cumbia?0x5555:quiet?0:(b?0x4484:0x4404);
+            p->grid[b][2]=cumbia?0x4949:quiet?0x0001:(b?0x0821:0x0841);
+            p->grid[b][3]=cumbia?0x4444:quiet?(b?0x0401:0x0001):(b?0x4000:0x0040);
+            for(int j=0;j<16;j++){
+                int at=16*b+j;p->bass[at]=(j%8==3||j%8==6)?5:1;
+                if(cumbia){
+                    if(j%4==0)p->shape[0][1][at].velocity=44;
+                    if(j==4||j==12)p->percHit[0][at]=2;
+                    if(j%4==0)p->shape[0][0][at].velocity=j%8?104:62;
+                    p->bassStyle[0][at]=j%8==3;
+                }
+            }
+        }
+        makeFamily(p);arrangeFamily(p);
+        for(int i=0;i<p->sectionCount;i++){
+            p->sections[i].harmony=0;
+            if(quiet)p->sections[i].mutes=i%3==0?4:0;
+        }
+    }
+}

@@ -1,4 +1,4 @@
-# Dub Pocket 0.9.1 · New Nintendo 3DS / XL
+# Dub Pocket 0.10.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,20 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the three supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Start playing in two taps
+
+**Tap New song, then a style.** If the first lesson is open, tap **Skip** at bottom right first. The current song is saved before the new one starts. Each choice uses a free slot. **Open saved songs** returns to the library. For another take on the same idea, try **Change** on the grid.
+
+**Try one thing at a time.** Tap a square to add or remove a sound. Tap **Kick** on the left to silence it, then again to bring it back. **Undo** reverses an edit. **Change** varies the groove while leaving empty rows, hand edits, locks and programmed rules alone. **Mixer** controls loudness. **Save** keeps your editable song. **Record** makes audio files.
+
+**Find your way back.** Tap **Grid** at the upper left to return to the simple controls. **Tools** shows the note numbers, accents, repeat rules, filter dials and **Song** button. The guided lesson opens these tools for you. Restart it from **Record → Guide**.
+
+**Read the upper screen.** A white column marks the playing step. The five little instruments move when triggered. The bars estimate peak voice levels before the master effects. The green trace shows recent output and amber shows the echo. The top follows the playing bar while you choose the bar to edit below. **Kit → Colors** changes only the palette.
+
+**Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
+
+**Keep a backup before upgrading.** This version reads older projects. Versions before 0.10.0 cannot open songs using the new 08, 09 or Reed banks. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -28,19 +42,19 @@
 
 7. **Optional live recording.** Press **A** at the bonus prompt. Tap **Record take**. Once the timer starts, hold the left shoulder button **L** for a few beats, release it and listen to the echo fade. Tap **Save take**. Wait for the Take filename, then tap **Grid**. This second file contains your performance, including the echo. It leaves your Loop file intact.
 
-8. **Exit and return.** Wait for writing to finish. Press **START** to save and exit. Launch Dub Pocket again to resume the last saved song. To find another one, tap **Grid → Song A → Library**, use the bottom shelf arrows and tap its name. The letter beside Song follows the active pattern.
+8. **Exit and return.** Wait for writing to finish. Press **START** to save and exit. Launch Dub Pocket again to resume the last saved song. To find another one, tap **Grid → New song → Open saved songs**, use the bottom shelf arrows and tap its name.
 
 9. **Listen elsewhere.** After exiting, power down before removing the card. On a computer open **3ds → dub-pocket → exports**. Copy the Loop or Take WAV to the computer and open it in a music player. Leave the projects folder in place for editing on the 3DS.
 
 **If you get stuck** Press **B** to end the guide. It keeps edits and finishes an active lesson take. To restart, use **Record → Guide**. Each confirmed replay uses a new song slot. On a save or export error, read the bottom line of the upper screen. Retry the outlined action if available. If the card is full, wait for writing to finish, exit and power down before making space. A .part file is unfinished. Use **Record → Recover takes** after making space.
 
-**Try your own idea** On Grid, tap a dark square once to add a hit, tap it again to remove it or use **Undo**. Tap **Bar >** at bottom right to edit bar 2. Tap **Song A → Rename** to name your song, then **Record → Save project**.
+**Try your own idea** On Grid, tap a dark square once to add a hit, tap it again to remove it or use **Undo**. Tap **Bar >** at bottom right to edit bar 2. Tap **Tools → Song A → Rename** to name your song, then **Record → Save project**.
 
 ## Shape the groove while playing
 
-On **Grid**, the two dials beside the step tools are **CUT** (filter cutoff) and **RES** (resonance). Touch a dial and drag up or right to raise it, down or left to lower it. You can cross the grid while dragging. The Circle Pad does both at once: up/down for cutoff and right/left for resonance. Raising resonance emphasizes the cutoff frequency on the bass and chords while the drum hits stay present.
+On **Grid → Tools**, the two dials beside the step tools are **CUT** (filter cutoff) and **RES** (resonance). Touch a dial and drag up or right to raise it, down or left to lower it. You can cross the grid while dragging. The Circle Pad does both at once: up/down for cutoff and right/left for resonance. Raising resonance emphasizes the cutoff frequency on the bass and chords while the drum hits stay present.
 
-Tap **Write** on the grid, play a sweep, then tap **Write** again to loop both gestures. The saved movement follows the sequence through playback and export. Moving the cutoff manually takes control back from the recorded sweep. You can re-enable it in **FX → Replay motion**. **Home**, **Lift** and **Tension** on Grid switch a cycling song to a held chord. Re-enable its stored progression in **Pattern → Chord path**.
+Tap **Tools → Write** on the grid, play a sweep, then tap **Write** again to loop both gestures. The saved movement follows the sequence through playback and export. Moving the cutoff manually takes control back from the recorded sweep. You can re-enable it in **FX → Replay motion**. **Home**, **Lift** and **Tension** on Grid switch a cycling song to a held chord. Re-enable its stored progression in **Pattern → Chord path**.
 
 ## Switch songs during a take
 
@@ -60,7 +74,7 @@ Select **Roll** or **Reverse**. Hold one of the four subdivision pads or use the
 
 ## Make something beyond the starter groove
 
-Open **Kit → Sound edit → New songs**. The right column holds four original playable songs. **Glass House** pairs a four-on-the-floor kick with syncopated bass. **Pocket Garage** starts with a swung two-step beat. **Faded Lobby** uses wide stereo keys and a sparse backbeat. **Slow Bloom** leaves space for long chords. Tap **As written** in the header to switch to **Fresh mix** before choosing a song. This makes a new version with a different key, instrument envelopes, ghost notes and bass answers while keeping its kick and arrangement. Choosing a song opens a new editable library slot. All sixteen new instrument sounds are embedded.
+Open **Kit → Sound edit → Quick start**. The right column holds four original playable songs. **Glass House** pairs a four-on-the-floor kick with syncopated bass. **Pocket Garage** starts with a swung two-step beat. **Faded Lobby** uses wide stereo keys and a sparse backbeat. **Slow Bloom** leaves space for long chords. Tap **As written** in the header to switch to **Fresh mix** before choosing a song. This makes a new version with a different key, instrument envelopes, ghost notes and bass answers while keeping its kick and arrangement. Choosing a song opens a new editable library slot. All sixteen new instrument sounds are embedded.
 
 **Kit → Sound edit** lets you mix banks one lane at a time. Select a lane, choose a bank and drag **Soft attack**, **Damping** or **Shorten**. Tap **Audition** to hear the envelope. These controls shape the next triggered note, including imported samples. **Reset shape** restores the original envelope. Y undoes a drag.
 
@@ -70,15 +84,13 @@ Open **Kit → Sound edit → New songs**. The right column holds four original 
 
 On the XY page, hold the D-pad to repeat a slice of the recent stereo mix. Down takes a quarter note, left an eighth, right a sixteenth, and up an eighth-note triplet. The transport continues underneath. Release to return to the song. Press SELECT to print the performance, including the repeats, into a live stereo take.
 
-**Kit → Look** changes the top-screen stage. **Rain Chimes** turns the rhythm into a suspended mobile. **Night Orchid** rocks a potted orchid and sheds petals from its flowering spray. In **Tide Pool**, listen for the surf, hermit crab, kelp, anemone and minnows. **Tape Works** winds a field recorder's two reels while the mix moves the tension arm, splice mark, two needles and cue lamp. Tap **Kick**, **Perc**, **Bass**, **Chord** or **Voice** along the top of the Look page to play that lane and see its part move. This also works with the sequencer stopped. The lane indicators show which sound sets each part in motion. Older songs retain their palette slot and automatically open its new artwork.
-
 ## Build your first arrangement
 
-1. Let Deep Press run. Tap **Grid → Song → Build family**. A is your groove, B the breakdown, C the answer and D the fill.
+1. Let Deep Press run. Tap **Grid → Tools → Song → Build family**. A is your groove, B the breakdown, C the answer and D the fill.
 2. Tap **Stage → Write arrangement**. Tap B, C or D as you listen. The underlined pad is playing. The lit pad is queued. Try muting Kick for one bar before returning to A.
 3. Tap **Finish on next bar → Keep arrangement**. Play the result in Arrange, change a section, or use **Export track** to print it.
 
-For a finished piece to take apart, open **Grid → Song → Library → Song packs**, select **Night Ferry** or **Chrome Relay**, then **Import a copy**. **Underpass** includes an offline-synthesized phrase saved as an ordinary vocal WAV. All three open in new editable slots. A fresh instrument, an imported pack and a saved song all work offline.
+For a finished piece to take apart, open **Grid → Tools → Song → Library → Song packs**, select **Night Ferry** or **Chrome Relay**, then **Import a copy**. **Underpass** includes an offline-synthesized phrase saved as an ordinary vocal WAV. All three open in new editable slots. A fresh instrument, an imported pack and a saved song all work offline.
 
 ## Play notes straight into the loop
 
@@ -96,21 +108,21 @@ Notes and rests you tap in Grid, Drum steps, or Bass line are pinned automatical
 
 ## Build a pattern family and give a stab its own echo
 
-In **Grid → Song**, tap **Build family**. A keeps the main groove, B thins it into a breakdown, C answers its rhythm, and D adds a last-beat fill. Locked lanes, pinned cells and programmed step rules are protected. If other pattern slots already contain work, Dub Pocket makes the family in a free song slot and keeps the original song. The new song opens with the four sections in order.
+In **Grid → Tools → Song**, tap **Build family**. A keeps the main groove, B thins it into a breakdown, C answers its rhythm, and D adds a last-beat fill. Locked lanes, pinned cells and programmed step rules are protected. If other pattern slots already contain work, Dub Pocket makes the family in a free song slot and keeps the original song. The new song opens with the four sections in order.
 
-In **Grid**, hold a hit for about a third of a second, or tap **Rules** and select its cell. The Hit and Echo controls are independent. **Hit** plays the note on all, every second, or every fourth pattern pass. **Echo** sends it on all, every second, every fourth, or no passes. For a chord that plays every time and echoes only on the fourth pass, leave **Hit / All** and select **Echo / Every 4**. R marks a programmed rule. A pass is the entire current pattern, including all its bars. Transport restart, a new pattern launch and a new arrangement section reset the cycle. **Record → Cycle / 4 passes** captures the full cycle as one seamless stereo WAV. **Export loop** always prints one pattern. A sufficiently long arrangement section or live take also includes the fourth pass.
+In **Grid**, hold a hit for about a third of a second, or tap **Tools → Rules** and select its cell. The Hit and Echo controls are independent. **Hit** plays the note on all, every second, or every fourth pattern pass. **Echo** sends it on all, every second, every fourth, or no passes. For a chord that plays every time and echoes only on the fourth pass, leave **Hit / All** and select **Echo / Every 4**. R marks a programmed rule. A pass is the entire current pattern, including all its bars. Transport restart, a new pattern launch and a new arrangement section reset the cycle. **Record → Cycle / 4 passes** captures the full cycle as one seamless stereo WAV. **Export loop** always prints one pattern. A sufficiently long arrangement section or live take also includes the fourth pass.
 
 A pattern with an active step echo routes those steps into the delay. The main shoulder throw and the selected vocal word still work. Shared room reverb is controlled separately on FX.
 
 ## Capture the form live
 
-**Grid → Song → Stage** puts the four patterns, five lane switches and harmony on one page. Tap a change ahead of the downbeat. Tapping several controls before the next bar queues them together. Every new section starts at its pattern’s first step. **Follow** uses the pattern’s chord. **Reset queue** cancels a pending change. The D-pad launches A, B, C and D with down, left, right and up. ZL and ZR cycle the queued harmony.
+**Grid → Tools → Song → Stage** puts the four patterns, five lane switches and harmony on one page. Tap a change ahead of the downbeat. Tapping several controls before the next bar queues them together. Every new section starts at its pattern’s first step. **Follow** uses the pattern’s chord. **Reset queue** cancels a pending change. The D-pad launches A, B, C and D with down, left, right and up. ZL and ZR cycle the queued harmony.
 
 **Write arrangement** or X arms capture at the next bar. **Finish on next bar** includes the current complete bar. Repeated bars become one editable section, up to 16 bars each and 16 sections total. **Keep arrangement** replaces the song’s section list. Y restores the previous list. The **Record take** pad can capture the same performance as audio, including live throws and pad hits. The editable form stores scene, bar count, harmony and lane mutes.
 
 ## Build a track
 
-Open **Grid → Song → Arrange**. Press **Play 8 bars** to hear a starter arrangement built from your current pattern. The four sections introduce the drums, bring in the full groove, thin it to a break, then return to the full groove. Press **Stop** to edit the arrangement.
+Open **Grid → Tools → Song → Arrange**. Press **Play 8 bars** to hear a starter arrangement built from your current pattern. The four sections introduce the drums, bring in the full groove, thin it to a break, then return to the full groove. Press **Stop** to edit the arrangement.
 
 Tap a numbered slot to select a section. **Pat** cycles through the patterns you have created in this song. **Bar − / Bar +** sets its length from 1 to 16 bars. The chord button cycles through Pattern chord, Home, Lift, and Tension. Tap a lane to include it in that section. Lit lanes play, and a song-level mute still applies. Each section starts its pattern at step 1 and repeats or cuts it to fit. Sections can share the same pattern, so editing its grid updates every section that uses it.
 
@@ -132,17 +144,15 @@ In **Pattern**, choose 1, 2, or 4 bars. Set tempo from 70–180 BPM and swing fr
 
 **Bass line** works the same way. Choose a scale degree from 1 to 8, choose **Normal**, **Pluck**, or **Slide**, then tap a step. Pluck gives a short gate with a fade. Slide sweeps from the previous bass pitch into this one. The footer changes the edit bar. Tap the bass patch name to hear the next of eleven sounds. Try Rubber for a rounded sweep, Twin Coil for a detuned bass, or Acid Saw and Acid Square for a resonant line. On the two acid patches, cycle **Squelch** from 0 to 3 while playing. An accented bass hit opens the envelope further. Project saves include the current setting and Save Take captures live changes.
 
-Open **Kit → Look** to choose a palette. The top screen follows the playing bar. A lamp beside each lane flashes on a trigger, including live pad hits. The bass trace rises and falls with the sounding note and its slides. The echo history follows delay activity, including the tail after stopping.
-
 Tap Home, Lift, or Tension on the Grid to hear your chord choice immediately. In **FX → Chord voice**, Open lifts the middle note an octave for a wider stab.
 
 ## Write a second section or a new song
 
-Tap **Song / A >** at the right edge of the Grid toolbar. Each song has four patterns. **Library** holds 32 songs on four shelves. **Save a copy** creates another version in a free slot. **Quick start** offers Low Current, Fuse Line, Afterimage and Cold Iron, each with its own editable 32-bar arrangement, plus a blank song. Tap **New** in another slot for an empty one-bar grid. The current song saves before switching. **Rename** gives the open song a title, and the last saved song resumes on launch.
+Tap **Tools → Song A >** at the right edge of the Grid toolbar. Each song has four patterns. **Library** holds 32 songs on four shelves. **Save a copy** creates another version in a free slot. **Quick start** offers Low Current, Fuse Line, Afterimage and Cold Iron, each with its own editable 32-bar arrangement, plus a blank song. Tap **New** in another slot for an empty one-bar grid. The current song saves before switching. **Rename** gives the open song a title, and the last saved song resumes on launch.
 
 Tap **B +** to copy the playing pattern into B. While running, the launch happens at the next bar line and B starts at its first step. While stopped, switching is immediate. Wait for B to light up, then use **Fill** for an end-of-pattern turnaround or **Dub break** to thin the drums and bass. Both respect lane locks on the Pattern page. Tap A to return to the original. A through D each keep their own hits, bar count, chord choice, accents, bass pitches, chops, and vocal triggers. Sound assignments, tempo, key, FX and recorded motion are shared across the song. Save Take captures live pattern launches; Export Loop renders the active pattern.
 
-On **Grid → Bass notes**, pick a scale degree from 1 to 8, then tap steps in the bass row to place it. 1 is the chord root, 5 is a fifth, and 8 is an octave. Every pitch stays in the song key as chords change. Use **Hits** to erase a hit. In **Accents**, tap any step for a stronger hit; a plus marks the accent. Tap it again to return to normal strength.
+On **Grid → Tools → Notes**, pick a scale degree from 1 to 8, then tap steps in the bass row to place it. 1 is the chord root, 5 is a fifth, and 8 is an octave. Every pitch stays in the song key as chords change. Use **Hits** to erase a hit. In **Accents**, tap any step for a stronger hit; a plus marks the accent. Tap it again to return to normal strength.
 
 ## Play the hardware
 

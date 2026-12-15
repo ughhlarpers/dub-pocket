@@ -25,8 +25,12 @@ static void spool(void *arg){
         setRepeatReady(&r->tail,0);
         r->tail.playing=0;r->tail.writeMotion=0;
         render(&r->tail,&r->project,r->tailPCM,TAIL);
-        for(int i=0;i<256;i++)for(int c=0;c<2;c++)
-            r->tailPCM[2*(TAIL-256+i)+c]=r->tailPCM[2*(TAIL-256+i)+c]*(255-i)/255;
+        // Ease out over the final half second, even if the last throw is still ringing.
+        const int fade=SR/2;
+        for(int i=0;i<fade;i++){
+            float x=i/(float)(fade-1),gain=1-x*x*(3-2*x);
+            for(int c=0;c<2;c++)r->tailPCM[2*(TAIL-fade+i)+c]*=gain;
+        }
         r->tailReady=1;
     }
     if(!r->tailSent){

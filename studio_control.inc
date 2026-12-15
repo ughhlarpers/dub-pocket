@@ -39,8 +39,9 @@ static void studioAction(int x,int y){
     if(y>=23&&y<50){
         studioLane=limit(x/80,0,3);playLane(&synth,&project,studioLane);
     }else if(y>=53&&y<81){
-        checkpoint();project.timbre[studioLane]=limit(x/64,0,4);
+        checkpoint();project.timbre[studioLane]=limit(x/40,0,7);
         if(project.timbre[studioLane])project.useFactory|=1<<studioLane;
+        tell(studioLane==1?"New drum on Lane steps / painted hits stay":"Drag a control then tap Audition to hear it");
         playLane(&synth,&project,studioLane);
     }else if(y>=94&&y<181&&x>=90){
         checkpoint();studioDrag=(y-94)/29;studioMove(x,y);

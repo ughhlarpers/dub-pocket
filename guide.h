@@ -8,7 +8,7 @@ typedef struct { const char *title,*action,*why; int x,y,w,h; } Lesson;
 static const Lesson lessons[]={
     {0},
     {"Start a practice song","Press A to start or B to go back","Saves this song and uses a free slot for practice.",0,0,0,0},
-    {"Your first loop","Tap STOP at the bottom left","Use the stylus on the white outline. B skips. START exits.",0,212,80,28},
+    {"Your first loop","Tap STOP at the bottom left","Follow the white outline. Tap Skip to play now. START exits.",0,212,80,28},
     {"Start the beat","Tap PLAY in the same spot","A loop repeats. This one has two bars of 16 steps each.",0,212,80,28},
     {"Add a drum hit","Tap the outlined PERC square","Lit squares play. Rows are sounds. Time runs left to right.",166,90,17,28},
     {"Take it back","Tap UNDO at the bottom","The new hit disappears. Listen for the gap on the next pass.",80,212,80,28},

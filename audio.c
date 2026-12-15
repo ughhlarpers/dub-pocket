@@ -5,13 +5,16 @@
 #include "bank.inc"
 
 const char *timbreName(int bank,int lane){
-    static const char *const names[4][4]={
+    static const char *const names[7][4]={
         {"Club thud","Palm clap","Drawbar sub","Loft organ"},
         {"Two-step kick","Wood rim","Reed bass","Glass mallet"},
         {"Tape kick","Gated snare","Chorus bass","Cassette EP"},
-        {"Pillow kick","Rain metal","Slow tide","Fog strings"}
+        {"Pillow kick","Rain metal","Slow tide","Fog strings"},
+        {"Deep 08","Tight hat","Round sub","Velvet keys"},
+        {"Punch 09","Open hat","Acid drive","Warehouse stab"},
+        {"Skin drum","Scraper","Plucked wood","Reed organ"}
     };
-    return bank>=1&&bank<=4&&lane>=0&&lane<4?names[bank-1][lane]:"Original";
+    return bank>=1&&bank<=7&&lane>=0&&lane<4?names[bank-1][lane]:"Original";
 }
 static const uint8_t starterMutes[]={28,0,5,0};
 void arrangeDefaults(Project *p){
@@ -269,9 +272,19 @@ static int due(int code,int pass){
 }
 void variation(Project *p,unsigned seed){
     for(int b=0;b<p->bars;b++) for(int l=0;l<4;l++) if(!(p->lock&(1<<l))){
-        int step=next(&seed)>>28;
-        if(l==0 && step%4==0) step++;
-        p->grid[b][l]^=1u<<step;
+        // Protect rests in drumless material, downbeats, hand edits and conditional steps.
+        uint16_t notes=p->grid[b][l];
+        if(!notes)continue;
+        int start=beatHash(next(&seed))>>28;
+        for(int k=0;k<16;k++){
+            int step=(start+5*k)&15,at=b*16+step;
+            if((p->composer[p->activePattern].pinned[b][l]>>step)&1)continue;
+            if(p->rule[p->activePattern][l][at]||notes==(1u<<step))continue;
+            if(l==0&&(step%4==0||step<10))continue;
+            if(l==3&&(step&1)&&k<8)continue;
+            p->grid[b][l]^=1u<<step;
+            break;
+        }
     }
 }
 void varySection(Engine *e,Project *p,int kind,unsigned seed){
@@ -335,7 +348,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int custom=!hit&&!(p->useFactory&(1<<lane))&&e->own[lane].frames>0;
     int patch=hit?hit-1:p->source[lane];
     int bank=!hit&&!custom?p->timbre[lane]:0;
-    if(bank>4)bank=0;
+    if(bank>7)bank=0;
     Sample s;
     if(custom)s=e->own[lane];
     else if(bank)s=studioBank[bank-1][lane];
@@ -378,7 +391,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
         if(lane==2){e->bassNote=note;e->bassVoice=(int)(v-e->voice);e->bassTargetRate=v->delta;}
-        if(lane==2&&!custom&&!bank&&patch>=9&&patch<=10){
+        if(lane==2&&!custom&&(bank==6||(!bank&&patch>=9&&patch<=10))){
             v->acid=1;
             v->acidEnv=accented?1.6f:1.f;
         }
@@ -452,7 +465,9 @@ void padHit(Engine *e,const Project *p,int lane,int slice){
     if(!e->playing||!p->snap){trigger(e,p,lane,slice,0);return;}
     e->pending|=1u<<lane;e->queuedSlice[lane]=slice;
 }
-void fireSiren(Engine *e,int mode){start(e,5,sirens[mode%3],1,.55f);}
+void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
+    v->sirenVoice=1;
+    e->sirenLeft=SR*10;}
 static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||e->stage.mode==STAGE_ARMED;
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
@@ -568,6 +583,7 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
     if(v->mixL<0){v->mixL=gl;v->mixR=gr;}
     float lastL=0,lastR=0;
     float shade=0;
+    float meter=v->meter;
     if(v->mixLane>=0&&v->mixLane<4)shade=fminf(1,p->damping[v->mixLane]*.01f);
     float toneRate=1.f/(1.f+27.f*shade*shade);
     for(int i=skip;i<n;i++){
@@ -610,6 +626,13 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
         }
         v->mixL+=(gl-v->mixL)*.008f;v->mixR+=(gr-v->mixR)*.008f;
         left*=v->mixL;right*=v->mixR;
+        // Soften hard sample and slice endpoints, including resonant filter state.
+        int remaining=v->sample.frames-at;
+        if(remaining<96&&v->sample.frames>=192){
+            float edge=remaining*(1.f/96);
+            left*=edge;right*=edge;
+        }
+        meter=maximum(meter,maximum(fabsf(left),fabsf(right)));
         if(v->stepEcho)echoInput[i]+=.5f*(left+right);
         if(word&&at>=first&&at<last){
             int edge=at-first;
@@ -620,7 +643,7 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
         lastL=left;lastR=right;bus[i][0]+=left;bus[i][1]+=right;offset+=v->delta;
         if(v->glideFrames>0){v->delta+=v->glideStep;if(!--v->glideFrames)v->delta=v->targetDelta;}
     }
-    v->lastLeft=lastL;v->lastRight=lastR;
+    v->meter=meter;v->lastLeft=lastL;v->lastRight=lastR;
     int whole=(int)offset;v->pos=start+whole;v->frac=offset-whole;
 }
 void setRepeatReady(Engine *e,int active){
@@ -824,6 +847,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             if(n>until)n=until;
             e->remaining-=n;
         }
+        float siren[SPAN][2]={0};
         float duckBus[SPAN][2]={0},tonal[SPAN][2]={0},kit[SPAN][2]={0},word[SPAN]={0},echoInput[SPAN]={0};
         float breath=effectiveBreath(e,p)*.01f;
         int muted=layerMutes(e,p);
@@ -831,7 +855,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             Voice *v=&e->voice[j];
             float (*bus)[2]=v->drum?kit:ducking&&(v->mixLane==2||v->mixLane==3)?duckBus:tonal;
             int silent=(v->lane<5&&(muted&(1<<v->lane)))||(e->soloMask&&v->mixLane>=0&&!(e->soloMask&(1u<<v->mixLane)));
-            addVoice(v,p,silent,breath,bus,p->lastEcho&&v->sample.wordEnd>0?word:NULL,echoInput,p->echoWord,n);
+            addVoice(v,p,silent,breath,v->sirenVoice?siren:bus,p->lastEcho&&v->sample.wordEnd>0?word:NULL,echoInput,p->echoWord,n);
         }
         if(e->stealLeft){
             int count=e->stealLeft<n?e->stealLeft:n;
@@ -872,6 +896,27 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             e->duckLevel+=.014f*(e->duckTrigger-e->duckLevel);e->duckTrigger*=release;
             float gain=1-e->duckDepth*e->duckLevel;
             mix[0]+=duckBus[i][0]*gain;mix[1]+=duckBus[i][1]*gain;
+        }
+        // The siren has a private mono feedback tap with a short stereo offset.
+        // Latch its tempo through the tail so a cue cannot jump the read head.
+        float trail=0;
+        if(e->sirenLeft){
+            if(!e->sirenTime)e->sirenTime=SR*45/(p->bpm<70?70:p->bpm);
+            int at=e->sirenAt,delay=e->sirenTime;
+            float tap=e->sirenValid>=delay?e->sirenLine[at]:0;
+            int early=at+SR/62;
+            if(early>=delay)early-=delay;
+            float side=e->sirenValid>=delay-SR/62?e->sirenLine[early]:0;
+            e->sirenLow+=.28f*(tap-e->sirenLow);
+            e->sirenLine[at]=sat(siren[i][0]+.64f*e->sirenLow);
+            if(e->sirenValid<delay)e->sirenValid++;
+            e->sirenAt=at+1==delay?0:at+1;
+            trail=.72f*e->sirenLow;
+            mix[0]+=siren[i][0]+trail;
+            mix[1]+=siren[i][1]+.48f*e->sirenLow+.24f*side;
+            if(!--e->sirenLeft){
+                e->sirenAt=e->sirenTime=e->sirenValid=0;e->sirenLow=0;
+            }
         }
         float masterCut=target;
         if(resActive){
@@ -933,7 +978,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(++e->rb==2659)e->rb=0;
         if(++e->rc==3163)e->rc=0;
         float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
-        e->echo=maximum(e->echo,fabsf(d));
+        e->echo=maximum(e->echo,maximum(fabsf(d),fabsf(trail)));
         for(int ch=0;ch<2;ch++){
             e->low[ch]+=(mix[ch]*live+capture[ch]+fx[ch]-e->low[ch])*e->cut;
             out[2*i+ch]=pcm(e->low[ch]);
