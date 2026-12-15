@@ -10,6 +10,8 @@ static inline int hasBarButtons(int page){
 }
 typedef struct {
     uint8_t airGrid[32][4];int airAt,airCount,airBar;
+    uint8_t airGlow[4],airPitch[4];
+    int grooveTarget,grooveBar,bowlForce,bowlPhase,bowlWriting,bowlSteps;
     PhraseEdit draft;int editingText,voiceBusy,deleteMode,deleteSlot;
     int planStyle,planMin,synthLane,nextPart;
     int liveNext,liveNow,liveBeat,mixEQ;

@@ -1,6 +1,7 @@
 #include "recorder.h"
 #include <stdlib.h>
 #include <string.h>
+enum { TAKE_TAIL_MAX=SR*12, TAKE_TAIL_QUIET=SR, TAKE_TAIL_FLOOR=8 };
 
 // The SD thread can wait on I/O while the high-priority mixer continues filling NDSP.
 static void spool(void *arg){
@@ -24,17 +25,34 @@ static void spool(void *arg){
         holdTailPad(&r->tail,&r->project);
         setRepeatReady(&r->tail,0);
         r->tail.playing=0;r->tail.writeMotion=0;
-        render(&r->tail,&r->project,r->tailPCM,TAIL);
+        r->project.nature.texture=0;r->tail.nature.input=0;
+        int frames=0,quiet=0;
+        while(frames<TAKE_TAIL_MAX){
+            int n=TAKE_TAIL_MAX-frames;
+            if(n>128)n=128;
+            int16_t *out=r->tailPCM+2*frames;
+            render(&r->tail,&r->project,out,n);
+            int peak=0;
+            for(int i=0;i<2*n;i++){
+                int sample=out[i],level=sample<0?-sample:sample;
+                if(level>peak)peak=level;
+            }
+            quiet=peak<=TAKE_TAIL_FLOOR?quiet+n:0;
+            frames+=n;
+            // Keep siren feedback alive through its full lifetime, then require
+            // one quiet second so delayed echoes do not get clipped between taps.
+            if(frames>=TAIL&&!r->tail.sirenLeft&&quiet>=TAKE_TAIL_QUIET)break;
+        }
         // Ease out over the final half second, even if the last throw is still ringing.
         const int fade=SR/2;
         for(int i=0;i<fade;i++){
             float x=i/(float)(fade-1),gain=1-x*x*(3-2*x);
-            for(int c=0;c<2;c++)r->tailPCM[2*(TAIL-fade+i)+c]*=gain;
+            for(int c=0;c<2;c++)r->tailPCM[2*(frames-fade+i)+c]*=gain;
         }
-        r->tailReady=1;
+        r->tailReady=frames;
     }
     if(!r->tailSent){
-        if(!appendTakeFile(&r->disk,r->tailPCM,TAIL))goto failed;
+        if(!appendTakeFile(&r->disk,r->tailPCM,r->tailReady))goto failed;
         r->tailSent=1;
     }
     if(!commitTakeFile(&r->disk))goto failed;
@@ -45,7 +63,7 @@ failed:
 int beginRecorder(Recorder *r,const char *dir,const char *title,int bpm){
     if(atomic_load(&r->state)!=TAKE_IDLE||r->worker)return 0;
     if(!r->ring)r->ring=malloc(TAKE_BUFFER*4);
-    if(!r->tailPCM)r->tailPCM=malloc(TAIL*4);
+    if(!r->tailPCM)r->tailPCM=malloc(TAKE_TAIL_MAX*4);
     if(!r->ring||!r->tailPCM||!openTakeFile(&r->disk,dir,title,bpm))return 0;
     r->ok=r->stalled=r->tailSent=r->tailReady=r->maxBuffered=0;
     atomic_store(&r->state,TAKE_STARTING);atomic_store(&r->produced,0);

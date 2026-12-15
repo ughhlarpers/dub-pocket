@@ -147,6 +147,7 @@ static void writeJob(void *arg){
 static void startJob(int type){
     if(writer){tell("Finishing previous WAV");return;}
     LightLock_Lock(&lock);
+    if(synth.nature.writing){LightLock_Unlock(&lock);tell("Finish the bowl recording first");return;}
     jobProject=project;memcpy(jobOwn,synth.own,sizeof(jobOwn));
     LightLock_Unlock(&lock);
     atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,98304,0x34,-2,false);
@@ -203,7 +204,7 @@ static void recoverTake(void){
 }
 static int ruleLane=3,ruleStep,songSlot,gridMode,bassDegree=1;
 static uint32_t revision;
-static int shelf;
+static int shelf,airBar;
 static char songNames[SONG_SLOTS][20];
 static int songSeconds[SONG_SLOTS];
 static int songLength(const Project *p){return (int)(240.0*trackBars(p)/p->bpm+2.5);}
@@ -254,6 +255,10 @@ static void restore(Project target){
     if(bad)tell("Sample missing / check User WAVs");
 }
 static int songBusy(void){
+    LightLock_Lock(&lock);
+    int writing=synth.nature.writing;
+    LightLock_Unlock(&lock);
+    if(writing){tell("Finish the bowl recording first");return 1;}
     if(capturing||writer||takePending||voiceWorker){
         tell("Finish the recording or audio job first");return 1;
     }
@@ -278,10 +283,12 @@ static int useSong(int slot,Project *target){
     if(!saveProject(dir,target)){tell("Could not save this song");return 0;}
     revision=target->revision;restore(*target);
     LightLock_Lock(&lock);
-    memset(&synth.air,0,sizeof synth.air);memset(synth.voice,0,sizeof(synth.voice));memset(synth.fx,0,sizeof(synth.fx));synth.step=-1;synth.remaining=0;
-    synth.pending=0;synth.pass=1;synth.selectiveDelay=0;synth.previousBass=0;
+    Sample own[5];memcpy(own,synth.own,sizeof own);
+    int playing=synth.playing;
+    resetEngine(&synth);memcpy(synth.own,own,sizeof own);
+    synth.playing=playing;synth.pass=1;
     LightLock_Unlock(&lock);
-    songSlot=slot;shelf=slot/SONG_PAGE_SIZE;editBar=0;histories=dirty=stamp=0;
+    songSlot=slot;shelf=slot/SONG_PAGE_SIZE;editBar=airBar=0;histories=dirty=stamp=0;
     songSeconds[slot]=songLength(target);snprintf(songNames[slot],20,"%s",target->songName);return 1;
 }
 static void openSong(int slot){
@@ -482,6 +489,7 @@ static void renameSong(void){
 static void undo(void){
     if(writer||takePending||voiceWorker){tell("Finish audio job before undo");return;}
     if(!histories){tell("No previous edit");return;}
+    LightLock_Lock(&lock);synth.nature.writing=synth.nature.input=0;LightLock_Unlock(&lock);
     housePick=-1;restore(history[--histories]);changed();tell("Edit undone");
 }
 static int compareFiles(const void *a,const void *b){return strcasecmp(*(char*const*)a,*(char*const*)b);}
@@ -578,6 +586,9 @@ static void micAction(int x,int y){
     snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
 }
 static void transport(void){
+    if(synth.nature.writing&&synth.playing){
+        synth.nature.writing=0;project.nature.repeat=synth.nature.steps>0;changed();
+    }
     Stage *st=&synth.stage;
     if(st->mode==STAGE_WRITE||st->mode==STAGE_FINISH){st->mode=STAGE_FINISH;return;}
     if(st->mode==STAGE_READY){
@@ -605,11 +616,65 @@ static void tapPad(PadNote note){
     }
     note.accent=padAccent;playPad(&synth,&project,note,padWrite,padEighth);
 }
-static int airBar;
+#include "groove_patterns.h"
+#include "bass_patterns.h"
+static int grooveTarget,grooveBar,bowlDrag,bowlX,bowlY,bowlPhase;
+static void grooveAction(int x,int y){
+    if(y>=23&&y<50){
+        if(x<80)page=PATTERN;else grooveTarget=x/80-1;
+    }else if(y>=51&&y<179){
+        int pick=(y-51)/32*3+x*3/320;
+        if(pick<0||pick>=12)return;
+        int mask=grooveTarget==0?3:grooveTarget==1?4:7;
+        if((project.lock&mask)==mask){tell("Unlock a lane on Pattern first");return;}
+        checkpoint();
+        for(int bar=0;bar<project.bars;bar++)if(!grooveBar||grooveBar==bar+1){
+            if(mask&3)groovePattern(&project,pick,bar);
+            if(mask&4)bassPattern(&project,pick,bar);
+        }
+        snprintf(status,sizeof status,"%s / locked and pinned hits stay",grooveNames[pick]);
+    }else if(y>=180&&y<210){
+        grooveBar=(grooveBar+1)%(project.bars+1);
+    }
+}
+static void natureAction(int x,int y){
+    Nature *p=&project.nature;
+    NatureRun *r=&synth.nature;
+    if(y>=23&&y<50){
+        if(x<64){page=PATTERN;return;}
+        checkpoint();p->texture=x/64-1;
+        if(!p->volume)p->volume=55;
+    }else if(y>=51&&y<178&&x<162){
+        bowlDrag=1;bowlX=x-80;bowlY=y-114;bowlPhase=(int)roundf(-atan2f(bowlY,bowlX)*5.092958f);r->input=90;
+    }else if(y>=51&&y<178){
+        if(y<83){checkpoint();p->degree=(p->degree+1)%8;}
+        else if(y<116){
+            if(r->writing){r->writing=0;p->repeat=1;tell("Bowl loop kept");}
+            else{
+                checkpoint();memset(p->curve,0,32);p->repeat=0;r->writing=1;r->steps=0;
+                if(!synth.playing)transport();
+                tell("Circle the bowl / recording two bars");
+            }
+        }else if(y<148){
+            if(r->writing){tell("Finish writing the bowl first");return;}
+            checkpoint();p->repeat=!p->repeat;
+        }else{checkpoint();memset(p->curve,0,32);p->repeat=r->writing=r->steps=0;}
+    }else if(y>=180&&y<211){checkpoint();bowlDrag=2;p->volume=limit((x-8)*100/304,0,100);}
+}
+static void moveBowl(int x,int y){
+    int dx=x-80,dy=y-114;
+    int cross=dx*bowlY-dy*bowlX;
+    int r=dx*dx+dy*dy;
+    int force=r>220&&r<5100?limit(abs(cross)/5,0,100):0;
+    synth.nature.input=(synth.nature.input*3+force)/4;
+    if(force)bowlPhase=(int)roundf(-atan2f(dy,dx)*5.092958f);
+    bowlX=dx;bowlY=dy;
+}
+
 static void airAction(int x,int y){
     Air *a=&project.air;
     if(y<51||y>=210)return;
-    if(!a->heads){checkpoint();airDefaults(a);synth.air.count=0;tell("Air on / Catch keeps your last two bars");return;}
+    if(!a->heads){if(x<8||x>=312||y<60||y>=124)return;checkpoint();airDefaults(a);synth.air.count=0;tell("Air on / Catch keeps your last two bars");return;}
     if(y<82){
         if(x<80){checkpoint();a->on=!a->on;synth.air.count=0;return;}
         if(x<180){checkpoint();a->tone=(a->tone+1)%3;return;}
@@ -622,12 +687,12 @@ static void airAction(int x,int y){
         if(!a->caught){tell("Catch two bars to edit the notes");return;}
         int k=(y-82)/17,i=x/20+16*airBar;
         uint8_t *note=&a->loop[i][k];
-        checkpoint();*note=*note?0:60+project.key+((const int[]){0,7,12,-5})[k];
+        checkpoint();*note=*note?0:60+project.key-(project.key>6?12:0)+((const int[]){0,7,12,-5})[k];
     }else if(y<180){
         if(a->caught){airBar=x<160?0:1;return;}
         checkpoint();
         if(x<80)a->heads=a->heads%4+1;
-        else if(x<160)a->layout=(a->layout+1)%3;
+        else if(x<160)a->layout=(a->layout+1)%11;
         else if(x<240)a->follow=!a->follow;
         else a->seed=a->seed*1664525u+1013904223u;
     }else{
@@ -790,7 +855,7 @@ static void touch(int x,int y){
     if(page==DJ_PAGE&&y>=212&&x>=160&&x<240){
         if(writer||voiceWorker||takePending){tell("Finish the audio job before cueing");return;}
         LightLock_Lock(&lock);
-        int busy=synth.trackIndex||synth.queuedPattern||synth.writeMotion||synth.breathWrite;
+        int busy=synth.trackIndex||synth.queuedPattern||synth.writeMotion||synth.breathWrite||synth.nature.writing;
         LightLock_Unlock(&lock);
         if(busy){tell("Finish arrangement or motion before cueing");return;}
         if(!save())return;
@@ -1029,10 +1094,16 @@ static void touch(int x,int y){
             else{*sh=(StepShape){0};hit=send=0;}
             *rule=4*send+hit;
         }
-    }else if(page==PADS){if(padMode==4&&y>=50)airAction(x,y);else padAction(x,y);
-    }else if(page==PATTERN&&y>=117&&y<138&&x>=128){padWrite=0;page=PADS;
-        if(x>=224){padMode=4;tell("Tap Air to start / Catch saves two bars");}
-        else if(padMode==4)padMode=0;
+    }else if(page==PADS){
+        if(padMode==6)grooveAction(x,y);
+        else if(padMode==5)natureAction(x,y);
+        else if(padMode==4&&y>=50)airAction(x,y);else padAction(x,y);
+    }else if(page==PATTERN&&y>=117&&y<138&&x>=56){
+        padWrite=0;page=PADS;
+        if(x>=254){padMode=5;tell("Pick weather / rub the bowl to play");}
+        else if(x>=188){padMode=4;tell("Tap Air to start / Catch saves two bars");}
+        else if(x>=122){padMode=6;grooveBar=0;tell("Choose a rhythm / Undo takes it back");}
+        else padMode=0;
     }else if(page==SONGS){
         if(y>=122&&y<152){checkpoint();launchPattern(&synth,&project,x/80);tell(synth.queuedPattern?"Pattern queued for next bar":"Pattern ready");}
         if(y>=156&&y<184&&x>=240){if(synth.liveNext)tell("Stage replaces queued Live action");enterStage(&synth,&project);page=STAGE_PAGE;}
@@ -1147,7 +1218,7 @@ static void touch(int x,int y){
         }else if(y>=70&&y<182){
             int l=(y-70)/28;
             if(x>=45&&(x<83||x>=269)){
-                int original=l==2?11:6,count=original+(l<2?15:11);
+                int original=l==2?11:6,count=original+(l<2?19:12);
                 int at=project.timbre[l]?original+project.timbre[l]-1:project.source[l];
                 at=(at+(x<83?count-1:1))%count;checkpoint();
                 if(l>=2)project.synth[l-2].on=0;
@@ -1370,6 +1441,17 @@ int main(void){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
             }else touch(t.px,t.py);
         }
+        if(bowlDrag){
+            touchPosition finger={0};if(held&KEY_TOUCH)hidTouchRead(&finger);
+            LightLock_Lock(&lock);
+            if(page!=PADS||padMode!=5||!(held&KEY_TOUCH)){
+                bowlDrag=0;synth.nature.input=0;
+            }else if(!(down&KEY_TOUCH)){
+                if(bowlDrag==1)moveBowl(finger.px,finger.py);
+                else project.nature.volume=limit(((int)finger.px-8)*100/304,0,100);
+            }
+            LightLock_Unlock(&lock);
+        }
         if(!(held&KEY_TOUCH)||page!=DJ_PAGE){deckHold=deckFeedback=0;}
         if(deckFeedback){
             touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
@@ -1511,10 +1593,27 @@ int main(void){
         editBar%=project.bars;
         if(page==PADS&&!synth.playing)padWrite=0;
         if(page==WORD_ECHO){panel.clipView=clipView;panel.clipEdge=clipEdge;}
+        static unsigned lastAirTime;
+        for(int k=0;k<4;k++){
+            if(panel.airGlow[k])panel.airGlow[k]--;
+            if(synth.air.time!=lastAirTime&&synth.air.lit[k]&&project.air.on&&project.air.level&&!synth.soloMask){
+                panel.airGlow[k]=12;panel.airPitch[k]=synth.air.lit[k];
+            }
+        }
+        lastAirTime=synth.air.time;
         if(page==PADS&&padMode==4){
             panel.airAt=(synth.air.time-1)&31;panel.airCount=synth.air.count;panel.airBar=airBar;
             memcpy(panel.airGrid,project.air.caught?project.air.loop:synth.air.history,sizeof panel.airGrid);
         }
+        if(!synth.playing&&synth.nature.writing){
+            synth.nature.writing=0;project.nature.repeat=synth.nature.steps>0;changed();
+        }
+        panel.bowlWriting=synth.nature.writing;
+        if(page==PADS&&padMode==5){
+            panel.bowlForce=synth.nature.input?synth.nature.input:project.nature.repeat&&synth.playing?synth.nature.playing:0;
+            panel.bowlWriting=synth.nature.writing;panel.bowlSteps=synth.nature.steps;panel.bowlPhase=bowlPhase;
+        }
+        panel.grooveTarget=grooveTarget;panel.grooveBar=grooveBar;
         panel.padMode=padMode;panel.padWrite=padWrite;panel.padAccent=padAccent;panel.padEighth=padEighth;
         if(!synth.playing)synth.writeMotion=0;
         if(page!=XY_PAGE||!synth.playing)synth.padMotionWrite=0;
@@ -1620,7 +1719,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     closeMicrophone(&micClip);

@@ -207,6 +207,17 @@ def producer(bank, lane):
 
 
 def write_studio_bank(out):
+    from chicago import chicago
+    for lane, peak in [(2, 27200), (3, 23400)]:
+        notes = [round(v * peak) for v in chicago(RATE, lane)]
+        out.write(f'static const int16_t house{lane}[]={{\n')
+        for i in range(0,len(notes),32):
+            out.write(','.join(map(str,notes[i:i+32]))+',\n')
+        out.write('};\n')
+    out.write('static const Sample houseBank[]={\n')
+    for lane in (2,3):
+        out.write(f'{{house{lane},sizeof(house{lane})/2,SR,1,0,0,0}},\n')
+    out.write('};\n')
     for bank in range(11):
         for lane in range(4):
             data = (instrument if bank<4 else circuit if bank<7 else producer)(bank, lane)

@@ -4,6 +4,16 @@
 #define SR 32728
 #define STEPS 64
 #include "air_sound.h"
+#include "weather.h"
+#include "bowl.h"
+typedef struct {
+    uint8_t texture,volume,degree,repeat,curve[32];
+} Nature;
+typedef struct {
+    Weather weather;
+    Bowl bowl;
+    int input,writing,steps,playing,decay,linger;
+} NatureRun;
 typedef struct {
     uint32_t seed;
     uint8_t on,tone,level,chance,heads,caught,follow,layout;
@@ -78,7 +88,11 @@ typedef struct {
     uint32_t formSeed;
     uint8_t keys[4][STEPS]; // 0 chord, 1..8 keyboard
     Air air;
+    Nature nature;
 } Project;
+static inline int hasAir(const Project *p){
+    return p->air.on||p->nature.texture||p->nature.repeat;
+}
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
 typedef struct {int count;WordSpan span[];} WordMap;
@@ -97,6 +111,7 @@ enum {REPEAT_HISTORY=32768,REPEAT_EDGE=64,REPEAT_MAX=SR*60/70+1};
 typedef struct {float lo[2],mid[2],env,low,high,amount;} StripState;
 typedef struct {
     AirRun air;
+    NatureRun nature;
     void (*noteEvent)(void *,int,int,int);
     void *noteContext;
     int liveNext,liveNow,recallCount,nextPart;
@@ -128,6 +143,10 @@ typedef struct {
 const char *timbreName(int bank,int lane);
 /* Freeze the last automated position in the render copy before the export tail. */
 static inline void holdTailPad(const Engine *e,Project *p){
+    if(p->motionOn&&!e->writeMotion&&e->step>=0&&e->step<STEPS){
+        p->filter=p->motion[e->step];
+        if(p->resMotionOn)p->resonance=p->motionRes[e->step];
+    }
     if(p->padMotionOn&&!e->padMotionWrite&&e->step>=0&&e->step<STEPS){
         p->morph=p->padMorph[e->step];p->room=p->padRoom[e->step];
     }

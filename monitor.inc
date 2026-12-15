@@ -26,6 +26,63 @@ static void instrument(Screen s,int l,int y,int hit,int color){
         }break;
     }
 }
+static const signed char airOrbit[12][2]={
+    {12,0},{10,6},{6,10},{0,12},{-6,10},{-10,6},
+    {-12,0},{-10,-6},{-6,-10},{0,-12},{6,-10},{10,-6}
+};
+static void airArc(Screen s,int x,int y,int r,int phase,int color){
+    for(int j=0;j<3;j++){
+        int a=(phase+j)%12,b=(a+1)%12;
+        linePx(s,x+r*airOrbit[a][0]/12,y+r*airOrbit[a][1]/12,
+            x+r*airOrbit[b][0]/12,y+r*airOrbit[b][1]/12,color);
+    }
+}
+static void airLayer(Screen s,const Panel *v){
+    const int headColor[]={AMB,MINT,0x85bcfa,0xe8a7dc};
+    rect(s,303,32,97,121,BG);type(s,307,37,"AIR",MINT,1);
+    rect(s,329,40,64,1,MID);
+    for(int h=0;h<4;h++){
+        int x=315+23*h;
+        linePx(s,x,55,x,149,WELL);
+        rect(s,x-2,55,5,1,MID);rect(s,x-2,149,5,1,MID);
+    }
+    /* Color identifies the head, height shows pitch, and glow sheds arcs. */
+    for(int h=0;h<4;h++){
+        int g=v->airGlow[h],pitch=v->airPitch[h];
+        if(g<0)g=0;
+        if(g>12)g=12;
+        if(pitch<36)pitch=36;
+        if(pitch>96)pitch=96;
+        int x=315+23*h,y=138-(pitch-36)*70/60,c=g?headColor[h]:MID;
+        int r=2+g/4,phase=(pitch+2*g+(v->step<0?0:v->step)+3*h)%12;
+        if(g){
+            airArc(s,x,y,6+g/4,phase,c);
+            if(g>4)airArc(s,x,y,6+g/4,phase+6,c);
+            for(int j=0;j<4;j++)if(g>3*j){
+                int a=(phase+3*j+2)%12,d=8+g/3;
+                int px=x+d*airOrbit[a][0]/12,py=y+d*airOrbit[a][1]/12;
+                rect(s,px,py,1+(g>8),1+(g>8),c);
+            }
+        }
+        switch(h){
+        case 0:
+            ellipsePx(s,x,y,r,r,c);
+            if(r>2)ellipsePx(s,x,y,r-2,r-2,BG);
+            break;
+        case 1:
+            linePx(s,x,y-r,x+r,y,c);linePx(s,x+r,y,x,y+r,c);
+            linePx(s,x,y+r,x-r,y,c);linePx(s,x-r,y,x,y-r,c);
+            break;
+        case 2:
+            linePx(s,x-r,y-r,x+r,y+r,c);linePx(s,x+r,y-r,x-r,y+r,c);
+            rect(s,x-1,y-1,3,3,c);break;
+        case 3:
+            linePx(s,x,y-r,x+r,y+r,c);linePx(s,x+r,y+r,x-r,y+r,c);
+            linePx(s,x-r,y+r,x,y-r,c);break;
+        }
+        if(g>8)rect(s,x,y,1,1,TXT);
+    }
+}
 static void monitor(Screen s,const Panel *v,int mask,int bar){
     const int colors[]={AMB,0xf7d984,MINT,0x85bcfa,0xe8a7dc};
     int col=v->step<0?-1:v->step%16;
@@ -56,6 +113,7 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
         if(mute)type(s,307,y+5,"MUTED",RED,1);
         else for(int i=0;i<18;i++)rect(s,305+5*i,y+3,4,11,v->meters[l]>i?c:WELL);
     }
+    if(v->p.air.on&&v->page==PADS&&v->padMode==4)airLayer(s,v);
     if(v->lesson)return;
     type(s,6,162,"OUTPUT",DIM,1);type(s,212,162,"ECHO RETURN",DIM,1);
     for(int i=0;i<96;i++){

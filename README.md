@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Install with FBI
+## Try the 0.17.0 prerelease
+
+[House 120 performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.17.0/House-120.mp4) · [Grooves, Air and Bowl](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.17.0/Dub-Pocket-17.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.17.0)
+
+Both videos use the host engine. The ZIP includes the editable House 120 groove. [Try it in four steps](PLAY.md#play-house-120). Back up projects before upgrading. New saves use DP22.
+
+## Install with FBI (stable 0.15.0)
 
 <img align="right" width="235" src="docs/install-fbi-015.png" alt="FBI Remote Install QR for Dub Pocket 0.15.0, app only">
 

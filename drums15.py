@@ -133,16 +133,22 @@ def drum15(lane, variant):
 def write_drums15(out):
     """Emit C arrays in the same shape as studio_bank.write_studio_bank."""
     for lane in range(2):
-        for variant in range(4):
-            data = drum15(lane, variant)
+        for variant in range(8):
+            if variant<4:
+                data = drum15(lane, variant)
+            else:
+                from drum17 import drum17
+                raw = drum17(32728,variant-4,lane)
+                peak = max(map(abs,raw)) or 1
+                data = [round(v * TARGET[lane] / peak) for v in raw]
             out.write(f'static const int16_t drum15_{lane}{variant}[]={{\n')
             for i in range(0, len(data), 32):
                 out.write(','.join(map(str, data[i:i + 32])) + ',\n')
             out.write('};\n')
-    out.write('static const Sample drum15Bank[2][4]={\n')
+    out.write('static const Sample drum15Bank[2][8]={\n')
     for lane in range(2):
         row = []
-        for variant in range(4):
+        for variant in range(8):
             name = f'drum15_{lane}{variant}'
             row.append(f'{{{name},sizeof({name})/2,SR,1,0,0,0}}')
         out.write('{' + ','.join(row) + '},\n')

@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include "rack.h"
+#include "arp17.h"
 #include "guide.h"
 #include "version.h"
 #include <string.h>
@@ -141,6 +142,46 @@ static void phraseScreen(Screen s,const PhraseEdit *e){
     button(s,0,200,80,40,"Cancel",0);button(s,80,200,80,40,"Clear",0);
     button(s,160,200,160,40,phraseReady(e)?"Apply + hear":"Enter words",phraseReady(e));
 }
+#include "groove_patterns.h"
+static void grooveScreen(Screen s,const Panel *v){
+    const char *targets[]={"< Back","Drums","Bass","Both"};char b[40];
+    for(int i=0;i<4;i++)button(s,i*80,23,80,27,targets[i],i==v->grooveTarget+1);
+    for(int i=0;i<12;i++){
+        int x=(i%3*320+2)/3,y=51+32*(i/3);
+        button(s,x,y,((i%3+1)*320+2)/3-x,32,grooveNames[i],0);
+        rect(s,x+4,y+5,2,22,(i/3)&1?AMB:MINT);
+    }
+    if(v->grooveBar)snprintf(b,sizeof b,"Change bar %d only >",v->grooveBar);
+    else strcpy(b,"Change all bars >");
+    button(s,0,180,320,30,b,0);
+}
+static void natureScreen(Screen s,const Panel *v){
+    const Nature *p=&v->p.nature;char b[40];
+    const char *names[]={"< Back","Dry","Rain","Wind","Shore"};
+    for(int i=0;i<5;i++)button(s,i*64,23,64,27,names[i],i==p->texture+1);
+    int force=v->bowlForce;
+    for(int k=0;k<5;k++){
+        int r=51-6*k+(force*(k+1)/65),x=80+r,y=114;
+        float u=r,w=0;
+        for(int j=1;j<=40;j++){
+            float t=.98768834f*u-.15643447f*w;
+            w=.15643447f*u+.98768834f*w;u=t;
+            int nx=80+(int)roundf(u),ny=114+(int)roundf(w);
+            linePx(s,x,y,nx,ny,k==0?AMB:k==1?MINT:force>k*16?TXT:MID);x=nx;y=ny;
+        }
+    }
+    if(force){float a=.19634954f*v->bowlPhase;rect(s,77+47*cosf(a),111-47*sinf(a),6,6,TXT);}
+    type(s,60,110,"CIRCLE",TXT,1);
+    snprintf(b,sizeof b,"Bowl note  %d >",p->degree+1);
+    button(s,162,51,158,32,b,0);
+    if(v->bowlWriting)snprintf(b,sizeof b,"Write %d / 32",v->bowlSteps);
+    else strcpy(b,"Write 2 bars");
+    button(s,162,83,158,33,b,v->bowlWriting);
+    button(s,162,116,158,32,p->repeat?"Replay on":"Replay off",p->repeat);
+    button(s,162,148,158,30,"Clear motion",0);
+    snprintf(b,sizeof b,"Weather level  %d",p->volume);
+    button(s,0,180,320,31,b,0);rect(s,8,205,304*p->volume/100,2,AMB);
+}
 static void airScreen(Screen s,const Panel *v){
     const Air *a=&v->p.air;char b[40];
     if(!a->heads){
@@ -168,7 +209,7 @@ static void airScreen(Screen s,const Panel *v){
         button(s,0,150,160,30,"Edit bar 1",!bar);button(s,160,150,160,30,"Edit bar 2",bar);
     }else{
         snprintf(b,sizeof b,"%d parts",a->heads);button(s,0,150,80,30,b,0);
-        button(s,80,150,80,30,((const char*[]){"Slow","Pulse","Drift"})[a->layout],0);
+        button(s,80,150,80,30,a->layout>=3?arpNames[a->layout-3]:((const char*[]){"Slow","Pulse","Drift"})[a->layout],0);
         button(s,160,150,80,30,a->follow?"Follow":"Root",a->follow);button(s,240,150,80,30,"New notes",0);
     }
     snprintf(b,sizeof b,"Chance %d%%",a->chance);
@@ -304,6 +345,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,106,185,106,26,b,rule>>2);
         button(s,212,185,108,26,"Reset shape",0);
     }else if(v->page==PADS){
+        if(v->padMode==5)natureScreen(s,v);
+        else if(v->padMode==6)grooveScreen(s,v);
+        else{
         const char *mode[]={"< Back","Kit","Bass","Chops","Keys","Air"};
         for(int i=0;i<6;i++)button(s,i*320/6,23,(i+1)*320/6-i*320/6,26,mode[i],v->padMode==i-1);
         if(v->padMode==4)airScreen(s,v);
@@ -323,6 +367,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         }
         button(s,0,177,126,33,v->padWrite?"Overdub on":"Overdub",v->padWrite);
         button(s,126,177,106,33,v->padEighth?"Snap 1/8":"Snap 1/16",0);button(s,232,177,88,33,"Accent",v->padAccent);
+        }
         }
     }else if(v->page==STAGE_PAGE){
         const Stage *st=&v->stage;
@@ -499,7 +544,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     }else if(v->page==BASSLINE){
         button(s,0,23,70,28,"< Kit",0);int patch=v->p.source[2];int imported=v->p.file[2][0]&&!(v->p.useFactory&4);
         button(s,70,23,142,28,imported?"User bass":v->p.timbre[2]?timbreName(v->p.timbre[2],2):patch>=6?extraBassNames[patch-6]:patches[patch][2],0);
-        int acid=!imported&&(v->p.timbre[2]==6||(!v->p.timbre[2]&&patch>=9));
+        int acid=!imported&&(v->p.timbre[2]==6||v->p.timbre[2]==11||(!v->p.timbre[2]&&patch>=9));
         if(acid)snprintf(b,sizeof b,"Squelch %d",v->p.squelch);else strcpy(b,"Try acid");
         button(s,212,23,108,28,b,acid);
         for(int i=0;i<8;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*40,54,40,28,b,v->degree==i+1);}
@@ -536,7 +581,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Feel %s",((const char*[]){"Tight","Light","Loose"})[v->p.feel]);button(s,160,23,160,30,b,0);
         for(int i=0;i<4;i++){snprintf(b,sizeof b,"%s%d %c",i<2?"BPM":"SWG",i<2?v->p.bpm:v->p.swing,i%2?'+':'-');button(s,i*80,55,80,29,b,0);}
         for(int i=0;i<3;i++){snprintf(b,sizeof b,"%d bar",1<<i);button(s,i*106,87,106,29,b,v->p.bars==(1<<i));}
-        type(s,8,126,"VARIATION LOCKS",DIM,1);button(s,128,117,96,21,"Play pads",0);button(s,224,117,96,21,"Air >",v->p.air.on);
+        type(s,8,126,"LOCKS",DIM,1);
+        button(s,56,117,66,21,"Play pads",0);button(s,122,117,66,21,"Grooves",0);
+        button(s,188,117,66,21,"Air >",v->p.air.on);button(s,254,117,66,21,"Bowl",v->p.nature.repeat||v->p.nature.texture);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
         button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
     }else if(v->page==FX){
@@ -563,9 +610,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(v->takeState==4)strcpy(b,"Retry save take");else if(v->takeState==3)strcpy(b,"Finishing WAV");
         else if(v->recording)snprintf(b,sizeof b,"Save take   %02d:%02d",v->seconds/60,v->seconds%60);else strcpy(b,"Record take");
         button(s,4,48,312,43,b,v->recording);int passes=patternPasses(&v->p);
-        if(v->writing==2)snprintf(b,sizeof b,"Writing loop %d%%",v->jobPercent);else if(v->p.air.on)snprintf(b,sizeof b,"Loop / %d bar%s",v->p.bars,v->p.bars==1?"":"s");else strcpy(b,"Export loop");
+        if(v->writing==2)snprintf(b,sizeof b,"Writing loop %d%%",v->jobPercent);else if(hasAir(&v->p))snprintf(b,sizeof b,"Loop / %d bar%s",v->p.bars,v->p.bars==1?"":"s");else strcpy(b,"Export loop");
         if(passes>1){
-            button(s,4,95,156,43,b,0);if(v->writing==5)snprintf(b,sizeof b,"Writing cycle %d%%",v->jobPercent);else if(v->p.air.on)snprintf(b,sizeof b,"Cycle / %d bars",passes*v->p.bars);else snprintf(b,sizeof b,"Cycle / %d passes",passes);button(s,160,95,156,43,b,0);
+            button(s,4,95,156,43,b,0);if(v->writing==5)snprintf(b,sizeof b,"Writing cycle %d%%",v->jobPercent);else if(hasAir(&v->p))snprintf(b,sizeof b,"Cycle / %d bars",passes*v->p.bars);else snprintf(b,sizeof b,"Cycle / %d passes",passes);button(s,160,95,156,43,b,0);
         }else button(s,4,95,312,43,b,0);
         button(s,4,142,156,34,"Save project",0);button(s,160,142,156,34,"Mic sampler",0);if(v->writing==3)snprintf(b,sizeof b,"Writing track %d%%",v->jobPercent);else strcpy(b,"Export track");
         button(s,4,178,156,32,b,0);button(s,160,178,156,32,"Album >",0);

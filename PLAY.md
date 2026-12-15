@@ -1,4 +1,4 @@
-# Dub Pocket 0.16.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.17.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,16 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the nine supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the eleven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Play House 120
+
+Open **Grid > New > Open saved songs > Song packs**. Import **House 120** and press Play. The pack contains the editable groove. Try muting bass and percussion, then bring them back one at a time. The video adds live mutes, filter sweeps and throws.
+
+- Tap **Pattern > Grooves**. Choose **Drums**, **Bass** or **Both**, then tap a rhythm. The bottom strip switches between all bars and a single bar. Locked lanes and pinned steps stay put. Press **Y** to undo.
+- Open **Pattern > Air** and start Air. Tap the pattern name to cycle through Slow, Pulse, Drift and eight melodic rhythms. Try one head with Follow on. If a phrase is caught, release it with Evolve to hear a new pattern.
+- Open **Pattern > Bowl**. Tap Rain, Wind or Shore and slide Weather level. Circle the rim with the stylus. Tap **Write 2 bars** and circle again. Replay starts after 32 steps. **Clear motion** erases the gesture. Dry turns off weather.
+- A live take keeps at least two seconds of release and can extend to twelve seconds for long echoes. Loop length stays exact. Air, bowl and weather share the sixth stem.
 
 ## Catch a melody
 
@@ -91,7 +100,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP21. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP22. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

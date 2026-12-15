@@ -21,10 +21,11 @@ const char *timbreName(int bank,int lane){
         {"Cloud kick","Silk wash","Slow chorus","Aurora pad"},
         {"Clip kick","Tick rim","Square acid","Switch stab"}
     };
-    static const char *const drums[2][4]={
-        {"House punch","Tech rumble","Trance snap","Garage sub"},
-        {"Closed hat","Open metal","Shaker","Ride ping"}};
-    if(bank>=12&&bank<=15&&lane>=0&&lane<2)return drums[lane][bank-12];
+    static const char *const drums[2][8]={
+        {"House punch","Tech rumble","Trance snap","Garage sub","Warehouse","Deep sub","House drive","UK punch"},
+        {"Closed hat","Open metal","Shaker","Ride ping","Steel tick","Air hat","House hat","UK shuffle"}};
+    if(bank>=12&&bank<=19&&lane>=0&&lane<2)return drums[lane][bank-12];
+    if(bank==12&&lane>=2&&lane<=3)return lane==2?"Round analog":"Warm tine";
     return bank>=1&&bank<=11&&lane>=0&&lane<4?names[bank-1][lane]:"Original";
 }
 static const uint8_t starterMutes[]={28,0,5,0};
@@ -405,9 +406,10 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int custom=!hit&&!(p->useFactory&(1<<lane))&&e->own[lane].frames>0;
     int patch=hit?hit-1:p->source[lane];
     int bank=!hit&&!custom?p->timbre[lane]:0;
-    if(bank>(lane<2?15:11))bank=0;
+    if(bank>(lane<2?19:12))bank=0;
     Sample s;
     if(custom)s=e->own[lane];
+    else if(bank==12&&lane>=2)s=houseBank[lane-2];
     else if(bank>=12)s=drum15Bank[lane][bank-12];
     else if(bank)s=studioBank[bank-1][lane];
     else if(lane==2&&patch>=6&&patch<=10)s=extraBass[patch-6];
@@ -568,7 +570,7 @@ void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
     e->sirenLeft=SR*10;}
 #include "air.inc"
 static void tick(Engine *e,Project *p){
-    int firstBar=e->step<0||e->stage.mode==STAGE_ARMED;
+    int firstBar=e->step<0||(e->stage.mode==STAGE_ARMED&&e->step%16==15);
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
         if(e->nextPart>0&&e->nextPart<=p->sectionCount){
             e->trackIndex=e->nextPart;e->nextPart=0;e->sectionBar=0;e->step=-1;
@@ -616,6 +618,13 @@ static void tick(Engine *e,Project *p){
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
     airTick(e,p,firstBar,overlay);
+    NatureRun *nr=&e->nature;
+    unsigned index=(e->air.time-1)&31;
+    if(nr->writing){
+        p->nature.curve[index]=(uint8_t)nr->input;
+        if(++nr->steps>=32){nr->writing=0;p->nature.repeat=1;}
+    }
+    nr->playing=p->nature.curve[index];
     int firstMoodBar=e->moodBar+8-e->step/16;
     e->selectiveDelay=0;
     for(int l=0;l<4&&!e->selectiveDelay;l++)for(int bar=0;bar<p->bars;bar++){
@@ -1011,6 +1020,24 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
                 memset(&e->air.sound,0,sizeof e->air.sound);e->air.gain=0;
             }
         }
+        NatureRun *nr=&e->nature;
+        if(!e->stemOnly||e->stemOnly==6){
+            float (*ambience)[2]=ducking?duckBus:tonal;
+            float gain=e->soloMask?0:1;
+            if(p->nature.texture)nr->linger=SR;
+            if(nr->linger>0){
+                weatherMix(&nr->weather,ambience,n,p->nature.texture,gain*p->nature.volume*.01f);
+                if((nr->linger-=n)<=0)memset(&nr->weather,0,sizeof nr->weather);
+            }
+            int pressure=nr->input?nr->input:
+                p->nature.repeat&&e->playing&&!nr->writing?nr->playing:0;
+            if(pressure)nr->decay=SR*7;
+            if(nr->decay>0){
+                int note=48+p->key+moodTone(p->nature.degree,0);
+                bowlMix(&nr->bowl,ambience,n,note,pressure,gain);
+                if((nr->decay-=n)<=0)memset(&nr->bowl,0,sizeof nr->bowl);
+            }
+        }
         if(e->stealLeft){
             int count=e->stealLeft<n?e->stealLeft:n;
             for(int i=0;i<count;i++){
@@ -1023,7 +1050,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             }
             e->stealLeft-=count;
         }
-        int fc=(p->motionOn&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
+        int fc=(p->motionOn&&e->playing&&!e->writeMotion&&e->step>=0)?p->motion[e->step]:p->filter;
         float target=.025f+.83f*(fc*.01f)*(fc*.01f);
         if(e->trackIndex&&p->energy[e->trackIndex-1]&&!p->motionOn){
             int part=e->trackIndex-1;
@@ -1034,7 +1061,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             tone=tone<12?12:tone>100?100:tone;
             target=.025f+.83f*tone*tone*.0001f;
         }
-        int res=p->motionOn&&p->resMotionOn&&!e->writeMotion&&e->step>=0?p->motionRes[e->step]:p->resonance;
+        int res=p->motionOn&&p->resMotionOn&&e->playing&&!e->writeMotion&&e->step>=0?p->motionRes[e->step]:p->resonance;
         float amount=res>=100?1.f:res*.01f;
         int resActive=amount>0||e->resWet>.00001f;
         float g=0,damping=0,trim=1,wet=0;
@@ -1075,8 +1102,9 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             if(e->sirenValid<delay)e->sirenValid++;
             e->sirenAt=at+1==delay?0:at+1;
             trail=.72f*e->sirenLow;
-            mix[0]+=siren[i][0]+trail;
-            mix[1]+=siren[i][1]+.48f*e->sirenLow+.24f*side;
+            float fade=e->sirenLeft<SR/2?e->sirenLeft/(SR*.5f):1.f;
+            mix[0]+=(siren[i][0]+trail)*fade;
+            mix[1]+=(siren[i][1]+.48f*e->sirenLow+.24f*side)*fade;
             if(!--e->sirenLeft){
                 e->sirenAt=e->sirenTime=e->sirenValid=0;e->sirenLow=0;
             }

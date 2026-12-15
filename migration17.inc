@@ -1,0 +1,108 @@
+static uint32_t migration17Hash(const void *data,size_t bytes){
+    const unsigned char *p=(const unsigned char *)data;
+    uint32_t h=2166136261u;
+    while(bytes--)h=(h^*p++)*16777619u;
+    return h;
+}
+
+static int migration17Write(const char *path,const char magic[4],
+                            uint32_t seq,const Project *p,size_t bytes){
+    FILE *f=fopen(path,"wb");
+    uint32_t sum=migration17Hash(p,bytes);
+    int ok=f&&fwrite(magic,1,4,f)==4&&fwrite(&seq,4,1,f)==1&&
+           fwrite(&sum,4,1,f)==1&&fwrite(p,1,bytes,f)==bytes;
+    if(f&&!ok)fclose(f);
+    else if(f)ok=!fclose(f);
+    return ok;
+}
+
+static int migration17ReadBytes(const char *path,unsigned char *out,size_t cap,
+                                 size_t *count){
+    FILE *f=fopen(path,"rb");
+    long length;
+    if(!f)return 0;
+    if(fseek(f,0,SEEK_END)){fclose(f);return 0;}
+    length=ftell(f);
+    if(length<0||(unsigned long)length>cap||fseek(f,0,SEEK_SET)){
+        fclose(f);return 0;
+    }
+    *count=(size_t)length;
+    if(fread(out,1,*count,f)!=*count){fclose(f);return 0;}
+    return !fclose(f);
+}
+
+static void testMigration17(void){
+    const char *dir="migration17";
+    const size_t oldBytes=offsetof(Project,nature);
+    const size_t dp21Bytes=12+oldBytes;
+    unsigned char before[12+sizeof(Project)],after[12+sizeof(Project)];
+    size_t beforeCount,afterCount;
+    Project p,q,roundTrip;
+    FILE *f;
+    uint32_t sum;
+
+    remove("migration17/session0.dp");
+    remove("migration17/session1.dp");
+    remove("migration17/pre15.dp");
+    remove("migration17/pre15.tmp");
+    assert(dpMkdir(dir)==0);
+
+    quickStart(&p,3);
+    p.bpm=137;p.swing=64;p.air.on=1;p.air.tone=2;p.air.chance=73;
+    p.air.heads=3;p.air.loop[7][2]=64;
+    p.nature.texture=3;p.nature.volume=91;p.nature.degree=6;p.nature.repeat=1;
+    p.nature.curve[0]=4;p.nature.curve[31]=97;
+    assert(migration17Write("migration17/session0.dp","DP21",41,&p,oldBytes));
+    assert(migration17ReadBytes("migration17/session0.dp",before,sizeof before,
+                                &beforeCount)&&beforeCount==dp21Bytes);
+
+    assert(readProject(dir,&q));
+    assert(!memcmp(&p,&q,oldBytes));
+    assert(!q.nature.texture&&!q.nature.volume&&!q.nature.degree&&!q.nature.repeat);
+    for(int i=0;i<32;i++)assert(!q.nature.curve[i]);
+
+    f=fopen("migration17/session0.dp","r+b");assert(f);
+    assert(fseek(f,8,SEEK_SET)==0&&fwrite("\0\0\0\0",1,4,f)==4);
+    fclose(f);
+    assert(!readProject(dir,&roundTrip));
+    assert(migration17Write("migration17/session0.dp","DP21",41,&p,oldBytes));
+
+    q.nature.texture=3;q.nature.volume=100;q.nature.degree=7;q.nature.repeat=1;
+    q.nature.curve[0]=100;q.nature.curve[31]=100;
+    assert(saveProject(dir,&q));
+    assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
+    assert(readBackup(dir,&roundTrip)&&!memcmp(&p,&roundTrip,oldBytes));
+    assert(migration17ReadBytes("migration17/pre15.dp",after,sizeof after,
+                                &afterCount)&&afterCount==beforeCount);
+    assert(!memcmp(before,after,beforeCount));
+
+    assert(migration17ReadBytes("migration17/session1.dp",after,sizeof after,
+                                &afterCount)&&afterCount==12+sizeof(Project));
+    assert(!memcmp(after,"DP22",4));
+    memcpy(&sum,after+8,4);
+    assert(sum==migration17Hash(after+12,sizeof(Project)));
+
+    remove("migration17/session0.dp");
+    {
+        Project bad=q;
+        uint8_t *extremes[]={&bad.nature.texture,&bad.nature.volume,
+                             &bad.nature.degree,&bad.nature.repeat,
+                             &bad.nature.curve[0]};
+        uint8_t values[]={4,101,8,2,101};
+        for(int i=0;i<5;i++){
+            bad=q;*extremes[i]=values[i];
+            assert(migration17Write("migration17/session1.dp","DP22",42,
+                                    &bad,sizeof bad));
+            assert(!readProject(dir,&roundTrip));
+        }
+    }
+    assert(migration17Write("migration17/session1.dp","DP22",42,&q,sizeof q));
+    assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
+
+    remove("migration17/session0.dp");
+    remove("migration17/session1.dp");
+    remove("migration17/pre15.dp");
+    remove("migration17/pre15.tmp");
+    assert(dpRmdir(dir)==0);
+    puts("PASS DP21 to DP22 natural migration, Nature extremes, hashes, legacy backup byte equality");
+}

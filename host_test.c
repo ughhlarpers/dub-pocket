@@ -16,6 +16,10 @@ static int16_t block[2048],other[2048];
 static void run(Engine *e,Project *p,int frames){
     while(frames){int n=frames>1024?1024:frames;render(e,p,block,n);frames-=n;}
 }
+#include "siren_test.inc"
+#include "arp17.h"
+#include "arpcheck.inc"
+#include "nature_stress.inc"
 static void checkSoundBank(void){
     Project p,q;starter(&p);resetEngine(&a);a.playing=0;
     for(int l=0;l<4;l++)for(int k=0;k<(l==2?11:6);k++){
@@ -262,7 +266,39 @@ static void checkAlbums(void){
 #include "studio_checks.h"
 #include "stem_checks.h"
 #include "presets.h"
+#include "migration17.inc"
+#include "groove_patterns.h"
+#include "bass_patterns.h"
 int main(int argc,char **argv){
+    testMigration17();
+    {
+        Project p,q;starter(&p);p.bars=4;p.bpm=120;
+        for(int pick=0;pick<12;pick++)for(int bar=0;bar<4;bar++){
+            p.lock=7;q=p;groovePattern(&p,pick,bar);bassPattern(&p,pick,bar);
+            assert(!memcmp(&p,&q,sizeof p));p.lock=0;
+            for(int k=0;k<3;k++)p.composer[0].pinned[bar][k]=1;
+            groovePattern(&p,pick,bar);bassPattern(&p,pick,bar);
+            for(int k=0;k<3;k++)assert(!((p.grid[bar][k]^q.grid[bar][k])&1));
+            assert(p.grid[bar][3]==q.grid[bar][3]);
+        }
+        puts("PASS 12 rhythm sets, 4 bars, preserved locks and pins");
+        resetEngine(&a);a.nature.input=87;a.nature.writing=1;a.stemOnly=6;
+        run(&a,&p,4*SR);
+        assert(!a.nature.writing&&p.nature.repeat&&a.nature.steps==32);
+        for(int i=0;i<32;i++)assert(p.nature.curve[i]==87);
+        p.bars=1;assert(patternPasses(&p)>=2);
+        resetEngine(&a);a.stemOnly=6;run(&a,&p,SR);double energy=0;
+        for(int j=0;j<800;j++)energy+=(double)block[j]*block[j];
+        assert(energy>1e6);
+        puts("PASS singing bowl motion, replay and two-bar cycle");
+        for(int i=1;i<=3;i++){
+            Weather w={0},z={0};float left[1024][2]={0},right[1024][2]={0};
+            weatherMix(&w,left,1024,i,1);weatherMix(&z,right,126,i,1);weatherMix(&z,right+126,898,i,1);
+            assert(!memcmp(left,right,sizeof left));double sum=0;
+            for(int j=0;j<1024;j++)sum+=fabsf(left[j][0]);assert(sum>1);
+        }
+        puts("PASS rain, wind and shore block-size independence");
+    }
     {
         PhraseEdit e={0};
         assert(phraseTap(&e,240,215)==EDIT_KEEP);
@@ -373,6 +409,9 @@ int main(int argc,char **argv){
         for(int j=0;j<2048;j++)power+=(double)block[j]*block[j];
         assert(power>1.e6);run(&a,&siren,SR*9);assert(!a.sirenLeft&&!a.sirenTime);
     }
+    checkSirenTails();
+    checkArps();puts("PASS eight arp styles and chord membership");
+    natureStress();puts("PASS weather and bowl transitions and peak bounds");
     puts("PASS eight styles, protected edits and isolated siren returns");
     {
         Project base,song,reopened;starter(&base);base.bpm=120;base.bars=1;

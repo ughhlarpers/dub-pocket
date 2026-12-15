@@ -8,7 +8,7 @@ int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderP
     char final[320],partial[328],files[6][48]={{0}};
     if(!reserveExportDir(dir,"Stems",p.songName,name,final,partial))return 0;
 
-    int ok=1,done=0,lanes=p.air.on?6:5;
+    int ok=1,done=0,lanes=hasAir(&p)?6:5;
     for(int lane=0;lane<lanes&&ok;lane++){
         ok=renderPass(partial,p,own,files[lane],progress,context,lane+1,stemFileTypes[lane]);
         if(ok)done++;
