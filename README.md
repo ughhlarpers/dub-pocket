@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.44.0 prerelease
+## Try the 0.45.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.45.0) | [Watch voice motion](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.45.0/Higher-Live.mp4) | [Higher · 130 BPM · 3:44](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.45.0/Higher.mp3) | [Mix, vocal samples, MIDI and song pack](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.45.0/Higher-session.zip)
+
+[Record harmony and formant changes](PLAY.md#record-voice-motion) with the mic or typed speech. Higher uses a replayed four-bar gesture plus a separate sustained choir. The solo turns into the full chorus around 0:59. PC render with scripted controls. Console mic and timing checks still pending. 67 packs included. Back up your songs before opening them in this version. New saves use DP42.
+
+## Choir in 0.44.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.44.0) | [Watch a formant sweep](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.44.0/Stay-Live.mp4) | [Stay · 132 BPM · 3:40](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.44.0/Stay.mp3) | [Stereo mix, vocal samples, MIDI and song pack](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.44.0/Stay-session.zip)
 

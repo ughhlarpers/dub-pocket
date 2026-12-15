@@ -1475,13 +1475,14 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
-            if(e->breathWrite==BREATH_WRITING||p->breathReplay){
+            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox){
                 boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
                 while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
                     e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
                 }
                 if(e->breathSub==BREATH_POINTS-1)boundary=0;
             }
+            if(e->liveVox)vocalMotion(e->liveVox,p,e->step,e->breathSub);
             if(e->rolling){
                 double roll=rollBoundary(e,p);if(roll>boundary)boundary=roll;
             }

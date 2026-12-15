@@ -55,6 +55,7 @@ typedef struct {
 typedef struct {uint8_t pattern,bars,harmony,mutes;} Section;
 enum {RIDE_BARS=48, SIREN_HITS=64};
 typedef struct {uint8_t step,phase,voice;} SirenHit;
+typedef struct {uint8_t bars,on,point[STEPS*BREATH_POINTS];} VocalRide;
 typedef struct {uint8_t bars,on,count;SirenHit hit[SIREN_HITS];} SirenLoop;
 typedef struct {uint8_t amount,target;} RidePoint;
 typedef struct {
@@ -154,6 +155,7 @@ typedef struct {
     _Alignas(4) Ride ride[4];
     uint8_t handKit,bassSpan,chordFX,leading;
     SirenLoop calls[4];
+    _Alignas(4) VocalRide vocalRide[4];
 } Project;
 #include "stepfx.h"
 #include "soundsteps.h"

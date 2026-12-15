@@ -1327,6 +1327,12 @@ static void touch(int x,int y){
         page=VOCODER_PAGE;vocMic=1;vocConfirm=0;tell("Using raw mic trim / tap Make WAV");return;
     }
     if(page==LIVE_VOX&&y>=23&&y<212){
+        if(y>=81&&y<146){
+            LightLock_Lock(&lock);
+            VocalRide *r=&project.vocalRide[project.activePattern];
+            if(!voc.writing&&r->on){checkpoint();r->on=0;tell("Manual / tap Loop to replay the saved move");}
+            LightLock_Unlock(&lock);
+        }
         if(y<54&&x>=250){
             LightLock_Lock(&lock);voc.level=voc.level%100+25;LightLock_Unlock(&lock);
         }else if(y<54){
@@ -1352,7 +1358,19 @@ static void touch(int x,int y){
         }else if(y<146){
             formantDrag=1;
             LightLock_Lock(&lock);voc.formant=limit((x+1)/19-8,-8,8);LightLock_Unlock(&lock);
-        }else if(y<175)liveBars=1<<(x*3/320);
+        }else if(y<175){
+            if(x<162){liveBars=1<<(x/54);return;}
+            LightLock_Lock(&lock);
+            VocalRide *r=&project.vocalRide[project.activePattern];
+            if(voc.writing){voc.writing=0;tell("Cancelled / previous motion kept");}
+            else if(x>=243){
+                if(!r->bars)tell("Tap Write to record harmony and formant");
+                else{checkpoint();r->on=!r->on;tell(r->on?"Motion follows pattern":"Motion off / manual controls");}
+            }else if((!wordOn&&!micRing)||!synth.playing)tell("Play and start Mic, Words or Hold first");
+            else if(synth.trackIndex||cue.armed)tell("Exit Track or Cue to record a loop");
+            else{checkpoint();armVocalRide(&voc,&project);tell("Next pattern start / move Formant and harmony");}
+            LightLock_Unlock(&lock);
+        }
         else if(!songBusy()){
             if(x<160){
                 if(liveBars*240>8*project.bpm){tell("Over 8 seconds / choose fewer bars");return;}
@@ -2271,6 +2289,8 @@ int main(void){
             lastRecall=synth.recallCount;
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
         }
+        if(voc.finished){voc.finished=0;changed();tell("Voice motion looping / tap Loop for manual");}
+        panel.singWrite=voc.writing;panel.singLoop=project.vocalRide[project.activePattern].on;
         panel.singStack=voc.stack;panel.singFormant=voc.formant;
         panel.singOn=micRing||voc.source;panel.singSource=voc.source;panel.singLevel=voc.level;panel.singStyle=voc.style;
         panel.singBars=liveBars;panel.singPeak=panel.singOn?(int)fminf(100,voc.meter*240):0;
@@ -2483,7 +2503,7 @@ int main(void){
             if(repaint){drawBottom(gfxGetFramebuffer(GFX_BOTTOM,GFX_LEFT,NULL,NULL),&panel);repaint--;}
             gfxFlushBuffers();gfxSwapBuffers();
         }
-        if(!panel.callWrite&&!panel.rideState&&!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
+        if(!panel.singWrite&&!panel.callWrite&&!panel.rideState&&!panel.bowlWriting&&panel.deleteMode!=2&&!panel.editingText&&dirty&&!panel.recording&&page!=CUE_PAGE&&!panel.xyWrite&&!panel.motionWrite&&!panel.breathWrite&&!writer&&++framesSinceEdit>100)save();
         frame=(frame+1)%600;gspWaitForVBlank();
     }
     aptUnhook(&hook);endLive();closeMicrophone(&micClip);

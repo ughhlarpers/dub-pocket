@@ -136,7 +136,7 @@ static float singWord(LiveVox *v,int bpm){
     int size=w->end-w->start;
     if(size<2)return 0;
     if(v->source==1){
-        int duration=(int)fminf(len*.98f,size*1.06f*SR/s->rate);
+        int duration=(int)fminf(len*.98f,size*.94f*SR/s->rate);
         if(t>=duration)return 0;
         return speechAt(s,w->start+t*(float)(size-1)/duration)*fminf(1,fminf(t/65.f,(duration-t)/220.f));
     }
@@ -148,7 +148,51 @@ static float singWord(LiveVox *v,int bpm){
     float a=speechAt(s,center+u*span),b=speechAt(s,center+(u<.5f?u+.5f:u-.5f)*span);
     return (b+(a-b)*f)*fminf(1,fminf(t/5600.f,(len-t)/6800.f));
 }
+// Commit only a complete pass. A cancelled overdub leaves the old gesture intact.
+void armVocalRide(LiveVox *v,const Project *p){
+    v->owner=p->activePattern;v->points=v->finished=0;v->writing=1;
+    v->draft=(VocalRide){.on=1,.bars=p->bars};
+}
+static void vocalMotion(LiveVox *v,Project *p,int step,int sub){
+    int slot=p->activePattern,at=step*BREATH_POINTS+sub;
+    VocalRide *r=&p->vocalRide[slot];
+    if(v->writing&&(v->owner!=slot||v->draft.bars!=p->bars))v->writing=0;
+    if(v->writing==1&&at==0)v->writing=2;
+    if(v->writing==2){
+        if(at==v->points){
+            v->draft.point[at]=(uint8_t)(17*v->stack+v->formant+8);
+            if(++v->points==16*p->bars*BREATH_POINTS){
+                *r=v->draft;v->writing=0;v->finished=1;
+            }
+        }else if(at!=v->points-1)v->writing=0;
+    }
+    if(!v->writing&&r->on&&r->bars){
+        int value=r->point[at%(16*r->bars*BREATH_POINTS)];
+        v->stack=value/17;v->formant=value%17-8;
+    }
+}
+// A soft voiced layer follows the sung envelope. Paired singers diverge
+// by a few cents, with alternate tones placed on opposite sides.
+static void choirVoices(LiveVox *v,float gate){
+    float strength=fminf(1.f,v->power*29)*gate;
+    v->hallLevel+=(strength-v->hallLevel)*(strength>v->hallLevel?.002f:.00076f);
+    float left=0,right=0;
+    for(int j=0;j<6;j++){
+        float target=v->goal[j/2]*(j&1?1.006f:.994f);
+        if(!v->hallRate[j])v->hallRate[j]=target;
+        v->hallRate[j]+=.003f*(target-v->hallRate[j]);
+        float phase=v->hallPhase[j]+v->hallRate[j];
+        if(phase>=1)phase-=1;
+        v->hallPhase[j]=phase;
+        int t=(int)(phase*256);
+        float voice=cycleSine[t&255]+(.54f+.08f*v->shift)*cycleSine[(2*t)&255]
+                   +.36f*cycleSine[(3*t)&255]+(.12f+.04f*v->shift)*cycleSine[(5*t)&255];
+        if(j&1)right+=voice;else left+=voice;
+    }
+    v->hallL=left*v->hallLevel;v->hallR=right*v->hallLevel;
+}
 static void liveVoxBlock(LiveVox *v,Engine *e,const Project *p,float bus[][2],int n,int edge){
+    if(!e->playing)v->writing=0;
     voxTune(v,e,p);
     if(v->source){
         if(!e->playing)v->bar=0;
@@ -158,7 +202,7 @@ static void liveVoxBlock(LiveVox *v,Engine *e,const Project *p,float bus[][2],in
     for(int i=0;i<n;i++){
         float x=v->source?singWord(v,p->bpm):v->left>0?*v->input++/32768.f:0;
         if(v->left>0)v->left--;
-        v->dc+=.015f*(x-v->dc);x-=v->dc;
+        v->dc+=.021f*(x-v->dc);x-=v->dc;
         v->meter=fmaxf(fabsf(x),v->meter*.9996f);
         v->power+=(fabsf(x)-v->power)*(fabsf(x)>v->power?.012f:.0008f);
         float gate=fminf(1,fmaxf(0,(v->power-.0018f)*250));
@@ -173,6 +217,7 @@ static void liveVoxBlock(LiveVox *v,Engine *e,const Project *p,float bus[][2],in
         }
         float y=.5f*(v->last+v->now);
         if((v->odd^=1)){
+            if(v->width>.0001f||v->stack==3)choirVoices(v,gate);
             float carrier=0;
             // Lead, two answering chord tones, then an octave and four detuned doubles.
             float lead=v->lead;
@@ -193,6 +238,7 @@ static void liveVoxBlock(LiveVox *v,Engine *e,const Project *p,float bus[][2],in
                 carrier+=v->amp[k]*(v->style==2?(t<.38f?.62f:-.38f):saw);
             }
             float in=.25f*(x+2*v->x1+v->x2),sum=0;
+            float raw=in;in-=.69f*v->lastInput;v->lastInput=raw;
             for(int j=0;j<12;j++){
                 VoxBand *f=&v->band[j];
                 float a=f->b*(in-v->in2)+f->c*f->a1+f->d*f->a2;
@@ -209,7 +255,7 @@ static void liveVoxBlock(LiveVox *v,Engine *e,const Project *p,float bus[][2],in
                 int k=(int)pos;
                 float env=v->band[k].env;
                 if(k<11)env+=(pos-k)*(v->band[k+1].env-env);
-                sum+=env*v->band[j].b1*(1+.14f*j);
+                sum+=env*v->band[j].b1*(j<2?.47f:1.12f+.21f*j);
             }
             v->in2=v->in1;v->in1=in;v->osc2=v->osc1;v->osc1=carrier;
             v->last=v->now;v->now=sum;y=v->last;
@@ -224,15 +270,24 @@ static void liveVoxBlock(LiveVox *v,Engine *e,const Project *p,float bus[][2],in
         v->raw[v->write]=x;
         float human=0,side=0;
         if(v->blend>.0001f){
-            human=.94f*harmonyPart(v,0);
+            human=.36f*harmonyPart(v,0);
             if(v->ensemble>.0001f){
                 float a=harmonyPart(v,1),b=harmonyPart(v,2);
-                human+=.62f*v->ensemble*(a+b);
-                side=.35f*v->width*(a-b)*v->gain;
+                human+=.46f*v->ensemble*(a+b);
+                side=.51f*v->width*(a-b)*v->gain;
             }
         }
-        float synth=v->style==0?.69f:1.48f;
-        y=v->gain*((tone+(synth-tone)*v->blend)*y+.55f*(x-v->body)+(dry+(.99f-dry)*v->blend)*x+human*v->blend);
+        // Keep the lead and consonants up front. Remove the low buildup from doubles.
+        v->lowVoice+=.053f*(human-v->lowVoice);
+        float synth=v->style==0?.28f+.54f*v->ensemble:1.38f;
+        float direct=1.62f-.49f*v->ensemble;
+        y=v->gain*((tone+(synth-tone)*v->blend)*y+.91f*(x-v->body)+(dry+(direct-dry)*v->blend)*x+
+            (human-.78f*v->lowVoice)*v->blend);
+        if(v->width>.0001f){
+            float amount=v->width*v->gain*(v->source==2?.092f:.049f);
+            y+=amount*(v->hallL+v->hallR);
+            side+=amount*.76f*(v->hallL-v->hallR);
+        }
         v->delay[v->write&1023]=y;
         if(v->width>.0001f){
             v->lfo+=.34f/SR;if(v->lfo>=1)v->lfo-=1;

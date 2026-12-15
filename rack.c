@@ -987,7 +987,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             int x=(i*320+2)/3,w=((i+1)*320+2)/3-x;
             button(s,x,54,w,26,((const char*[]){"Chord","Low","Pulse"})[i],v->singStyle==i);
             snprintf(b,sizeof b,"%d bar%s",1<<i,i?"s":"");
-            button(s,x,146,w,28,b,v->singBars==(1<<i));
+            button(s,i*54,146,54,28,b,v->singBars==(1<<i));
         }
         for(int i=0;i<4;i++)
             button(s,i*80,81,80,28,((const char*[]){"Classic","Lead","Trio","Choir"})[i],v->singStack==i);
@@ -995,6 +995,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,0,110,320,26,b,0);
         rect(s,8,138,304,3,WELL);rect(s,159,136,2,8,MINT);
         rect(s,156+v->singFormant*19,136,8,8,AMB);
+        button(s,162,146,81,28,v->singWrite==1?"Armed":v->singWrite?"Writing":"Write",v->singWrite!=0);
+        button(s,243,146,77,28,v->singLoop?"Loop on":"Loop off",v->singLoop);
         button(s,0,175,160,36,v->writing==9?"Saving...":v->singReady?"Grab voice":!v->singOn?"Input off":v->singBars*240>8*v->p.bpm?"Over 8 sec":"Play full bars",v->singReady);
         button(s,160,175,160,36,"Chops > Chord",v->printLive==2&&v->printReady);
     }else if(v->page==VOCODER_PAGE){

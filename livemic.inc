@@ -9,7 +9,7 @@ static void endLive(void){
     LightLock_Lock(&lock);
     int16_t *mem=micRing;micRing=NULL;
     const int16_t *phrase=voc.speech.pcm;
-    wordOn=0;voc.source=0;voc.speech=(Sample){0};
+    wordOn=0;voc.source=0;voc.writing=0;voc.speech=(Sample){0};
     LightLock_Unlock(&lock);
     free((void*)phrase);
     if(mem){MICU_StopSampling();micExit();free(mem);}

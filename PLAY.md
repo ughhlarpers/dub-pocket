@@ -1,4 +1,4 @@
-# Dub Pocket 0.44.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.45.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,13 +6,23 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 66 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 67 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Record voice motion
+
+1. Start playback, plug in headphones and open **Voice → Vocoder → Live mic**. Start the mic or choose **Words** or **Hold** with a typed phrase. Choose **Lead**.
+2. Tap **Write**. When **Armed** changes to **Writing** at the pattern start, slide Formant and tap Trio or Choir. Recording lasts one pattern. The bar buttons set the length of the audio grab, independently of the motion.
+3. With **Loop on**, sing something new. The saved movements repeat on the new input. They follow swing and belong to the current pattern. Tap **Loop** for manual control or to restore the move. Moving the slider or tapping a harmony also switches to manual.
+4. Tap **Write** again to replace the gesture. Tap it during recording to cancel. Switching patterns before completion also cancels. Volume and Chord/Low/Pulse are manual.
+5. Save the project to keep the controls. The app never restarts the mic automatically. To keep the actual performance, use **Grab voice** followed by **Chops > Chord**, or record a take. A live input must be active for the motion to sound. Offline export plays captured samples.
+
+**Higher** uses the built-in voice twice. Pattern A contains a saved gesture. The Chord lane slices the replayed vocal. Voice carries the sustained vowel part. Open Song-Higher-130-00001 and use **Grid → Track → Play**. The first drop lands at 0:59.
 
 ## Stack your voice
 
 1. Plug in headphones. Start the groove and open **Voice → Vocoder → Live mic**. Tap **Vol** to cycle levels. Start low.
 2. Tap **Start mic** and sing a steady note. Switch from **Lead** to **Trio** to **Choir** while singing. Lead follows the nearest chord tone it detects. Trio adds two other tones. Choir adds an octave, detuned doubles and stereo spread. **Classic** uses the chord without tracking your pitch. The original voice stays in the blend for clarity.
-3. Drag **Formant** toward **Deep** or **Light** to change the vowel color. Tap the center to reset. Try **Low** for a lower synth layer or **Pulse** for a buzzy edge.
+3. Drag **Formant** toward **Deep** or **Light** to change the vowel color. Tap the center to reset. Moving the slider switches recorded motion to manual. Try **Low** for a lower synth layer or **Pulse** for a buzzy edge.
 4. Tap **Grab voice** after a complete bar. This captures the sound of your changes. The slider moves are baked into the stereo sample. Tap **Chops > Chord** to replace the Chord sound and cut the grab into 16 pieces. **Y** undoes the assignment.
 
 **No mic needed.** In Voice, apply a typed phrase. Back on Live mic, tap **Words** for one word per beat, or **Hold** for one stretched vowel per bar. Playback starts at the next downbeat. The text repeats. Tap the active source at the top to stop before switching inputs. Starting a new input clears unsaved history.
@@ -415,7 +425,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP41. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP42. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

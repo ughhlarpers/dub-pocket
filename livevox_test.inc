@@ -73,6 +73,26 @@ static void checkLiveVox(void){
     }
     free(map);v.speech=(Sample){0};
     puts("PASS typed Words and held vowels aligned to transport");
+    starter(&p);p.bars=1;p.bpm=120;p.swing=50;
+    resetEngine(&a);initLiveVox(&v);a.liveVox=&v;
+    armVocalRide(&v,&p);
+    for(int i=0;i<64;i++){
+        v.stack=i/16;v.formant=i%17-8;
+        render(&a,&p,block,((i+1)*SR*2+63)/64-(i*SR*2+63)/64);
+    }
+    assert(v.finished&&!v.writing&&p.vocalRide[0].on);
+    Project saved;assert(saveProject(".",&p)&&readProject(".",&saved));
+    assert(!memcmp(saved.vocalRide,p.vocalRide,sizeof p.vocalRide));
+    remove("session0.dp");remove("session1.dp");
+    for(int i=0;i<128;i++){
+        v.formant=0;v.stack=0;
+        render(&a,&saved,block,((i+1)*SR*2+63)/64-(i*SR*2+63)/64);
+        assert(v.stack==(i%64)/16&&v.formant==(i%64)%17-8);
+    }
+    armVocalRide(&v,&p);render(&a,&p,block,512);
+    p.activePattern=1;render(&a,&p,block,512);
+    assert(!v.writing&&!memcmp(saved.vocalRide,p.vocalRide,sizeof p.vocalRide));
+    puts("PASS vocal motion writes, reopens, replays twice and cancels on pattern change");
     a.liveVox=NULL;
     puts("PASS live vocoder / elastic mic wrap, dropouts, isolated four bars, pitch and timbre");
 }
