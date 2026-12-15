@@ -618,6 +618,55 @@ static void tapPad(PadNote note){
 }
 #include "groove_patterns.h"
 #include "bass_patterns.h"
+#include "ink.h"
+static int inkBar,inkDrag,inkErase,inkX,inkHeight;
+static void inkMove(int x,int y){
+    Ink *d=&project.phraseInk;
+    if(inkDrag==2){d->level=limit((x-169)*100/146,0,100);changed();return;}
+    if(y<51||y>=163)return;
+    int col=x/20,h=inkErase?0:8-(y-51)/14;
+    if(inkX<0){inkX=col;inkHeight=h;}
+    inkLine(d->notes+16*inkBar,inkX,inkHeight,col,h);
+    inkX=col;inkHeight=h;changed();
+}
+static void inkAction(int x,int y){
+    Ink *d=&project.phraseInk;
+    if(!d->two)inkBar=0;
+    uint8_t *row=d->notes+16*inkBar;
+    if(y<23||y>=211)return;
+    if(y<50){
+        if(x<54){page=PATTERN;return;}
+        if(x>=190){
+            inkBar=x>=255;
+            if(inkBar&&!d->two){checkpoint();d->two=1;}
+            return;
+        }
+        checkpoint();
+        if(x<114){d->on=!d->on;if(d->on&&!d->level)d->level=72;}
+        else d->tone=(d->tone+1)%3;
+    }else if(y>=51&&y<163){
+        checkpoint();inkDrag=1;inkX=-1;
+        if(!inkErase){d->on=1;if(!d->level)d->level=72;}
+        inkMove(x,y);
+    }else if(y>=163&&y<187){
+        if(x<72){inkErase=!inkErase;tell(inkErase?"Drag across notes to erase":"Draw high or low / Y undoes a stroke");return;}
+        if(x<240&&!inkCount(row)){tell("Draw a line first or tap + for notes");return;}
+        checkpoint();
+        if(x<136)inkTurn(row);
+        else if(x<240){inkAnswer(d,inkBar);inkBar=1-inkBar;tell("Reply written / Y restores the other bar");}
+        else{d->two=!d->two;inkBar=0;tell(d->two?"Both bars play":"Bar 1 loops / bar 2 kept");}
+    }else if(y>=187){
+        checkpoint();
+        if(x>=164){inkDrag=2;inkMove(x,y);return;}
+        int n=inkCount(row);
+        if(!n)n=5;
+        else if(x<44)n--;
+        else if(x>=120&&n<16)n++;
+        inkSpread(row,n);
+        inkErase=0;d->on=1;if(!d->level)d->level=72;
+        tell("Hits spread evenly / Shift moves them right");
+    }
+}
 static int grooveTarget,grooveBar,bowlDrag,bowlX,bowlY,bowlPhase;
 static void grooveAction(int x,int y){
     if(y>=23&&y<50){
@@ -1095,14 +1144,16 @@ static void touch(int x,int y){
             *rule=4*send+hit;
         }
     }else if(page==PADS){
-        if(padMode==6)grooveAction(x,y);
+        if(padMode==7)inkAction(x,y);
+        else if(padMode==6)grooveAction(x,y);
         else if(padMode==5)natureAction(x,y);
         else if(padMode==4&&y>=50)airAction(x,y);else padAction(x,y);
     }else if(page==PATTERN&&y>=117&&y<138&&x>=56){
         padWrite=0;page=PADS;
-        if(x>=254){padMode=5;tell("Pick weather / rub the bowl to play");}
-        else if(x>=188){padMode=4;tell("Tap Air to start / Catch saves two bars");}
-        else if(x>=122){padMode=6;grooveBar=0;tell("Choose a rhythm / Undo takes it back");}
+        if(x>=268){padMode=5;tell("Pick weather / rub the bowl to play");}
+        else if(x>=216){padMode=4;tell("Tap Air to start / Catch saves two bars");}
+        else if(x>=164){padMode=7;inkBar=inkErase=0;tell("Draw notes / Reply writes the next bar");}
+        else if(x>=108){padMode=6;grooveBar=0;tell("Choose a rhythm / Undo takes it back");}
         else padMode=0;
     }else if(page==SONGS){
         if(y>=122&&y<152){checkpoint();launchPattern(&synth,&project,x/80);tell(synth.queuedPattern?"Pattern queued for next bar":"Pattern ready");}
@@ -1450,6 +1501,13 @@ int main(void){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
             }else touch(t.px,t.py);
         }
+        if(inkDrag){
+            if(page!=PADS||padMode!=7||!(held&KEY_TOUCH))inkDrag=0;
+            else if(!(down&KEY_TOUCH)){
+                touchPosition pen;hidTouchRead(&pen);LightLock_Lock(&lock);
+                inkMove(pen.px,pen.py);LightLock_Unlock(&lock);
+            }
+        }
         if(bowlDrag){
             touchPosition finger={0};if(held&KEY_TOUCH)hidTouchRead(&finger);
             LightLock_Lock(&lock);
@@ -1622,6 +1680,12 @@ int main(void){
             panel.bowlForce=synth.nature.input?synth.nature.input:project.nature.repeat&&synth.playing?synth.nature.playing:0;
             panel.bowlWriting=synth.nature.writing;panel.bowlSteps=synth.nature.steps;panel.bowlPhase=bowlPhase;
         }
+        if(!project.phraseInk.two)inkBar=0;
+        panel.inkAt=(synth.air.time-1)&(project.phraseInk.two?31:15);
+        if(page==PADS&&padMode==7){
+            for(int i=0;i<32;i++)panel.inkHeard[i]=synth.inkRun.heard[(synth.air.time+i)&31];
+        }
+        panel.inkBar=inkBar;panel.inkErase=inkErase;
         panel.grooveTarget=grooveTarget;panel.grooveBar=grooveBar;
         panel.padMode=padMode;panel.padWrite=padWrite;panel.padAccent=padAccent;panel.padEighth=padEighth;
         if(!synth.playing)synth.writeMotion=0;

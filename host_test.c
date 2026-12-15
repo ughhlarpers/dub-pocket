@@ -18,6 +18,7 @@ static void run(Engine *e,Project *p,int frames){
 }
 #include "siren_test.inc"
 #include "arp17.h"
+#include "ink.h"
 #include "arpcheck.inc"
 #include "nature_stress.inc"
 static void checkSoundBank(void){
@@ -439,6 +440,46 @@ int main(int argc,char **argv){
             }
         }
         puts("PASS bass note lengths, overlap, DP22 compatibility and saved modes");
+    }
+    {
+        Project p,q;starter(&p);p.bpm=120;p.bars=1;p.swing=59;
+        Ink *d=&p.phraseInk;d->level=77;d->on=1;
+        inkLine(d->notes,15,8,0,1);
+        assert(inkCount(d->notes)==16&&d->notes[0]==1&&d->notes[15]==8);
+        inkLine(d->notes,4,0,9,0);assert(inkCount(d->notes)==10);
+        for(int n=1;n<=16;n++){
+            inkSpread(d->notes,n);assert(inkCount(d->notes)==n);
+            int prev=0;
+            for(int i=1;i<=16;i++)if(i==16||d->notes[i]){
+                assert(i-prev>=16/n&&i-prev<=(16+n-1)/n);prev=i;
+            }
+        }
+        memset(d->notes,0,32);inkSpread(d->notes,5);inkAnswer(d,0);
+        assert(d->two&&d->notes[28]==1&&inkCount(d->notes+16)==5);
+        inkTurn(d->notes+16);assert(d->notes[17]&&d->notes[29]==1);
+        assert(patternPasses(&p)>=2&&hasAir(&p));
+        puts("PASS Ink strokes, erase, even spacing, shift and reply");
+        assert(!dpMkdir("inktest"));
+        assert(migration17Write("inktest/session0.dp","DP23",1,&p,offsetof(Project,phraseInk)));
+        assert(readProject("inktest",&q)&&!q.phraseInk.on);
+        assert(saveProject("inktest",&p)&&readProject("inktest",&q)&&!memcmp(d,&q.phraseInk,sizeof *d));
+        puts("PASS DP23 migration and Ink project round trip");
+        resetEngine(&a);a.stemOnly=6;run(&a,&q,4*SR);
+        for(int i=0;i<32;i++)assert(!!a.inkRun.heard[i]==!!d->notes[i]);
+        int home=a.inkRun.heard[0];assert(home>0);
+        q.chord=1;run(&a,&q,4*SR);assert(a.inkRun.heard[0]!=home);
+        for(int i=0;i<32;i++)assert(!!a.inkRun.heard[i]==!!d->notes[i]);
+        puts("PASS Ink follows harmony without shifting attacks");
+        p.sectionCount=1;p.sections[0]=(Section){0,2,0,0};
+        char name[48],path[256];Sample empty[5]={0},wav={0};
+        assert(exportStems("inktest",p,empty,name,NULL,NULL));
+        snprintf(path,sizeof path,"inktest/%s/06-Air-00001.wav",name);
+        assert(loadWav(path,&wav)&&wav.frames==6*SR);
+        int peak=0;
+        for(int i=0;i<wav.frames;i++)if(abs(wav.pcm[i])>peak)peak=abs(wav.pcm[i]);
+        assert(peak>50);free((void*)wav.pcm);
+        FILE *fp=fopen("inktest/notes.mid","wb");assert(fp&&writeMidi(fp,&p));fclose(fp);
+        puts("PASS Ink sixth stem signal, exact duration and MIDI render");
     }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");

@@ -1,10 +1,10 @@
 #include "midi_writer.h"
 typedef struct {int lane,key,velocity;} Note;
-typedef struct {Note notes[12];int n;} StepNotes;
+typedef struct {Note notes[16];int n;} StepNotes;
 static void collectNote(void *context,int lane,int key,int velocity){
     StepNotes *s=context;
     for(int i=0;i<s->n;i++)if(s->notes[i].lane==lane&&s->notes[i].key==key)return;
-    if(s->n<12)s->notes[s->n++]=(Note){lane,key,velocity};
+    if(s->n<16)s->notes[s->n++]=(Note){lane,key,velocity};
 }
 typedef struct {unsigned at;int channel,key,velocity;} MidiEdge;
 // Replay actual tick logic on an isolated copy. Simultaneous note-offs precede
@@ -26,7 +26,7 @@ int writeMidi(FILE *fp,Project *p){
             int lane=hit.lane;
             if(lane==5&&!p->air.on)continue;
             int ch=lane<2?9:lane-2;
-            int repeats=lane!=5&&(e->rolling&(1<<lane))?e->rollParts[lane]:1;
+            int repeats=lane<5&&(e->rolling&(1<<lane))?e->rollParts[lane]:1;
             if(repeats<1||repeats>(80-n)/2){ok=0;break;}
             for(int k=0;k<repeats;k++){
                 unsigned t=start+duration*k/repeats;

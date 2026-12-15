@@ -142,6 +142,42 @@ static void phraseScreen(Screen s,const PhraseEdit *e){
     button(s,0,200,80,40,"Cancel",0);button(s,80,200,80,40,"Clear",0);
     button(s,160,200,160,40,phraseReady(e)?"Apply + hear":"Enter words",phraseReady(e));
 }
+#include "ink.h"
+static void inkScreen(Screen s,const Panel *v){
+    const Ink *d=&v->p.phraseInk;
+    int bar=d->two&&v->inkBar;
+    const uint8_t *row=d->notes+16*bar;
+    const char *tone[]={"Pluck","Glass","Pad"};
+    button(s,0,23,54,27,"< Back",0);
+    button(s,54,23,60,27,d->on?"Ink on":"Ink off",d->on);
+    button(s,114,23,76,27,tone[d->tone],0);
+    button(s,190,23,65,27,"Bar 1",!bar);
+    button(s,255,23,65,27,d->two?"Bar 2":"+ Bar 2",bar);
+    int last=-1;
+    for(int i=0;i<16;i++){
+        int x=i*20,lit=d->on&&v->playing&&v->inkAt==16*bar+i;
+        rect(s,x+1,51,19,112,i%4?WELL:MID);
+        for(int h=0;h<8;h++)rect(s,x+1,51+14*h,19,1,BG);
+        if(lit)rect(s,x+1,51,2,112,AMB);
+    }
+    for(int i=0;i<16;i++)if(row[i]){
+        int x=i*20,y=52+14*(8-row[i]);
+        int lit=d->on&&v->playing&&v->inkAt==16*bar+i;
+        if(last==i-1&&last>=0)linePx(s,x-3,58+14*(8-row[last]),x+4,y+6,MINT);
+        rect(s,x+3,y+1,15,11,lit?AMB:MINT);
+        rect(s,x+5,y+3,10,1,TXT);
+        last=i;
+    }
+    if(last<0)type(s,36,103,"Draw a line or tap + hits for a rhythm",TXT,1);
+    button(s,0,163,72,24,v->inkErase?"Draw":"Erase",v->inkErase);
+    button(s,72,163,64,24,"Shift",0);
+    button(s,136,163,104,24,bar?"Reply > 1":"Reply > 2",0);
+    button(s,240,163,80,24,d->two?"2 bars":"1 bar",d->two);
+    char b[24];snprintf(b,sizeof b,"%d hits",inkCount(row));
+    button(s,0,187,44,24,"-",0);button(s,44,187,76,24,b,0);button(s,120,187,44,24,"+",0);
+    snprintf(b,sizeof b,"Level %d",d->level);
+    button(s,164,187,156,24,b,0);rect(s,169,206,146*d->level/100,2,AMB);
+}
 #include "groove_patterns.h"
 static void grooveScreen(Screen s,const Panel *v){
     const char *targets[]={"< Back","Drums","Bass","Both"};char b[40];
@@ -347,6 +383,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     }else if(v->page==PADS){
         if(v->padMode==5)natureScreen(s,v);
         else if(v->padMode==6)grooveScreen(s,v);
+        else if(v->padMode==7)inkScreen(s,v);
         else{
         const char *mode[]={"< Back","Kit","Bass","Chops","Keys","Air"};
         for(int i=0;i<6;i++)button(s,i*320/6,23,(i+1)*320/6-i*320/6,26,mode[i],v->padMode==i-1);
@@ -587,8 +624,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
         for(int i=0;i<4;i++){snprintf(b,sizeof b,"%s%d %c",i<2?"BPM":"SWG",i<2?v->p.bpm:v->p.swing,i%2?'+':'-');button(s,i*80,55,80,29,b,0);}
         for(int i=0;i<3;i++){snprintf(b,sizeof b,"%d bar",1<<i);button(s,i*106,87,106,29,b,v->p.bars==(1<<i));}
         type(s,8,126,"LOCKS",DIM,1);
-        button(s,56,117,66,21,"Play pads",0);button(s,122,117,66,21,"Grooves",0);
-        button(s,188,117,66,21,"Air >",v->p.air.on);button(s,254,117,66,21,"Bowl",v->p.nature.repeat||v->p.nature.texture);
+        button(s,56,117,52,21,"Pads",0);button(s,108,117,56,21,"Grooves",0);
+        button(s,164,117,52,21,"Ink",v->p.phraseInk.on);button(s,216,117,52,21,"Air >",v->p.air.on);button(s,268,117,52,21,"Bowl",v->p.nature.repeat||v->p.nature.texture);
         for(int i=0;i<4;i++)button(s,i*80,139,80,29,lanes[i],v->p.lock&(1<<i));
         button(s,0,174,154,30,"Composer >",0);snprintf(b,sizeof b,"Key  %s  >",notes[v->p.key]);button(s,156,174,164,30,b,0);
     }else if(v->page==FX){

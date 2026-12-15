@@ -104,7 +104,7 @@ static void mixCueBlock(int16_t *out,int count){
         memcpy(cue.retired,synth.own,sizeof cue.retired);
         memcpy(synth.own,cue.incoming,sizeof synth.own);
         memset(cue.incoming,0,sizeof cue.incoming);
-        memset(&synth.nature,0,sizeof synth.nature);memset(&synth.air,0,sizeof synth.air);
+        memset(&synth.nature,0,sizeof synth.nature);memset(&synth.air,0,sizeof synth.air);memset(&synth.inkRun,0,sizeof synth.inkRun);
         memset(synth.voice,0,sizeof synth.voice);
         memset(synth.skipPad,0,sizeof synth.skipPad);
         project=cue.next;

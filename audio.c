@@ -582,6 +582,7 @@ void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
     v->sirenVoice=1;
     e->sirenLeft=SR*10;}
 #include "air.inc"
+#include "ink.h"
 static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||(e->stage.mode==STAGE_ARMED&&e->step%16==15);
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
@@ -631,6 +632,22 @@ static void tick(Engine *e,Project *p){
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
     airTick(e,p,firstBar,overlay);
+    const Ink *draw=&p->phraseInk;
+    if(firstBar)memset(e->inkRun.heard,0,32);
+    int inkSlot=(e->air.time-1)&31;
+    e->inkRun.heard[inkSlot]=0;
+    if(draw->on&&draw->level){
+        int row=draw->notes[(e->air.time-1)&(draw->two?31:15)];
+        if(row){
+            int code=overlay?moodAt(p,e->moodBar,e->step):0;
+            int root=code?(code-1)%7:p->chordCycleOn&&!sceneHarmony(e,p)?e->cycleDegree:
+                ((const int[]){0,3,4})[harmony(e,p)];
+            int pitch=inkPitch(p,code,root,row);
+            e->inkRun.heard[inkSlot]=pitch;
+            if(e->noteEvent)e->noteEvent(e->noteContext,6,pitch,draw->level);
+            else if(!e->stemOnly||e->stemOnly==6)airStrike(&e->inkRun.sound,(e->air.time>>1)&1,pitch,draw->tone);
+        }
+    }
     NatureRun *nr=&e->nature;
     unsigned index=(e->air.time-1)&31;
     if(nr->writing){
@@ -1032,6 +1049,13 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             if(!p->air.on&&e->air.gain<.0001f){
                 memset(&e->air.sound,0,sizeof e->air.sound);e->air.gain=0;
             }
+        }
+        if((p->phraseInk.on||e->inkRun.gain>0)&&(!e->stemOnly||e->stemOnly==6)){
+            InkRun *r=&e->inkRun;
+            float goal=p->phraseInk.on&&!e->soloMask?p->phraseInk.level*.01f:0;
+            r->gain+=(goal-r->gain)*fminf(1,.004f*n);
+            airMix(&r->sound,ducking?duckBus:tonal,n,r->gain);
+            if(!goal&&r->gain<.0001f)memset(r,0,sizeof *r);
         }
         NatureRun *nr=&e->nature;
         if(!e->stemOnly||e->stemOnly==6){

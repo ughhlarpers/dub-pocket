@@ -10,6 +10,10 @@ typedef struct {
     uint8_t texture,volume,degree,repeat,curve[32];
 } Nature;
 typedef struct {
+    uint8_t notes[32],on,tone,level,two;
+} Ink;
+typedef struct { AirSound sound; float gain; uint8_t heard[32]; } InkRun;
+typedef struct {
     Weather weather;
     Bowl bowl;
     int input,writing,steps,playing,decay,linger;
@@ -91,6 +95,7 @@ typedef struct {
     Nature nature;
     _Alignas(4) uint8_t bassMode;
     uint8_t reservedBass[3];
+    _Alignas(4) Ink phraseInk;
 
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
@@ -101,7 +106,7 @@ static inline int bassPlayback(const Project *p){
         (!p->file[2][0]||(p->useFactory&4))?BASS_SINGLE:BASS_RING;
 }
 static inline int hasAir(const Project *p){
-    return p->air.on||p->nature.texture||p->nature.repeat;
+    return p->air.on||p->phraseInk.on||p->nature.texture||p->nature.repeat;
 }
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;
@@ -122,6 +127,7 @@ typedef struct {float lo[2],mid[2],env,low,high,amount;} StripState;
 typedef struct {
     AirRun air;
     NatureRun nature;
+    InkRun inkRun;
     void (*noteEvent)(void *,int,int,int);
     void *noteContext;
     int liveNext,liveNow,recallCount,nextPart;

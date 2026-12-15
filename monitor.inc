@@ -124,6 +124,22 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
         int h=(int)fminf(37,110*v->echo[i]);
         rect(s,206+i*3,211-h,2,1+h,h?AMB:MID);
     }
+    if(v->page==PADS&&v->padMode==7){
+        rect(s,205,159,195,56,BG);
+        type(s,207,162,"INK / LAST TWO BARS",DIM,1);
+        int last=-1;
+        for(int i=0;i<32;i++){
+            int x=206+i*6,n=v->inkHeard[i];
+            if(!(i%8))rect(s,x,175,1,37,WELL);
+            if(!n)continue;
+            int y=210-(n-48)*34/52;
+            if(last>=0&&i-last<5){
+                int prev=210-(v->inkHeard[last]-48)*34/52;
+                linePx(s,208+last*6,prev,x+2,y,MID);
+            }
+            rect(s,x,y-2,5,4,i==31?AMB:MINT);last=i;
+        }
+    }
     if(v->motionWrite||v->breathWrite||v->page==VOICE||v->page==XY_PAGE){
         int air=v->page==VOICE||v->breathWrite;
         rect(s,6,160,195,56,BG);type(s,6,162,air?"BREATH":"FILTER",DIM,1);

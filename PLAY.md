@@ -1,4 +1,4 @@
-# Dub Pocket 0.18.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.19.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,7 +6,19 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the eleven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the twelve supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Draw a melody with Ink
+
+1. Start a groove and tap **Pattern > Ink**. Draw from left to right. Left is earlier, right is later. Higher means higher pitch. Each column holds one note. Each stroke gets one Undo.
+2. Lift the stylus to leave a gap. Tap **Erase** and drag across columns to clear notes. Tap **Draw** to write again. Tap the sound name to cycle through Pluck, Glass and Pad. Slide **Level** to balance the melody.
+3. Try **+** on a blank bar for a five-hit starting phrase. On an existing line, tap **−** or **+** to spread fewer or more hits across the bar. Tap the hit count to space the existing notes evenly. **Shift** moves every hit one step later, wrapping at the end.
+4. Tap **Reply > 2** to write an answer into bar 2. This replaces that bar. Press **Y** to undo. **Bar 1** and **Bar 2** choose the bar to edit. **2 bars** switches back to looping just bar 1 without deleting bar 2.
+5. Change chords. Your drawn heights pick notes from each new chord. The upper trace shows the last two bars of triggered pitches. **Ink on** mutes the part without erasing it.
+
+Ink is one shared phrase per song. It plays alongside Air. For a two-bar phrase on a one-bar beat, export **Cycle**. Ink shares the sixth WAV stem with Air and Bowl and exports on MIDI channel 5. Save the project to keep editing.
+
+To try the demo, import **Ink 120** from **Grid > New > Open saved songs > Song packs**. The pack holds the groove at 0:16. The video also performs live changes.
 
 ## Give bass notes room
 
@@ -110,7 +122,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP23. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP24. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
