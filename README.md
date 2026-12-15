@@ -16,7 +16,7 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 ## Try the 0.33.0 prerelease
 
-[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.33.0) · [Watch the remix pads](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Remix.mp4) · [Offcut · 4:27](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Offcut.mp3)
+[SD ZIP with the final Offcut arrangement](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Dub-Pocket-0.33.0-New3DS-r2.zip) · [FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.33.0) · [Watch the remix pads](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Remix.mp4) · [Offcut · 4:27](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.33.0/Offcut.mp3)
 
 **Chops > Remix** opens 16 pads. Smart marks attacks in imported samples, mic clips and resampled loops. Jam to try an idea, then tap Jam to write it in time. [Play the pads](PLAY.md#remix-a-sample) or load Offcut from the 43 bundled packs. The song and screen demo use scripted pad gestures on the host. Hardware checks remain pending.
 
