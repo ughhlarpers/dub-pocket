@@ -590,6 +590,59 @@ void fireSiren(Engine *e,int mode){Voice *v=start(e,5,sirens[mode%3],1,.48f);
 #include "drone.inc"
 #include "ink.h"
 #include "gravity.h"
+// Match the starting amounts to the actual pattern, including user-made beats.
+void tryRhythm(Project *p){
+    int count=0,straight=0;
+    for(int b=0;b<p->bars;b++){
+        straight+=(p->grid[b][0]&0x1111)==0x1111;
+        for(int i=0;i<16;i++)count+=(p->grid[b][1]>>i)&1;
+    }
+    int sparse=count<3*p->bars,dense=count>=8*p->bars;
+    int soft=p->bpm<90||sparse;
+    memcpy(p->rhythmDepth,(uint8_t[]){
+        straight==p->bars?36:0,soft?16:dense?23:52,soft?12:dense?28:50,
+        soft||dense?0:44,soft?0:42,soft?25:dense?50:76},6);
+    memcpy(p->rhythmPeriod,(uint8_t[]){2,1,soft?2:1,2,dense?2:1,2},6);
+}
+// One phrase per row. Search relative to existing hits, never move the beat.
+static int rhythmChoice(const Project *p,const Engine *e,int lane,unsigned bits){
+    int step=e->step,j=step&15,slot=p->activePattern;
+    if(!bits||e->liveNow||e->gravity.preview||p->rule[slot][lane][step]||
+       p->chop[lane][step]||p->shape[slot][lane][step].repeats)return -1;
+    int occupied=!!(bits&(1u<<j));
+    unsigned next=p->grid[(step/16+1)%p->bars][lane];
+    unsigned ahead=(bits|(next<<16))>>j;
+    for(int k=lane?5:0;k>=(lane?1:0);k--){
+        int strength=p->rhythmDepth[k];
+        if(!strength)continue;
+        unsigned span=2u<<p->rhythmPeriod[k],bar=(e->swellStep>>4)&(span-1);
+        int end=bar==span-1;
+        switch(k){
+        case 0: // quiet pickup into an existing beat, with a clear step before it
+            if(end&&!occupied&&j>=8&&(ahead&4)&&!(ahead&2)&&!(bits&(1u<<(j-1)))&&
+               (j==14||(j==10&&strength>=70)))return k;
+            break;
+        case 1: // answer the local hat pattern, including swung or broken grids
+            if(!occupied&&bar%2==0&&j>0&&(bits&(1u<<(j-1)))&&
+               (j/4==(int)((bar/2+1)%4)||(strength>=75&&j/4==(int)((bar/2+3)%4))))return k;
+            break;
+        case 2:
+            if(!occupied&&bar==span/2-1&&(j==7||(strength>=60&&j==13)))return k;
+            break;
+        case 3:
+            if(!occupied&&end&&(j==2||(strength>=60&&j==10)||((bits&0x404)==0x404&&j==6)))return k;
+            break;
+        case 4: // double an existing offbeat, leaving accents untouched
+            if(occupied&&bar==span/2&&j>=8&&j%4&&!(p->accent[step/16][lane]&(1u<<j))&&
+               !(bits&(0xff00u&((1u<<j)-1)&0xeeeeu)))return k;
+            break;
+        case 5:
+            if(end&&j>=12&&(j==15||(j==13&&strength>=35)||(j==14&&strength>=70)))return k;
+            break;
+        }
+    }
+    return -1;
+}
 static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||(e->stage.mode==STAGE_ARMED&&e->step%16==15);
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
@@ -639,6 +692,7 @@ static void tick(Engine *e,Project *p){
     // harmony can start at any offset after a scene or pattern launch.
     int overlay=p->moodOn&&!sceneHarmony(e,p);
     e->swellStep=firstBar?0:(e->swellStep+1)&1023;
+    for(int k=0;k<6;k++)if(firstBar)e->rhythmPulse[k]=0;else if(e->rhythmPulse[k])e->rhythmPulse[k]--;
     driftTick(e,p);
     airTick(e,p,firstBar,overlay);
     droneTune(e,p,overlay);
@@ -686,7 +740,16 @@ static void tick(Engine *e,Project *p){
         int freeHit=!(p->lock&(1<<l))&&!(p->composer[p->activePattern].pinned[e->step/16][l]&(1<<j));
         if(e->liveNow&&(!e->trackIndex||bits))bits=liveHits(p,e->liveNow,l,e->step/16,e->moodBar,bits);
         if(mask&(1<<l))continue;
+        int move=l<2&&freeHit?rhythmChoice(p,e,l,bits):-1;
+        if(move>=0)e->rhythmPulse[move]=2;
         if(!(bits&(1u<<j))){
+            if(move>=0){
+                int drum=move==5?(j==15?4:j==13?3:1):((int[]){0,1,3,2,0})[move];
+                PadNote hit={.lane=l,.drum=drum};
+                float gain=(move==0?.12f:.22f)+p->rhythmDepth[move]*(move==0?.003f:.005f);
+                triggerAt(e,p,l,0,1,e->step,&hit,gain,-1);
+                continue;
+            }
             if(l==1&&e->gravity.preview&&!e->liveNow&&!e->trackIndex&&!e->stage.mode){
                 int ball=gravityBall(&e->gravity,p,e->step);
                 if(ball>=0){
@@ -699,6 +762,7 @@ static void tick(Engine *e,Project *p){
         if(!due(p->rule[p->activePattern][l][e->step]&3,e->pass))continue;
         trigger(e,p,l,p->chop[l][e->step],1);
         int rolls=p->shape[p->activePattern][l][e->step].repeats;
+        if(move==4||move==5)rolls=p->rhythmDepth[move]>=85&&j==15?2:1;
         if(e->liveNow==LIVE_FILL&&l==1&&freeHit&&(j==12||j==15)&&!rolls)rolls=1;
         if(rolls){e->rollParts[l]=rolls+1;e->rollLeft[l]=rolls;e->rolling|=1u<<l;}
     }

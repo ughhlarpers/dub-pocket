@@ -102,10 +102,10 @@ static int slot(const char *dir,int i,Save *s){
     int v16=!memcmp(s->magic,"DP16",4);
     int v15=!memcmp(s->magic,"DP15",4);
     int v14=!memcmp(s->magic,"DP14",4);
-    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):!memcmp(s->magic,"DP20",4)?offsetof(Project,air):!memcmp(s->magic,"DP21",4)?offsetof(Project,nature):!memcmp(s->magic,"DP22",4)?offsetof(Project,bassMode):!memcmp(s->magic,"DP23",4)?offsetof(Project,phraseInk):!memcmp(s->magic,"DP24",4)?offsetof(Project,byLane):!memcmp(s->magic,"DP25",4)?offsetof(Project,swell):!memcmp(s->magic,"DP26",4)?offsetof(Project,drift):sizeof(Project);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4)&&memcmp(s->magic,"DP21",4)&&memcmp(s->magic,"DP22",4)&&memcmp(s->magic,"DP23",4)&&memcmp(s->magic,"DP24",4)&&memcmp(s->magic,"DP25",4)&&memcmp(s->magic,"DP26",4)&&memcmp(s->magic,"DP27",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):!memcmp(s->magic,"DP20",4)?offsetof(Project,air):!memcmp(s->magic,"DP21",4)?offsetof(Project,nature):!memcmp(s->magic,"DP22",4)?offsetof(Project,bassMode):!memcmp(s->magic,"DP23",4)?offsetof(Project,phraseInk):!memcmp(s->magic,"DP24",4)?offsetof(Project,byLane):!memcmp(s->magic,"DP25",4)?offsetof(Project,swell):!memcmp(s->magic,"DP26",4)?offsetof(Project,drift):!memcmp(s->magic,"DP27",4)?offsetof(Project,rhythmDepth):sizeof(Project);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4)&&memcmp(s->magic,"DP21",4)&&memcmp(s->magic,"DP22",4)&&memcmp(s->magic,"DP23",4)&&memcmp(s->magic,"DP24",4)&&memcmp(s->magic,"DP25",4)&&memcmp(s->magic,"DP26",4)&&memcmp(s->magic,"DP27",4)&&memcmp(s->magic,"DP28",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
-    for(int i=0;i<6;i++)if(s->p.drift[i]>100||s->p.driftPeriod[i]>4||s->p.swell[i]>100||s->p.period[i]>4)return 0;
+    for(int i=0;i<6;i++)if(s->p.rhythmDepth[i]>100||s->p.rhythmPeriod[i]>4||s->p.drift[i]>100||s->p.driftPeriod[i]>4||s->p.swell[i]>100||s->p.period[i]>4)return 0;
     if(s->p.byLane>1||s->p.drone>3||s->p.droneLevel>100||s->p.droneColor>100)return 0;
     for(int i=0;i<6;i++)if(s->p.echoSend[i]>100||s->p.roomSend[i]>100)return 0;
     for(int k=0;k<2;k++){
@@ -280,8 +280,8 @@ int saveProject(const char *dir,const Project *p){
         }
     }
     uint32_t seq=s.seq;
-    if(prev>=0&&memcmp(s.magic,"DP27",4)&&!preserveOld(dir,prev,&s))return 0;
-    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP27",4);
+    if(prev>=0&&memcmp(s.magic,"DP28",4)&&!preserveOld(dir,prev,&s))return 0;
+    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP28",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
     int ok=fwrite(&s,sizeof(s),1,f)==1;
@@ -463,6 +463,7 @@ int patternPasses(const Project *p){
     int largest=p->moodOn?8/p->bars:p->chordCycleOn ? 4/p->bars : 1;
     for(int i=0;i<6;i++)if(p->swell[i]&&(4<<p->period[i])>largest*p->bars)largest=(4<<p->period[i])/p->bars;
     for(int i=0;i<6;i++)if(p->drift[i]&&(4<<p->driftPeriod[i])>largest*p->bars)largest=(4<<p->driftPeriod[i])/p->bars;
+    for(int i=0;i<6;i++)if(p->rhythmDepth[i]&&(2<<p->rhythmPeriod[i])>largest*p->bars)largest=(2<<p->rhythmPeriod[i])/p->bars;
     if(p->air.on&&airSpan(p)>largest*p->bars)largest=airSpan(p)/p->bars;
     if((p->air.on||p->nature.repeat||(p->phraseInk.on&&p->phraseInk.two))&&p->bars==1&&largest<2)largest=2;
     for(int lane=0;lane<4;lane++)for(int i=0;i<p->bars*16;i++){

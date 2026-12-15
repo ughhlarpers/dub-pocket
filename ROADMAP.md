@@ -2,7 +2,9 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
-## Playable in 0.25.0
+## Playable in 0.26.0
+
+- **Drum movement** adapts to tempo, kick placement and percussion density. Six clocks add pickups, hats, rims, rolls and fills while preserving the source grid.
 
 - **Notes FX** gives bass, chord notes, filter cutoff, resonance, echo and room independent clocks. Hear them in Phase 112.
 

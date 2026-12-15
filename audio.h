@@ -115,6 +115,7 @@ typedef struct {
     struct {uint8_t saved,byLane,echo[6],room[6];} sendMix[2];
     _Alignas(4) uint8_t swell[6],period[6];
     _Alignas(4) uint8_t drift[6],driftPeriod[6];
+    _Alignas(4) uint8_t rhythmDepth[6],rhythmPeriod[6];
 
 } Project;
 enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
@@ -154,6 +155,7 @@ typedef struct {
     int liveNext,liveNow,recallCount,nextPart;
     StripState fx[5];
     unsigned swellStep;
+    uint8_t rhythmPulse[6];
     float reduction[6],driftNow[6],echoDip,roomDip;
     float laneBuf[6][128][2];
     float sends[128][3],sendGain[6][2];
@@ -256,6 +258,7 @@ int setEchoOut(Engine *e,const Project *p,int held);
 void preview(Engine *e,Sample s);
 int effectiveBreath(const Engine *e,const Project *p);
 void render(Engine *e,Project *p,int16_t *out,int frames);
+void tryRhythm(Project *p);
 int patternPasses(const Project *p);
 int exportPattern(const char *dir,Project p,const Sample own[5],int cycle,char *name,RenderProgress progress,void *context);
 int exportLoop(const char *dir,Project p,const Sample own[5],char *name);

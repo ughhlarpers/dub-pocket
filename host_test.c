@@ -699,6 +699,36 @@ int main(int argc,char **argv){
         resetEngine(&a);a.noteEvent=driftLog;a.noteContext=log;run(&a,&q,45*SR/8);
         assert(log[2]==36&&log[3]==67);
         puts("PASS evolving notes, lane locks, independent FX clocks, DP27 and reset");
+        starter(&p);p.bpm=120;p.bars=1;p.swing=54;p.grid[0][0]=0x1111;p.grid[0][1]=0x4040;
+        p.accent[0][1]=0;p.lock=0;
+        for(int k=0;k<6;k++){
+            memset(p.rhythmDepth,0,6);p.rhythmDepth[k]=90;
+            resetEngine(&a);run(&a,&p,4*SR);
+            assert(a.hitSerial[0]>=(k?8:9)&&a.hitSerial[1]>=(k?5:4));
+            assert(p.grid[0][0]==0x1111&&p.grid[0][1]==0x4040);
+        }
+        memset(p.rhythmDepth,90,6);p.rhythmPeriod[5]=4;
+        assert(patternPasses(&p)==32&&saveProject("sendtest",&p)&&readProject("sendtest",&q));
+        assert(q.rhythmDepth[2]==90&&q.rhythmPeriod[5]==4);
+        p.lock=3;resetEngine(&a);run(&a,&p,4*SR);assert(a.hitSerial[0]==8&&a.hitSerial[1]==4);
+        p.lock=0;p.composer[0].pinned[0][0]=p.composer[0].pinned[0][1]=0xffff;
+        resetEngine(&a);run(&a,&p,4*SR);assert(a.hitSerial[0]==8&&a.hitSerial[1]==4);
+        p=q;p.grid[0][0]=p.grid[0][1]=0;
+        resetEngine(&a);run(&a,&p,4*SR);assert(!a.hitSerial[0]&&!a.hitSerial[1]);
+        p=q;memset(p.rhythmDepth,0,6);p.rhythmDepth[5]=99;p.rhythmPeriod[5]=0;
+        p.grid[0][1]=0x8000;p.shape[0][1][15].repeats=1;
+        p.rule[0][1][13]=1;p.chop[1][14]=1;
+        resetEngine(&a);run(&a,&p,4*SR);assert(a.hitSerial[1]==4);
+        puts("PASS six rhythm clocks, empty bars, pinned and locked drums, rolls, rules, slices and DP28");
+        for(int genre=0;genre<10;genre++){
+            styleStart(&p,genre);q=p;tryRhythm(&p);
+            assert(!memcmp(q.grid,p.grid,sizeof p.grid));
+            if(genre==7||genre==9)assert(!p.rhythmDepth[0]);
+            resetEngine(&a);run(&a,&p,(int)(SR*240.*8/p.bpm));
+            if(genre==4)assert(!a.hitSerial[0]&&!a.hitSerial[1]);
+            else assert(a.hitSerial[0]&&a.hitSerial[1]);
+        }
+        puts("PASS adaptive movement across all ten styles, cumbia and garage kick anchors, silent ambient drums");
     }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");

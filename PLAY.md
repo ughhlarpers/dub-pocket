@@ -1,4 +1,4 @@
-# Dub Pocket 0.25.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.26.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -6,11 +6,20 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the eighteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the nineteen supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Add fills without rewriting your beat
+
+1. Press Play and open **Grid > Mixer > Move > Drums**. If all six rows are off, tap **Try**. For a ready-made example load **Relay 120** instead.
+2. Listen for eight bars. Amber flashes mark added hits. Tap the name of a row for help. Tap its bar count to choose 2, 4, 8, 16 or 32 bars. Depth at the left turns that row off.
+3. **Kick** adds a soft pickup before an existing kick. **Hats** answer nearby hits. **Rim** adds taps midway through a phrase. **Open** looks for an empty offbeat. **Roll** doubles a late percussion hit. **Fill** decorates the last beat of the phrase. Higher depth can add more hits. For a subtle ending, turn off the other rows and set Fill to 25 at 8 bars.
+4. Tap **Reset** to silence these additions. **Undo** brings back your settings. Save the project to keep the movement. Export **Cycle** for the full repeating phrase or record a take for live changes.
+
+Try checks tempo, kick placement and percussion density. It skips kick pickups when the pattern lacks a four-on-the-floor pulse. Sparse grooves get a lighter starting point. Empty bars on a drum lane stay empty. Add a kick or percussion hit first if you want that lane to respond. Locks, pinned steps, slices, programmed repeats and rules take priority. Live variations and Gravity preview temporarily suspend automatic drum movement.
 
 ## Move notes, filters and effects
 
-1. Load **Phase 112** and press Play. Open **Grid > Mixer > Move** and tap **Notes FX** at top left. Tap **Levels** there to return.
+1. Load **Phase 112** and press Play. Open **Grid > Mixer > Move** and tap **Notes FX** in the top row. Tap **Levels** to return.
 2. Tap a row name for help. Tap its bar count to cycle through 4, 8, 16, 32 and 64 bars. Drag Depth right for more movement. Left turns that row off. Amber marks show the current amount.
 3. **Bass** picks other notes from the scale, leaving step one of each bar alone. **Chord** changes the final voice of each stab or the pitch of a single keys step. Locked lanes, pinned notes, manual pad hits and sample slices stay as played. The original notes remain editable.
 4. **Cutoff** darkens the main filter. **Reso** raises resonance. Both start from your settings or recorded filter motion. For an obvious sweep, start with an open filter and low resonance.
@@ -176,7 +185,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP27. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP28. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

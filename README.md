@@ -14,7 +14,15 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.25.0 prerelease
+## Try the 0.26.0 prerelease
+
+[Relay 120 · five-minute performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.26.0/Relay-120.mp4) · [Ten styles · 3:01](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.26.0/Ten-Styles.mp4) · [Compare the drums](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.26.0/Compare.mp3) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.26.0)
+
+Start a beat and tap [Grid > Mixer > Move > Drums > Try](PLAY.md#add-fills-without-rewriting-your-beat). Watch for amber flashes. Each row can add a pickup, answer or fill at its own pace. The comparison repeats eight bars with the drum variations switched on at 0:16.
+
+The ZIP includes the editable Relay 120 starting groove. The video adds scripted live changes using the host engine. Back up songs and samples first. This build reads older songs and saves DP28.
+
+### Notes and effects in 0.25.0
 
 [Phase 112 · listen](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.25.0/Phase-112.mp3) · [Watch the five-minute performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.25.0/Phase-112.mp4) · [Compare eight bars](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.25.0/Compare.mp3) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.25.0)
 

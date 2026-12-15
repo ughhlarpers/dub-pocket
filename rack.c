@@ -612,24 +612,34 @@ void drawBottom(uint8_t *fb,const Panel *v){
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
         for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
     }else if(v->page==MIXER){
-        button(s,0,23,56,23,v->mixEQ==4?"Levels":v->mixEQ>=3?"Notes FX":"< Songs",0);
-        button(s,56,23,44,23,"Mix",!v->mixEQ);button(s,100,23,43,23,"EQ",v->mixEQ==1);
-        button(s,143,23,59,23,"Sends",v->mixEQ==2);
-        button(s,202,23,54,23,"Move",v->mixEQ>=3);
+        if(v->mixEQ<3){
+            button(s,0,23,56,23,"< Songs",0);
+            button(s,56,23,44,23,"Mix",!v->mixEQ);button(s,100,23,43,23,"EQ",v->mixEQ==1);
+            button(s,143,23,59,23,"Sends",v->mixEQ==2);
+            button(s,202,23,54,23,"Move",0);
+        }
         if(v->mixEQ>=3){
-            button(s,256,23,64,23,"Reset",0);
+            int beats=v->mixEQ==5,drift=v->mixEQ==4;
+            button(s,0,23,56,23,"< Mix",0);
+            button(s,56,23,61,23,"Levels",v->mixEQ==3);
+            button(s,117,23,78,23,"Notes FX",drift);
+            button(s,195,23,61,23,"Drums",beats);
+            button(s,256,23,64,23,beats&&!memcmp(v->p.rhythmDepth,(uint8_t[6]){0},6)?"Try":"Reset",0);
             for(int i=0;i<6;i++){
-                int y=46+i*27,drift=v->mixEQ==4,val=drift?v->p.drift[i]:v->p.swell[i];
-                if(drift)type(s,5,y+10,((const char*[]){"Bass","Chord","Cutoff","Reso","Echo","Room"})[i],i<2?AMB:TXT,1);
+                int y=46+i*27,val=beats?v->p.rhythmDepth[i]:drift?v->p.drift[i]:v->p.swell[i];
+                if(beats)type(s,5,y+10,((const char*[]){"Kick","Hats","Rim","Open","Roll","Fill"})[i],v->reduction[i]?AMB:TXT,1);
+                else if(drift)type(s,5,y+10,((const char*[]){"Bass","Chord","Cutoff","Reso","Echo","Room"})[i],i<2?AMB:TXT,1);
                 else type(s,5,y+10,i<4?lanes[i]:i==4?"Voice":"Air +",i<5&&(v->p.mute&(1<<i))?RED:TXT,1);
-                snprintf(b,sizeof b,"%d bars",4<<(drift?v->p.driftPeriod[i]:v->p.period[i]));
+                int bars=beats?2<<v->p.rhythmPeriod[i]:4<<(drift?v->p.driftPeriod[i]:v->p.period[i]);
+                snprintf(b,sizeof b,"%d bars",bars);
                 button(s,56,y,82,27,b,val!=0);
                 rect(s,139,y+1,180,25,WELL);
                 snprintf(b,sizeof b,"Depth %d",val);
                 type(s,147,y+5,b,TXT,1);
                 rect(s,147,y+18,161,3,MID);
                 rect(s,147,y+18,161*val/100,3,MINT);
-                if(val)rect(s,146+161*v->reduction[i]/100,y+15,3,9,AMB);
+                if(beats&&val&&v->reduction[i])rect(s,285,y+5,22,7,AMB);
+                if(!beats&&val)rect(s,146+161*v->reduction[i]/100,y+15,3,9,AMB);
             }
         }else if(v->mixEQ==2){
             button(s,256,23,64,23,v->p.byLane?"By lane":"Full mix",v->p.byLane);

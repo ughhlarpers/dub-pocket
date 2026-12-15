@@ -885,7 +885,8 @@ static void padAction(int x,int y){
 
 static void mixMove(int x){
     int i=mixDrag;
-    if(mixEQ==4)project.drift[i]=limit((x-147)*100/161,0,100);
+    if(mixEQ==5)project.rhythmDepth[i]=limit((x-147)*100/161,0,100);
+    else if(mixEQ==4)project.drift[i]=limit((x-147)*100/161,0,100);
     else if(mixEQ==3)project.swell[i]=limit((x-147)*100/161,0,100);
     else if(mixEQ==2){
         int level=limit((x-62-132*mixPan)*100/118,0,100);
@@ -1274,9 +1275,10 @@ static void touch(int x,int y){
         if(y>=186&&y<210)page=x<106?GRID:x<212?MIXER:ARRANGE;
     }else if(page==MIXER){
         if(y<46){
-            if(x<56&&mixEQ>=3){
-                mixEQ=7-mixEQ;
-                tell(mixEQ==4?"Tap name for help / drag depth":"Tap Notes FX for pitch, filter and sends");
+            if(mixEQ>=3&&x<256){
+                mixEQ=x<56?0:x<117?3:x<195?4:5;
+                tell(mixEQ==5?"Tap a drum name for help / Try adds motion":
+                    mixEQ==4?"Tap name for help / drag depth":mixEQ==3?"Set fade depth and speed":"Drag volume or pan");
             }else if(x<56)page=SONGS;
             else if(x<202){
                 mixEQ=x<100?0:x<143?1:2;
@@ -1285,11 +1287,26 @@ static void touch(int x,int y){
             }else if(x<256){
                 mixEQ=3;tell("Tap Notes FX for pitch, filter and sends");
             }else if(mixEQ>=3){
-                checkpoint();memset(mixEQ==4?project.drift:project.swell,0,6);changed();tell("Page reset / Undo restores movement");
+                checkpoint();
+                if(mixEQ==5&&!memcmp(project.rhythmDepth,(uint8_t[6]){0},6)){
+                    tryRhythm(&project);
+                    tell("Try / 8 bar fill / Undo goes back");
+                }else{
+                    memset(mixEQ==5?project.rhythmDepth:mixEQ==4?project.drift:project.swell,0,6);
+                    tell("Page reset / Undo restores movement");
+                }
+                changed();
             }else if(mixEQ==2){
                 checkpoint();project.byLane=!project.byLane;
                 tell(project.byLane?"By lane / sends start at saved levels":"Full mix / saved sends kept");
             }else{checkpoint();project.ducking=(project.ducking+1)%3;}
+        }else if(mixEQ==5&&y<208){
+            int l=(y-46)/27;
+            if(x<56)tell(((const char*[]){"Quiet pickup before a kick","Soft hats answer nearby hits","Rim taps in gaps halfway through","Open hat on a free offbeat","Double a late percussion hit","Fill the last beat / right adds more"})[l]);
+            else if(x<138){
+                checkpoint();project.rhythmPeriod[l]=(project.rhythmPeriod[l]+1)%5;changed();
+                tell("Bars before this rhythm repeats");
+            }else{checkpoint();mixDrag=l;mixMove(x);tell("Left off / right stronger / amber means hit");}
         }else if(mixEQ==4&&y<208){
             int l=(y-46)/27;
             if(x<56)tell(((const char*[]){"Bass follows scale / first step stays","Chord top note / pinned steps stay","Cutoff darkens from your setting","Resonance rises from your setting","Echo input dips / tails keep ringing","Room input dips / tails keep ringing"})[l]);
@@ -1820,7 +1837,7 @@ int main(void){
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}
         }
         panel.liveNext=synth.liveNext;panel.liveNow=synth.liveNow;panel.liveBeat=synth.step&15;panel.mixEQ=mixEQ;
-        for(int i=0;i<6;i++)panel.reduction[i]=(int)(100*(mixEQ==4?synth.driftNow[i]:synth.reduction[i])+.5f);
+        for(int i=0;i<6;i++)panel.reduction[i]=mixEQ==5?(synth.rhythmPulse[i]?100:0):(int)(100*(mixEQ==4?synth.driftNow[i]:synth.reduction[i])+.5f);
         if(panel.p.activePattern!=project.activePattern){editBar=0;if(!synth.trackIndex&&!panel.trackIndex&&!synth.stage.mode)changed();}
         editBar%=project.bars;
         if(page==PADS&&!synth.playing)padWrite=0;
