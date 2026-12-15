@@ -4,6 +4,30 @@ An offline groovebox for **New Nintendo 3DS and New Nintendo 3DS XL**. Tap a ste
 
 [Download the latest playable build](https://github.com/ughhlarpers/dub-pocket/releases/latest) · [Player guide](PLAY.md) · [Build from source](BUILD.md) · [Contribute](CONTRIBUTING.md)
 
+## Make a track on a New 3DS
+
+[![Play the captioned Dub Pocket walkthrough, 8 minutes and 4 seconds](docs/tour-015.jpg)](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/Dub-Pocket-YouTube.mp4)
+
+[Full walkthrough · 8:04](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/Dub-Pocket-YouTube.mp4) · [Vertical tour · 1:30](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/Dub-Pocket-Instagram.mp4) · [Sub or acid? · 0:32](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/Dub-Pocket-Short.mp4) · [English subtitles](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/Dub-Pocket-YouTube.en.srt)
+
+Tap the cover to open or download the MP4. All three videos have English captions. The tour uses the app’s PC audio and screen code with scripted examples and synthetic narration.
+
+**Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
+
+## Install with FBI
+
+<img align="right" width="235" src="docs/install-fbi-015.png" alt="FBI Remote Install QR for Dub Pocket 0.15.0, app only">
+
+On a New Nintendo 3DS or New Nintendo 3DS XL already set up for homebrew, back up your projects and samples before upgrading.
+
+1. In **FBI**, select **Remote Install → Scan QR Code**.
+2. Scan the square and confirm the [v0.15.0 app download](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/dub-pocket.3dsx).
+3. Open **Homebrew Launcher → Dub Pocket**. Run **Record → Guide** to repeat the first lesson.
+
+The QR installs the app at `/3ds/dub-pocket/dub-pocket.3dsx`. It opens through Homebrew Launcher. For all nine optional song packs and the offline guide, [download the ZIP](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.15.0/Dub-Pocket-0.15.0-New3DS.zip) and follow the [SD card instructions](PLAY.md#install).
+
+<br clear="right">
+
 New here? The first launch walks you through a beat, a bass note, an editable save and a stereo export. On an existing installation open **Record → Guide**. [Follow the lesson from installation to playback](PLAY.md#install).
 
 ## Play version 0.15
