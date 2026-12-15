@@ -196,6 +196,7 @@ typedef struct {
     float delay[2][SR],roomA[1949],roomB[2659],roomC[3163];
     int dp,ra,rb,rc; float dark[2],drumLevel[2],low[2],cut,peak[2],echo;
     float resBand[2],resLow[2],resG,resDamping,resTrim,resWet;
+    int barEdge; // frame offset of downbeat in latest device block, or -1
     int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
     double remaining,breathQuarter;
     int breathWrite,breathSub;
@@ -248,6 +249,18 @@ void stopTrack(Engine *e,Project *p);
 int trackBars(const Project *p);
 typedef int (*RenderProgress)(void *context,int done,int total);
 enum {PRINT_CHORD,PRINT_DRUMS,PRINT_MUSIC,PRINT_MIX};
+// Retrospective stereo output, with four seconds of writer headroom.
+#define HISTORY_FRAMES (12*SR)
+typedef struct {
+    int16_t pcm[2*HISTORY_FRAMES];
+    uint64_t head,edge[5];
+    int marks,bpm;
+} MixHistory;
+typedef struct {uint64_t first;int frames,bpm;} LiveRange;
+void rememberMix(MixHistory *h,const int16_t *out,int frames,int edge,int bpm);
+LiveRange lastMix(const MixHistory *h,int bars);
+int copyMix(const MixHistory *h,LiveRange r,int offset,int count,int16_t *dst);
+int saveMix(const char *dir,LiveRange r,int16_t *pcm,Sample *out,char name[48]);
 int printLoop(const char *dir,Project p,const Sample own[5],int source,int bars,Sample *out,char name[48],RenderProgress progress,void *context);
 void layerPrint(Project *p,const char *name,int tempo,int bars);
 void usePrint(Project *p,const char *name,int pad,int source,int bars);

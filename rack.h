@@ -16,7 +16,7 @@ typedef struct {
     Gravity gravity;int gravityBar;float gravityPhase;
     int grooveTarget,grooveBar,bowlForce,bowlPhase,bowlWriting,bowlSteps;
     PhraseEdit draft;int editingText,voiceBusy,deleteMode,deleteSlot;
-    int printFrom,printBars,printReady,printLength,printSource,printTempo;
+    int liveReady,printLive,printFrom,printBars,printReady,printLength,printSource,printTempo;
     uint8_t printPeaks[96];
     int fxTab,rootPad,qualityPad,majorPad,cutPad,fxBar,grainDots[4],punch;
     int planStyle,planMin,synthLane,nextPart;

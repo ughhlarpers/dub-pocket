@@ -1,4 +1,4 @@
-# Dub Pocket 0.31.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.32.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,15 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the thirty-seven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Grab what just played
+
+1. Start a groove. Move the Circle Pad and tap L for echo. After the next downbeat tap **Record > Grab last 1 bar**. Playback continues. The previous complete bar includes the stereo master, mutes, filter moves and effect returns. Any echo after that bar stays outside the cut.
+2. For longer clips choose **Record > Resample > Live** and select 2 or 4 bars. The Record shortcut follows that length for this session. Tap **Grab last** after enough bars have played. The eight-second limit allows four bars from 120 BPM. Stopping, switching songs or changing tempo starts fresh history. The buffer runs in RAM during regular playback, outside the continuous Set player. Finish Save take and other file jobs before grabbing.
+3. Wait for the new waveform marked **Live**. Tap **Chops / Chord** to get sixteen slices. Pick a slice and tap steps to move it. This replaces Chord and mutes the other parts to avoid doubling the mix. **Y** undoes that assignment. You can also use Pad or Layer. Layer keeps the original parts audible.
+4. If the pattern is shorter than the grab, increase its length in Pattern before applying Chops or Layer. When playing Track, stop Track before assigning. An unsuccessful grab keeps the previous waveform.
+
+Try **Relay Club** in Song packs. Play the arrangement from **Grid > Track**. Its Chord sample holds keys, bass and percussion. Voice holds the reeds. The two 108 BPM performances play at 125 BPM. The Rhodes and Reeds packs contain the source grooves before the live gestures.
 
 ## Resample a pattern
 

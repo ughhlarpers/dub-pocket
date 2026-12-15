@@ -107,6 +107,8 @@ static void mixCueBlock(int16_t *out,int count){
         memset(&synth.nature,0,sizeof synth.nature);memset(&synth.air,0,sizeof synth.air);memset(&synth.inkRun,0,sizeof synth.inkRun);memset(&synth.droneRun,0,sizeof synth.droneRun);memset(synth.sendGain,0,sizeof synth.sendGain);
         memset(synth.voice,0,sizeof synth.voice);
         memset(synth.skipPad,0,sizeof synth.skipPad);
+        past.marks=0;
+        synth.barEdge=-1;
         project=cue.next;
         synth.pending=synth.queuedPattern=synth.previousBass=synth.rolling=synth.stealLeft=0;
         synth.step=-1;synth.pass=1;synth.bassTargetRate=0;
@@ -114,10 +116,12 @@ static void mixCueBlock(int16_t *out,int count){
         cue.armed=0;cue.landed=1;cue.fade=64;
     }
     if(!count)return;
+    int prefix=BLOCK-count;
     int manual=synth.throwD;
     if(cue.armed&&cue.echo&&synth.step>=0&&(synth.step&15)>=12)synth.throwD=1;
     int distance=cue.armed&&synth.step>=0&&(synth.step&15)==15?(int)ceil(synth.remaining):0;
     render(&synth,&project,out,count);
+    if(synth.barEdge>=0)synth.barEdge+=prefix;
     synth.throwD=manual;
     if(distance&&distance<count+64){
         for(int i=0;i<count;i++)if(distance-i<64)

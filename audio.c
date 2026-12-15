@@ -1144,6 +1144,8 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
     }
 }
 void render(Engine *e,Project *p,int16_t *out,int frames){
+    int blockFrames=frames;
+    e->barEdge=-1;
     static const float beatTime[]={45.f,60.f,30.f,20.f};
     int delay=(int)(SR*beatTime[p->djBeat<4?p->djBeat:0]/p->bpm+.5f);
     if(delay>=SR)delay=SR-1;
@@ -1159,7 +1161,10 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
     float release=1-p->bpm/(SR*60.f*.23f);
     e->peak[0]*=.88f; e->peak[1]*=.88f;e->echo*=.93f;
     while(frames){
-        if(e->playing&&e->remaining<=0)tick(e,p);
+        if(e->playing&&e->remaining<=0){
+            tick(e,p);
+            if(e->playing&&!(e->step&15))e->barEdge=blockFrames-frames;
+        }
         int readPad=p->padMotionOn&&!e->padMotionWrite&&e->playing&&e->step>=0&&e->step<STEPS;
         int morph=readPad?p->padMorph[e->step]:p->morph;
         int roomLevel=readPad?p->padRoom[e->step]:p->room;

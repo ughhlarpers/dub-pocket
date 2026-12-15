@@ -1,3 +1,47 @@
+// Caller serializes producer and short reader copies. Never rewind head:
+// even if transport restarts, a pending writer can detect overwritten audio.
+void rememberMix(MixHistory *h,const int16_t *out,int frames,int edge,int bpm){
+    if(!bpm||h->bpm!=bpm)h->marks=0;
+    h->bpm=bpm;
+    if(!bpm)return;
+    if(edge>=0&&edge<frames){
+        memmove(h->edge+1,h->edge,4*sizeof *h->edge);
+        h->edge[0]=h->head+edge;
+        if(h->marks<5)h->marks++;
+    }
+    int pos=h->head%HISTORY_FRAMES,n=HISTORY_FRAMES-pos;
+    if(n>frames)n=frames;
+    memcpy(h->pcm+2*pos,out,4*n);
+    if(n<frames)memcpy(h->pcm,out+2*n,4*(frames-n));
+    h->head+=frames;
+}
+LiveRange lastMix(const MixHistory *h,int bars){
+    if((bars==1||bars==2||bars==4)&&h->marks>bars&&h->bpm){
+        uint64_t len=h->edge[0]-h->edge[bars];
+        double exact=SR*240.0*bars/h->bpm;
+        if(len<=8*SR&&len+1>=exact&&len<=exact+1&&h->head-h->edge[bars]<=HISTORY_FRAMES)
+            return (LiveRange){h->edge[bars],(int)len,h->bpm};
+    }
+    return (LiveRange){0};
+}
+int copyMix(const MixHistory *h,LiveRange r,int offset,int count,int16_t *dst){
+    if(offset<0||count<=0||offset>r.frames-count||r.first+r.frames>h->head||
+       h->head-(r.first+offset)>HISTORY_FRAMES)return 0;
+    int pos=(r.first+offset)%HISTORY_FRAMES,n=HISTORY_FRAMES-pos;
+    if(n>count)n=count;
+    memcpy(dst,h->pcm+2*pos,4*n);
+    if(n<count)memcpy(dst+2*n,h->pcm,4*(count-n));
+    return 1;
+}
+int saveMix(const char *dir,LiveRange r,int16_t *pcm,Sample *out,char name[48]){
+    if(!pcm||out->pcm||r.frames<128||r.frames>8*SR)return 0;
+    int i=0;
+    while(i<2*r.frames&&abs(pcm[i])<8)i++;
+    if(i==2*r.frames||!wav(dir,"Live",NULL,r.bpm,pcm,r.frames,2,name))return 0;
+    *out=(Sample){pcm,r.frames,SR,2,0,0,NULL};
+    return 1;
+}
+
 // Render a snapshot, never the live engine. The returned PCM goes directly
 // into the sampler. The WAV is its backing store for save, undo and packs.
 int printLoop(const char *dir,Project p,const Sample own[5],int source,int bars,

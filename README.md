@@ -14,7 +14,13 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.31.0 prerelease
+## Try the 0.32.0 prerelease
+
+[SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.32.0) · [Watch Live](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.32.0/Live.mp4) · [Hear Relay Club · 4:23](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.32.0/Relay-Club.mp3)
+
+Move the filter, throw an echo, then tap **Record > Grab last 1 bar**. The [live sampler](PLAY.md#grab-what-just-played) catches the last complete bars while the groove continues. The SD ZIP includes 40 song packs. Relay Club uses two live grabs made with scripted host gestures. Hardware testing is pending.
+
+## Pattern resampling in 0.31.0
 
 [SD ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.31.0) · [Watch the source loops become two tracks](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.31.0/Resample.mp4) · [Resampling guide](PLAY.md#resample-a-pattern)
 

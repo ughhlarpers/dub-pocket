@@ -1017,6 +1017,39 @@ int main(int argc,char **argv){
         assert(a.hitSerial[3]==8&&a.hitSerial[2]==4);
         puts("PASS eight arpeggio attacks and independent four acid replies");
         {
+            static MixHistory live;
+            static int16_t reference[2*SR*19];
+            starter(&p);p.bpm=127;p.swing=58;p.bars=2;
+            resetEngine(&a);
+            assert(!lastMix(&live,1).frames);
+            for(int at=0;at<18*SR;at+=256){
+                p.filter=20+at/2048%80;
+                a.throwD=(at/SR)%2;a.throwR=(at/SR)%3==2;
+                render(&a,&p,reference+2*at,256);
+                rememberMix(&live,reference+2*at,256,a.barEdge,p.bpm);
+            }
+            for(int bars=1;bars<=4;bars*=2){
+                LiveRange r=lastMix(&live,bars);
+                assert(r.first==(uint64_t)ceil((9-bars)*SR*240.0/127));
+                assert(r.first+r.frames==(uint64_t)ceil(9*SR*240.0/127));
+                int16_t *buf=malloc(4*r.frames);
+                for(int j=0;j<r.frames;j+=1024)
+                    assert(copyMix(&live,r,j,r.frames-j<1024?r.frames-j:1024,buf+2*j));
+                assert(!memcmp(buf,reference+2*r.first,4*r.frames));
+                Sample saved={0},loaded={0};char filename[48],path[120];
+                assert(saveMix("sendtest",r,buf,&saved,filename));
+                snprintf(path,sizeof path,"sendtest/%s",filename);
+                assert(loadWav(path,&loaded)&&loaded.frames==r.frames&&!memcmp(buf,loaded.pcm,4*r.frames));
+                free((void*)loaded.pcm);free(buf);
+            }
+            LiveRange stale=lastMix(&live,4);
+            rememberMix(&live,reference,256,0,100);
+            assert(!lastMix(&live,1).frames);
+            live.head+=HISTORY_FRAMES;
+            assert(!copyMix(&live,stale,0,32,reference));
+            puts("PASS live master, swung fractional bar edges, ring wrap, stale reads, tempo reset and stereo recall");
+        }
+        {
             Sample none[5]={0},take={0},reopened={0},again={0};
             char clip[48],second[48],sourcePath[128];
             starter(&p);p.bpm=120;p.bars=2;p.grid[0][3]=1;
