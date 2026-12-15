@@ -1227,7 +1227,10 @@ static void touch(int x,int y){
                 project.useFactory|=1<<l;
             }
             playLane(&synth,&project,l);
-        }else if(y>=184&&y<209)page=x<80?DRUMS:x<160?BASSLINE:LOOK;
+        }else if(y>=184&&y<209){
+            page=x<80?DRUMS:x<160?BASSLINE:LOOK;
+            if(page==BASSLINE)tell("Bass too thick? Try One at a time");
+        }
     }else if(page==LOOK){
         if(y>=23&&y<48){
             if(x<64)page=KIT;
@@ -1248,9 +1251,15 @@ static void touch(int x,int y){
             playLane(&synth,&project,2);
         }
         else if(y>=54&&y<82)bassDegree=x/40+1;
-        else if(y>=84&&y<112)bassBrush=x/80;
-        else if(y>=121&&y<205){
-            int step=x/40+8*((y-121)/42),at=16*editBar+step;
+        else if(y>=83&&y<110){
+            int mode=x*3/320+1;
+            if(project.bassMode!=mode){checkpoint();project.bassMode=mode;}
+            tell(mode==BASS_SHORT?"Short hits leave space for the kick":
+                 mode==BASS_SINGLE?"Each note ends the one before it":"Bass notes overlap for a fuller sound");
+        }
+        else if(y>=111&&y<138)bassBrush=x/80;
+        else if(y>=140&&y<210){
+            int step=x/40+8*((y-140)/35),at=16*editBar+step;
             checkpoint();project.bassStyle[project.activePattern][at]=bassBrush==3?0:bassBrush;
             if(bassBrush==3)project.grid[editBar][2]&=~(1u<<step);
             else {project.grid[editBar][2]|=1u<<step;project.bass[at]=bassDegree;}

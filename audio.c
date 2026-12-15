@@ -41,7 +41,7 @@ int trackBars(const Project *p){
 }
 void starter(Project *p){
     memset(p,0,sizeof(*p));
-    arrangeDefaults(p);p->squelch=2;p->patternMask=1;strcpy(p->songName,"Deep Press");
+    arrangeDefaults(p);p->bassMode=BASS_SINGLE;p->squelch=2;p->patternMask=1;strcpy(p->songName,"Deep Press");
     memset(p->breathCurve,25,sizeof(p->breathCurve));p->echoWord=LAST_WORD;p->feedback=53;p->breath=25;p->bars=2; p->bpm=126; p->swing=55; p->filter=82; p->delay=32; p->room=30;
     for(int b=0;b<4;b++){
         p->grid[b][0]=0x1111; p->grid[b][1]=b%2?0xc444:0x4444;
@@ -478,13 +478,13 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
         if(osc)oscStart(v,&p->synth[lane-2],lane,note+interval);
-        // Round analog is monophonic. Release on the new note's actual
-        // onset, including human timing. Keep the mixer's 3 ms de-click.
-        if(lane==2&&bank==12&&!osc&&!slice){
+        // End the previous note at the new attack, after human timing.
+        int mode=lane==2?bassPlayback(p):BASS_RING;
+        if(mode!=BASS_RING&&(p->bassMode||!slice)){
             int delay=feel*((groove>>8)%109);
             for(int k=0;k<24;k++){
                 Voice *old=&e->voice[k];
-                if(old==v||old->mixLane!=2||old->sample.pcm!=s.pcm||
+                if(old==v||old->mixLane!=2||(!p->bassMode&&old->sample.pcm!=s.pcm)||
                    old->fade<=0||old->pos>=old->sample.frames||old->gateFrames<0)continue;
                 int gate=delay+1;
                 if(!old->gateFrames||old->gateFrames>gate)old->gateFrames=gate;
@@ -505,6 +505,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             }
             e->previousBass=note;
         }
+        if(mode==BASS_SHORT&&!v->gateFrames)v->gateFrames=SR*12/p->bpm;
         if(keyPad)v->gateFrames=SR*22/p->bpm;
         if(sequence){
             int send=p->rule[p->activePattern][lane][step]>>2;

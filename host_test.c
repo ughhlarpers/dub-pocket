@@ -419,6 +419,27 @@ int main(int argc,char **argv){
         run(&a,&mono,96);assert(a.voice[first].fade==0&&a.voice[a.bassVoice].fade>0);
         puts("PASS Round analog single-note retrigger and soft release");
     }
+    {
+        Project p,q;starter(&p);p.timbre[2]=12;p.feel=0;
+        assert(p.bassMode==BASS_SINGLE);
+        assert(!dpMkdir("bassmodes"));
+        assert(migration17Write("bassmodes/session0.dp","DP22",1,&p,offsetof(Project,bassMode)));
+        assert(readProject("bassmodes",&q)&&q.bassMode==BASS_LEGACY&&bassPlayback(&q)==BASS_SINGLE);
+        q.timbre[2]=5;assert(bassPlayback(&q)==BASS_RING);
+        for(int mode=1;mode<=3;mode++){
+            p.bassMode=mode;
+            assert(saveProject("bassmodes",&p)&&readProject("bassmodes",&q)&&q.bassMode==mode);
+            for(int patch=5;patch<=12;patch+=7){
+                q.timbre[2]=patch;resetEngine(&a);a.playing=0;
+                playLane(&a,&q,2);int prev=a.bassVoice;
+                run(&a,&q,SR/8);
+                assert((a.voice[prev].fade==0)==(mode==BASS_SHORT));
+                playLane(&a,&q,2);run(&a,&q,160);
+                assert((a.voice[prev].fade>0)==(mode==BASS_RING));
+            }
+        }
+        puts("PASS bass note lengths, overlap, DP22 compatibility and saved modes");
+    }
     checkSirenTails();
     checkArps();puts("PASS eight arp styles and chord membership");
     natureStress();puts("PASS weather and bowl transitions and peak bounds");

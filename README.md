@@ -14,11 +14,17 @@ Tap the cover to open or download the MP4. All three videos have English caption
 
 **Skip ahead**  0:20 FBI install · 1:14 first beat · 2:22 bass sounds · 2:48 chords · 3:40 effects · 4:22 vocals · 5:38 arranging · 6:32 export · 7:32 contributing
 
-## Try the 0.17.1 prerelease
+## Try the 0.18.0 prerelease
+
+[Hear the same bass line three ways](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.18.0/Bass-modes.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.18.0)
+
+Open **Kit > Bass line** to change how long notes play. New songs use **One at a time**. [Hear what each setting does](PLAY.md#give-bass-notes-room). Back up projects before upgrading. This version writes DP23.
+
+### Previous performances
 
 [House 120 performance](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.17.1/House-120-v2.mp4) · [Grooves, Air and Bowl](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.17.0/Dub-Pocket-17.mp4) · [ZIP and FBI QR](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.17.1)
 
-Both videos use the host engine. The ZIP includes the editable House 120 groove. [Try it in four steps](PLAY.md#play-house-120). Back up projects before upgrading. New saves use DP22.
+Both videos use the host engine. The ZIP includes the editable House 120 groove. [Try it in four steps](PLAY.md#play-house-120).
 
 ## Install with FBI (stable 0.15.0)
 

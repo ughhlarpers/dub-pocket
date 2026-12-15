@@ -548,13 +548,18 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(acid)snprintf(b,sizeof b,"Squelch %d",v->p.squelch);else strcpy(b,"Try acid");
         button(s,212,23,108,28,b,acid);
         for(int i=0;i<8;i++){snprintf(b,sizeof b,"%d",i+1);button(s,i*40,54,40,28,b,v->degree==i+1);}
+        const char *modes[]={"Short hits","One at a time","Let ring"};
+        for(int i=0;i<3;i++){
+            int x=(i*320+2)/3;
+            button(s,x,83,((i+1)*320+2)/3-x,27,modes[i],bassPlayback(&v->p)==i+1);
+        }
         const char *style[]={"Normal","Pluck","Slide","Erase"};
-        for(int i=0;i<4;i++)button(s,i*80,84,80,28,style[i],v->bassBrush==i);
+        for(int i=0;i<4;i++)button(s,i*80,111,80,27,style[i],v->bassBrush==i);
         for(int i=0;i<16;i++){
-            int at=v->bar*16+i,on=v->p.grid[v->bar][2]&(1u<<i),x=i%8*40,y=121+i/8*42;
+            int at=v->bar*16+i,on=v->p.grid[v->bar][2]&(1u<<i),x=i%8*40,y=140+i/8*35;
             int degree=v->p.bass[at];snprintf(b,sizeof b,"%d",degree?degree:i==14?5:1);
-            button(s,x,y,40,40,on?b:"-",on);
-            if(on){int mode=v->p.bassStyle[v->p.activePattern][at];if(mode)type(s,x+16,y+29,mode==1?"P":"S",BG,1);}
+            button(s,x,y,40,35,on?b:"-",on);
+            if(on){int mode=v->p.bassStyle[v->p.activePattern][at];if(mode)type(s,x+5,y+23,mode==1?"P":"S",BG,1);}
         }
     }else if(v->page==DRUMS){
         button(s,0,23,70,28,"< Kit",0);

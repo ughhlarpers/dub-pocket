@@ -89,7 +89,17 @@ typedef struct {
     uint8_t keys[4][STEPS]; // 0 chord, 1..8 keyboard
     Air air;
     Nature nature;
+    _Alignas(4) uint8_t bassMode;
+    uint8_t reservedBass[3];
+
 } Project;
+enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
+static inline int bassPlayback(const Project *p){
+    if(p->bassMode)return p->bassMode;
+    // DP22 and earlier only released successive Round analog notes.
+    return p->timbre[2]==12&&!p->synth[0].on&&
+        (!p->file[2][0]||(p->useFactory&4))?BASS_SINGLE:BASS_RING;
+}
 static inline int hasAir(const Project *p){
     return p->air.on||p->nature.texture||p->nature.repeat;
 }

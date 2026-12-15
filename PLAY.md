@@ -1,4 +1,4 @@
-# Dub Pocket 0.17.1 · New Nintendo 3DS / XL
+# Dub Pocket 0.18.0 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -7,6 +7,16 @@
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the eleven supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+## Give bass notes room
+
+With a groove playing, open **Kit > Bass line**. Tap a choice above the step grid. Listen for the change on the next bass hit.
+
+- **One at a time** lets each note sustain until the next one takes over. New songs start here.
+- **Short hits** leaves gaps between notes. Try this when bass covers the kick.
+- **Let ring** allows notes to overlap. Try this for a flowing line with space between hits.
+
+The choice applies to the whole bass lane across patterns. You can still draw a Pluck or Slide on a single step. Press **Y** to undo. Older projects keep their previous sound until you choose a mode. For less bass volume, use Grid > Mixer.
 
 ## Play House 120
 
@@ -100,7 +110,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP22. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP23. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
