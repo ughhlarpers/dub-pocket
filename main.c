@@ -375,7 +375,7 @@ static void buildFamily(void){
     if(src){
         memcpy(family.shape[0],family.shape[src],sizeof(family.shape[0]));
         memcpy(family.rule[0],family.rule[src],sizeof(family.rule[0]));
-        memcpy(family.bassStyle[0],family.bassStyle[src],STEPS);memcpy(family.percHit[0],family.percHit[src],STEPS);
+        memcpy(family.keys[0],family.keys[src],STEPS);memcpy(family.bassStyle[0],family.bassStyle[src],STEPS);memcpy(family.percHit[0],family.percHit[src],STEPS);
         family.composer[0]=family.composer[src];
     }
     family.activePattern=0;family.patternMask=1;makeFamily(&family);
@@ -603,13 +603,14 @@ static void tapPad(PadNote note){
 }
 static void padAction(int x,int y){
     if(y>=23&&y<49){
-        if(x<80){padWrite=0;page=PATTERN;}else padMode=x/80-1;
+        if(x<64){padWrite=0;page=PATTERN;}else{padMode=x/64-1;if(padMode==3)tell("Overdub writes notes on the Chord row");}
     }else if(y>=51&&y<174){
         int index=x/80+(y>=112?4:0);PadNote note={0};
         if(padMode==2){
             if(y<80){padLane=x/80;return;}
             index=x/80;note.lane=padLane;note.slice=index+1;note.degree=1;
-        }else if(padMode==1){note.lane=2;note.degree=index+1;}
+        }else if(padMode==3){note.lane=3;note.degree=index+1;}
+        else if(padMode==1){note.lane=2;note.degree=index+1;}
         else{
             note.lane=((const int[]){0,1,1,1,1,2,3,4})[index];
             note.drum=((const int[]){0,0,2,5,6,0,0,0})[index];note.degree=note.lane==2?1:0;
@@ -1014,14 +1015,15 @@ static void touch(int x,int y){
                     project.grid[editBar][l]|=1u<<step;project.bass[editBar*16+step]=bassDegree;
                 }else if(gridMode==2){
                     project.grid[editBar][l]|=1u<<step;project.accent[editBar][l]^=1u<<step;
-                }else if(stamp&&lane==l){project.grid[editBar][l]|=1u<<step;project.chop[l][editBar*16+step]=slice;stamp=0;tell("Chop placed");}
+                }else if(stamp&&lane==l){project.grid[editBar][l]|=1u<<step;project.chop[l][editBar*16+step]=slice;if(l==3)project.keys[project.activePattern][editBar*16+step]=0;stamp=0;tell("Chop placed");}
                 else if(!stamp){
                     if(l==3&&project.moodOn){
                         int bit=1<<step;
                         int on=chordHits(&project,editBar,editBar)&bit;
                         project.grid[editBar][3]=(project.grid[editBar][3]&~bit)|(on?bit:0);
                         for(int b=editBar;b<8;b+=project.bars)if(!(project.moodLocks&(1<<b))){
-                            if(on&&project.rhythm[b]!=DRAWN_RHYTHM)project.strum[b]&=~bit;
+                            if(project.rhythm[b]==DRAWN_RHYTHM&&!on)project.strum[b]|=bit;
+                            if(on)project.strum[b]&=~bit;
                         }
                     }
                     project.grid[editBar][l]^=1u<<step;project.chop[l][editBar*16+step]=0;}

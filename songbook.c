@@ -130,8 +130,9 @@ void styleStart(Project *p,int style){
         p->chordPath[1]=quiet?5:0;p->chordPath[2]=3;p->chordPath[3]=quiet?2:4;
         memset(p->timbre,cumbia?7:quiet?4:5,4);
         if(!cumbia&&!quiet){p->shortening[0]=19;p->shortening[2]=29;p->timbre[3]=2;p->rule[0][3][6]=12;}
-        for(int b=0;b<2;b++){
-            p->grid[b][0]=cumbia?0x1111:quiet?0:0x1111;
+        if(cumbia){p->bars=4;p->key=2;p->swing=51;p->level[3]=98;}
+        for(int b=0;b<(cumbia?4:2);b++){
+            p->grid[b][0]=cumbia?0x1010:quiet?0:0x1111;
             p->grid[b][1]=cumbia?0x5555:quiet?0:(b?0x4484:0x4404);
             p->grid[b][2]=cumbia?0x4949:quiet?0x0001:(b?0x0821:0x0841);
             p->grid[b][3]=cumbia?0x4444:quiet?(b?0x0401:0x0001):(b?0x4000:0x0040);
@@ -139,7 +140,15 @@ void styleStart(Project *p,int style){
                 int at=16*b+j;p->bass[at]=(j%8==3||j%8==6)?5:1;
                 if(cumbia){
                     if(j%4==0)p->shape[0][1][at].velocity=44;
-                    if(j==4||j==12)p->percHit[0][at]=2;
+                    static const char *line[]={"..5.5.785..3.2..","1..3+.4.32..1.+.","..5.5.787..5.4..","3.2.1..23.2.1.+."};
+                    char n=line[b][j];
+                    if(j==0)p->grid[b][3]=0;
+                    if(n!='.')p->grid[b][3]|=1u<<j;
+                    if(n>'0'&&n<='8'){
+                        p->keys[0][at]=n-'0';
+                        p->shape[0][3][at].velocity=j%4==2?112:j%2?77:98;
+                    }
+                    if(j==4||j==12)p->percHit[0][at]=3;
                     if(j%4==0)p->shape[0][0][at].velocity=j%8?104:62;
                     p->bassStyle[0][at]=j%8==3;
                 }

@@ -1,4 +1,4 @@
-# Dub Pocket 0.15.0 · New Nintendo 3DS / XL
+# Dub Pocket 0.15.1 · New Nintendo 3DS / XL
 
 ## Install
 
@@ -77,7 +77,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The three sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP19. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP20. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -178,7 +178,7 @@ For a finished piece to take apart, open **Grid → Tools → Song → Library �
 
 ## Play notes straight into the loop
 
-Open **Pattern → Play pads**, or use the **Play pads** footer on FX or Record. **Kit** has kick, percussion colors, bass, chord and voice. **Bass** has eight degrees of the current harmony. **Chops** plays four slices of the selected instrument. Tap **Overdub** and play a pass. You hear each tap immediately. Dub Pocket writes its nearest swung sixteenth or eighth, including accented hits, selected percussion sounds, slices and bass degrees. Early taps sound once. Tap **Overdub** again to keep the pass, or **Undo** to undo it. Leaving the pads ends overdub. X toggles accent on this page.
+Open **Pattern → Play pads**, or use the **Play pads** footer on FX or Record. **Kit** has kick, percussion colors, bass, chord and voice. **Bass** has eight degrees of the current harmony. **Keys** plays eight notes of the minor scale in the song key. It uses the Chord sound. Overdub replaces the chord on that step with a single note. Use the Kit chord pad to put a chord back. Try Grid > New > Cumbia for a four-bar keyboard phrase at 96 BPM. **Chops** plays four slices of the selected instrument. Tap **Overdub** and play a pass. You hear each tap immediately. Dub Pocket writes its nearest swung sixteenth or eighth, including accented hits, selected percussion sounds, slices and bass degrees. Early taps sound once. Tap **Overdub** again to keep the pass, or **Undo** to undo it. Leaving the pads ends overdub. X toggles accent on this page.
 
 For a ghost hit or ratchet, hold its grid cell and tap **Edit >**. Drag **Velocity** from 1% to 127%. **Repeat 2, 3 or 4** divides that particular swung step into equal intervals with a diminishing level. Different lanes can roll independently. The hit and echo conditions still apply. Use the lane and step strips to move directly to another hit. **Reset shape** restores the ordinary velocity, single attack and default hit/echo rules.
 

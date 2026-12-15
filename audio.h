@@ -64,6 +64,7 @@ typedef struct {
     _Alignas(4) Patch synth[2];
     uint8_t energy[16],formStyle,formMinutes;
     uint32_t formSeed;
+    uint8_t keys[4][STEPS]; // 0 chord, 1..8 keyboard
 } Project;
 #define LAST_WORD UINT16_MAX
 typedef struct {int start,end;char label[81];} WordSpan;

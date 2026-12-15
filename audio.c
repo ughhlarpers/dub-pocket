@@ -57,7 +57,7 @@ void switchPattern(Project *p,int target){
     if(target==p->activePattern)return;
     storePattern(p,&p->patterns[p->activePattern]);
     Pattern *from=&p->patterns[target];
-    if(!(p->patternMask&(1<<target))){memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
+    if(!(p->patternMask&(1<<target))){memcpy(p->shape[target],p->shape[p->activePattern],sizeof(p->shape[0]));memcpy(p->rule[target],p->rule[p->activePattern],sizeof(p->rule[0]));p->composer[target]=p->composer[p->activePattern];memcpy(p->keys[target],p->keys[p->activePattern],STEPS);memcpy(p->bassStyle[target],p->bassStyle[p->activePattern],STEPS);memcpy(p->percHit[target],p->percHit[p->activePattern],STEPS);*from=p->patterns[p->activePattern];p->patternMask|=1<<target;}
     memcpy(p->grid,from->grid,sizeof(from->grid));memcpy(p->accent,from->accent,sizeof(from->accent));
     memcpy(p->chop,from->chop,sizeof(from->chop));memcpy(p->bass,from->bass,sizeof(from->bass));
     memcpy(p->vocalGrid,from->vocalGrid,sizeof(from->vocalGrid));p->bars=from->bars;p->chord=from->chord;p->activePattern=target;
@@ -296,6 +296,7 @@ void makeFamily(Project *p){
                     next=(next&~(1<<i))|(1<<j);
                     int from=16*b+i,to=16*b+j;
                     p->chop[l][to]=p->chop[l][from];
+                    if(l==3)p->keys[slot][to]=p->keys[slot][from];
                     if(l==2){p->bass[to]=p->bass[from];p->bassStyle[slot][to]=p->bassStyle[slot][from];}
                     if(l==1)p->percHit[slot][to]=p->percHit[slot][from];
                     if(p->accent[b][l]&(1<<i))p->accent[b][l]|=1<<j;
@@ -306,7 +307,8 @@ void makeFamily(Project *p){
                         int j=(i+2)%16;
                         if((old|keep)&(1<<j))continue;
                         next|=1<<j;p->chop[l][16*b+j]=p->chop[l][16*b+i];
-                        if(l==2){p->bass[16*b+j]=p->bass[16*b+i];p->bassStyle[slot][16*b+j]=p->bassStyle[slot][16*b+i];}
+                        if(l==3)p->keys[slot][16*b+j]=p->keys[slot][16*b+i];
+                    if(l==2){p->bass[16*b+j]=p->bass[16*b+i];p->bassStyle[slot][16*b+j]=p->bassStyle[slot][16*b+i];}
                         if(l==1)p->percHit[slot][16*b+j]=p->percHit[slot][16*b+i];
                         break;
                     }
@@ -449,6 +451,8 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
     int root=custom?p->root[lane]:(lane==2?36:60);
     int voices=lane==3?(p->ninth==1?5:3):1;
     int led[5];
+    int keyPad=lane==3&&!slice?(pad?pad->degree:sequence?p->keys[p->activePattern][step]:0):0;
+    if(keyPad){note=60+p->key+scaleSemitone(keyPad-1)-(p->key>6?12:0);code=0;cycle=-1;voices=1;g*=1.72f;}
     if(code&&lane==3)voices=leadChord(e,p->key,code,led);
     if(voices==5)g*=.72f;
     else if(voices==4)g*=.84f;
@@ -487,6 +491,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
             }
             e->previousBass=note;
         }
+        if(keyPad)v->gateFrames=SR*22/p->bpm;
         if(sequence){
             int send=p->rule[p->activePattern][lane][step]>>2;
             v->stepEcho=send&&due(send,e->pass);
@@ -535,6 +540,11 @@ int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth){
             if(pad.accent)p->accent[bar][l]|=bit;else p->accent[bar][l]&=~bit;
             p->chop[l][at]=pad.slice;p->composer[p->activePattern].pinned[bar][l]|=bit;
             if(l==1)p->percHit[p->activePattern][at]=pad.drum;
+            if(l==3){
+                p->keys[p->activePattern][at]=pad.slice?0:pad.degree;
+                if(p->moodOn)for(int b=bar;b<8;b+=p->bars)
+                    if(p->rhythm[b]==DRAWN_RHYTHM&&!(p->moodLocks&(1<<b)))p->strum[b]|=bit;
+            }
             if(l==2){p->bass[at]=pad.degree;p->bassStyle[p->activePattern][at]=0;}
         }else p->vocalGrid[bar]|=bit;
         if(future&&e->playing){e->skipPad[l]=at+1;e->skipPattern[l]=p->activePattern;}

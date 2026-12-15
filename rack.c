@@ -192,6 +192,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
                 rect(s,x,y,16,28,on?(muted?MID:l<2?AMB:MINT):(i%4?WELL:MID));
                 if(v->gridMode==3&&v->ruleLane==l&&v->ruleStep==i){rect(s,x,y,16,2,TXT);rect(s,x,y+25,16,2,TXT);}
                 if(v->gridMode==3&&on&&v->p.rule[v->p.activePattern][l][16*v->bar+i])type(s,x+5,y+9,"R",BG,1);
+                else if(on&&l==3&&v->p.keys[v->p.activePattern][16*v->bar+i]){snprintf(b,sizeof b,"%d",v->p.keys[v->p.activePattern][16*v->bar+i]);type(s,x+5,y+11,b,BG,1);}
                 else if(on&&v->gridMode==1&&l==2){int degree=v->p.bass[16*v->bar+i];snprintf(b,sizeof b,"%d",degree?degree:(i==14?5:1));type(s,x+5,y+11,b,BG,1);}
                 else if(on&&(v->p.accent[v->bar][l]&(1u<<i)))type(s,x+5,y+11,"+",BG,1);
                 else if(on){int slice=v->p.chop[l][16*v->bar+i];if(slice){snprintf(b,sizeof b,"%d",slice);type(s,x+5,y+12,b,BG,1);}else rect(s,x+4,y+20,8,2,BG);}
@@ -239,9 +240,9 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Echo / %s",rule>>2?cycles[rule>>2]:"Off");button(s,106,185,106,26,b,rule>>2);
         button(s,212,185,108,26,"Reset shape",0);
     }else if(v->page==PADS){
-        button(s,0,23,80,26,"< Pattern",0);
-        const char *mode[]={"Kit","Bass","Chops"};
-        for(int i=0;i<3;i++)button(s,80+i*80,23,80,26,mode[i],v->padMode==i);
+        button(s,0,23,64,26,"< Back",0);
+        const char *mode[]={"Kit","Bass","Chops","Keys"};
+        for(int i=0;i<4;i++)button(s,64+i*64,23,64,26,mode[i],v->padMode==i);
         if(v->padMode==2){
             for(int i=0;i<4;i++)button(s,i*80,51,80,29,lanes[i],v->padLane==i);
             for(int i=0;i<4;i++){snprintf(b,sizeof b,"Slice %d",i+1);button(s,i*80,82,80,91,b,v->padLight&&v->padIndex==i);}
@@ -249,10 +250,10 @@ void drawBottom(uint8_t *fb,const Panel *v){
             const char *names[]={"Kick","Perc","FM metal","Stack clap","Alloy hat","Bass","Chord","Voice"};
             static const int minor[]={0,2,3,5,7,8,10,12};
             for(int i=0;i<8;i++){
-                if(v->padMode==1){int shift=((const int[]){0,3,4})[v->p.chord]+i;
+                if(v->padMode==1||v->padMode==3){int shift=v->padMode==3?i:((const int[]){0,3,4})[v->p.chord]+i;
                     snprintf(b,sizeof b,"%d  %s",i+1,notes[(v->p.key+minor[shift%7])%12]);}
                 else snprintf(b,sizeof b,"%s",names[i]);
-                button(s,i%4*80,51+i/4*61,80,60,b,v->padLight&&v->padIndex==i);
+                button(s,i%4*80,51+i/4*61,80,60,b,(v->padLight&&v->padIndex==i)||(v->padMode==3&&v->playing&&!(v->p.mute&8)&&v->step>=0&&v->step<STEPS&&v->p.keys[v->p.activePattern][v->step]==i+1&&(v->p.grid[v->step/16][3]&(1<<(v->step%16)))));
             }
         }
         button(s,0,177,126,33,v->padWrite?"Overdub on":"Overdub",v->padWrite);

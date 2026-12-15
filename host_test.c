@@ -106,7 +106,11 @@ static void checkPadWriting(void){
     assert(p.chop[0][2]==3&&(p.composer[0].pinned[0][0]&4));
     while(a.step!=2)run(&a,&p,1);
     assert(a.hitSerial[0]==1);run(&a,&p,loopFrames(&p));assert(a.hitSerial[0]==2&&a.hitSerial[1]==2&&a.hitSerial[2]==2);
-    resetEngine(&a);a.playing=0;Project before=p;playPad(&a,&p,note,0,0);assert(!memcmp(&before,&p,sizeof(p)));
+    resetEngine(&a);a.playing=0;PadNote lead={.lane=3,.degree=7};
+    int atKey=playPad(&a,&p,lead,1,0);
+    assert(p.keys[0][atKey]==7);
+    playPad(&a,&p,(PadNote){.lane=3},1,0);assert(!p.keys[0][atKey]);
+    Project before=p;playPad(&a,&p,note,0,0);assert(!memcmp(&before,&p,sizeof(p)));
     puts("PASS swung live pad overdub, in-key degree and chop recall, no second attack on early taps, pins preserved");
 }
 static void checkRepeats(void){
@@ -260,7 +264,16 @@ static void checkAlbums(void){
 int main(int argc,char **argv){
     checkStudioProjects();
     for(int style=0;style<8;style++){
-        Project song;styleStart(&song,style);assert(song.patternMask==15&&song.bars==2);
+        Project song;styleStart(&song,style);assert(song.patternMask==15&&song.bars==(style==7?4:2));
+        if(style==7){
+            Project loaded;
+            assert(song.keys[0][2]==5&&song.keys[0][55]==2);
+            assert(dpMkdir("keyboard")==0&&saveProject("keyboard",&song)&&readProject("keyboard",&loaded));
+            assert(!memcmp(&song,&loaded,sizeof song));
+            resetEngine(&a);run(&a,&loaded,SR*10);
+            assert(a.hitSerial[3]>=24);
+            puts("PASS four bars of keyboard playback and project reload");
+        }
         assert(song.bpm>=70&&song.bpm<=180);
         assert(studioEnergy(song,2)>1.e8);
         song.composer[0].pinned[0][1]=65535;
