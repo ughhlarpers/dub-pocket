@@ -72,6 +72,9 @@ typedef struct {uint8_t effect,x,y;} SweepPoint;
 typedef struct {uint8_t on;SweepPoint point[STEPS*BREATH_POINTS];} SweepRide;
 // 0 dry, 1..4 roll, 5..8 reverse. Each pattern has its own bypass.
 typedef struct {uint8_t on,point[STEPS*BREATH_POINTS];} SlipRide;
+// Independent overdubs in each cell. Bit 7 holds Echo Out, lower bits
+// store feedback + 1 so a zero setting differs from an untouched slider.
+typedef struct {uint8_t on,point[STEPS*BREATH_POINTS];} EchoRide;
 typedef struct {
     int owner,lane,room,amount,writing;
     unsigned mask;
@@ -205,6 +208,7 @@ typedef struct {
     uint8_t localMask[4];
     _Alignas(4) SweepRide rides[4];
     _Alignas(4) SlipRide slips[4];
+    _Alignas(4) EchoRide echoes[4];
 } Project;
 static inline int localPatch(const Project *p,int row){
     return (p->localMask[p->activePattern]>>row)&1;
@@ -312,6 +316,7 @@ typedef struct {
     int repeatMode,repeatPlayingMode,repeatSpent;
     int slipWrite,slipTarget;
     int echoOutActive,echoOutWet,echoOutAt,echoOutLeft;
+    int echoPressed,echoWrite,feedbackTouch,feedbackWrite,feedbackRead,echoOwner;
     int echoDelay,echoPreviousDelay,echoRetime,echoWasCustom;
     float echoThrow,echoColor[2],echoDC[2],echoStyle[3];
     uint8_t skipPad[5],skipPattern[5],rollParts[4],rollLeft[4];

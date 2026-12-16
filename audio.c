@@ -1235,7 +1235,7 @@ void setRepeatReady(Engine *e,int active){
     active=!!active;
     if(active==e->repeatReady)return;
     e->repeatReady=active;e->repeatDivision=0;
-    if(!active){e->echoOutActive=0;e->slipWrite=0;}
+    if(!active){e->echoPressed=e->echoWrite=e->slipWrite=0;}
 }
 void setBeatRepeat(Engine *e,int division){
     int next=e->repeatReady&&division>=1&&division<=4?division:0;
@@ -1247,16 +1247,39 @@ void setRepeatMode(Engine *e,int reverse){
     if(e->repeatDivision&&next!=e->repeatMode)e->repeatSpent=0;
     e->repeatMode=next;
 }
-int setEchoOut(Engine *e,const Project *p,int held){
+static int echoGate(Engine *e,const Project *p,int held){
     if(!held){e->echoOutActive=0;return 1;}
     if(e->echoOutActive)return 1;
     if(!p||!p->bpm)return 0;
     int length=(SR*60+p->bpm/2)/p->bpm;
-    if(!e->repeatReady||length>e->repeatValid)return 0;
-    e->echoOutActive=1;
+    if(length>e->repeatValid)return 0;
+    e->echoOutActive=1;e->echoOwner=p->activePattern;
     e->echoOutAt=(e->repeatAt-length)&(REPEAT_HISTORY-1);
     e->echoOutLeft=length;
     return 1;
+}
+int setEchoOut(Engine *e,const Project *p,int held){
+    if(!held){e->echoPressed=e->echoWrite=0;return 1;}
+    if(!e->repeatReady||!e->playing||!echoGate(e,p,1))return 0;
+    e->echoPressed=1;return 1;
+}
+static void echoMotion(Engine *e,Project *p){
+    int k=p->activePattern;
+    EchoRide *r=&p->echoes[k];
+    int value=0;
+    if(!e->playing||e->echoWrite!=k+1)e->echoWrite=0;
+    if(!e->playing||e->feedbackWrite!=k+1)e->feedbackWrite=0;
+    if(e->playing&&r->on&&(unsigned)e->step<STEPS){
+        uint8_t *cell=&r->point[e->step*BREATH_POINTS+e->breathSub];
+        if(e->echoWrite&&e->echoPressed)*cell|=128;
+        if(e->feedbackWrite&&e->feedbackTouch)*cell=(*cell&128)|e->feedbackTouch;
+        value=*cell;
+    }
+    e->feedbackRead=e->feedbackTouch?e->feedbackTouch:(value&127);
+    // Adjacent patterns can both hold Out at the seam. A new recorded
+    // hold catches the incoming boundary even when there was no dry cell.
+    if(!e->echoPressed&&e->echoOwner!=k&&(value&128))e->echoOutActive=0;
+    echoGate(e,p,e->playing&&(e->echoPressed||(value&128)));
 }
 static void captureRepeat(Engine *e,int bpm,int division,int mode){
     static const int subdivisions[]={1,1,2,4,3};
@@ -1361,8 +1384,8 @@ static void colorEcho(Engine *e,const Project *p,const float head[2],const float
     float clean=e->echoStyle[0],tape=e->echoStyle[1],wide=e->echoStyle[2];
     float classic=fmaxf(0,1.f-clean-tape-wide);
     if(wide){readEchoHead(e,1,2,half);readEchoHead(e,3,4,three);}
-    float oldFeedback=p->lastEcho?p->feedback*.01f:.53f+.13f*space;
-    float feedback=fminf(.80f,p->feedback*.01f);
+    float oldFeedback=e->feedbackRead?(e->feedbackRead-1)*.01f:p->lastEcho?p->feedback*.01f:.53f+.13f*space;
+    float feedback=fminf(.80f,(e->feedbackRead?e->feedbackRead-1:p->feedback)*.01f);
     float dry=.5f*(mix[0]+mix[1]);
     float oldInput=(p->lastEcho?word*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send))+hit*(.85f+.25f*send);
     float global=(!e->selectiveDelay&&!p->lastEcho?p->delay*.006f:0)+.88f*e->echoThrow;
@@ -1510,7 +1533,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
-            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->slips[p->activePattern].on||p->rides[p->activePattern].on||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
+            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->echoes[p->activePattern].on||p->slips[p->activePattern].on||p->rides[p->activePattern].on||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
                 boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
                 while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
                     e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
@@ -1529,6 +1552,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             if(n>until)n=until;
             e->remaining-=n;
         }
+        echoMotion(e,p);
         if(e->callFlash>0)e->callFlash-=n;
         const Video *film=&p->video[p->activePattern];
         int useFilm=film->on||e->film.active;
@@ -1747,7 +1771,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }else{
             int tap=echoIndex(e->dp,delay);
             for(int ch=0;ch<2;ch++)e->dark[ch]+=(e->delay[ch][tap]-e->dark[ch])*(.22f-.08f*space);
-            float feedback=p->lastEcho?p->feedback*.01f:.53f+.13f*space;
+            float feedback=e->feedbackRead?(e->feedbackRead-1)*.01f:p->lastEcho?p->feedback*.01f:.53f+.13f*space;
             float input=p->lastEcho?word[i]*(.92f+.3f*send):dry*(e->selectiveDelay?(e->throwD?.74f:0):send);
             if(p->byLane)input=.5f*(e->sends[i][0]+e->sends[i][1])*(.55f+.4f*send+(e->throwD?.48f:0))+
                 (p->lastEcho?word[i]*(.92f+.3f*send):0);

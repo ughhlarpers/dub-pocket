@@ -1,4 +1,4 @@
-# Dub Pocket 0.53.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.54.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -6,9 +6,9 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 75 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 76 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.53.0 release pack. It includes four tracks and five short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.54.0 release pack. It includes five tracks and six short demonstrations. The app itself only needs the 3ds folder.
 
 ## Play chords by ear
 
@@ -558,7 +558,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP49. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP50. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -631,11 +631,21 @@ Press SELECT again to finish a single stereo take. The WAV name uses the first s
 
 ## Perform a DJ transition
 
-Open **FX → DJ deck**. Select **Clean**, **Tape** or **Space** and a time in beats. Clean keeps the repeats distinct, Tape darkens them and Space uses multiple stereo taps. The **Feedback** strip sets how long repeats last in Clean, Tape and Space, with an internal 80% ceiling. **Classic** recalls the morph-dependent delay, or the selected-word feedback when word echo is active.
+Open **FX → DJ deck**. Tap **Echo** to cycle through Classic, Clean, Tape and Space. Tap **Time** to cycle through the four beat lengths. Clean keeps the repeats distinct, Tape darkens them and Space uses multiple stereo taps. The **Feedback** strip sets how long repeats last in Clean, Tape and Space, with an internal 80% ceiling. **Classic** recalls the morph-dependent delay, or the selected-word feedback when word echo is active.
 
 Hold **L** or **Hold echo** to send the mix into the return. Release it to let the repeats decay. For an echo-out, let a beat play on the deck, then hold **R** or **Echo out**. It catches the preceding quarter note and takes the dry mix out while the echo rings. Release to bring the song back at its current position.
 
 Select **Roll** or **Reverse**. Hold one of the four subdivision pads or use the D-pad. Roll repeats for as long as you hold it. Reverse plays that slice backward once. Early release returns to the current beat. **SELECT** records the performance, including the slip and echo-out gestures, into a stereo take. Track and loop exports include enabled slip and sweep loops.
+
+## Loop Echo Out and feedback
+
+1. Start playback, open **FX → DJ deck**, choose Clean and let one beat play. Tap **Write echo**.
+2. Hold **R** to drop the dry mix and echo the last beat. Drag **Feedback** to the right for a longer tail. Release R to bring the groove back in time. The **Echo out** pad also works.
+3. Lift and listen as the pattern repeats. You can record the hold first and draw the feedback on the next pass. The slider and hold keep separate data. Each records four positions per step. Playback starts at the beginning of the recorded position, so a live tap can replay slightly earlier. If you start a song with an echo-out, it needs a beat of history before it can capture sound.
+4. Tap **Write echo** again to disarm before improvising. **Echo loop** bypasses or restores both moves. **Clear echo** removes only these two moves in this pattern. Tap **Undo** to restore them. Leaving the deck disarms writing. Slip and Sweep keep their own loops.
+5. Save the project to keep your moves. Track and loop WAVs include all three enabled lanes. **Select** records temporary live overrides too. Feedback returns to the underlying mix where no slider movement was recorded. Recorded values also control Classic while the curve is active.
+
+Try **Song packs → Minuit → Import a copy → Grid → Track → Play**. Around 0:55, pattern C thins the groove, repeats the last beat and raises feedback as the rolls get shorter. Pattern D brings the bass back at 1:03. Try bypassing Echo loop during C to hear the same passage with Slip and Sweep alone.
 
 ## Record rolls and reverses
 
@@ -644,7 +654,7 @@ Select **Roll** or **Reverse**. Hold one of the four subdivision pads or use the
 3. To play both effects with two hands, leave Write slip armed and go directly to **Sweep**. Use the D-pad for the selected slip mode while dragging the stylus. Down plays a quarter note, left an eighth, right a sixteenth and up an eighth-note triplet. Tap **Write** on Sweep if you want to record that movement too.
 4. **Slip loop** bypasses or restores only the slip recording. **Clear slip** erases this pattern's rolls and reverses. **Undo** restores the previous edit. Sweep has separate controls. Save the project before leaving.
 
-Each pattern records four positions per sixteenth note. A live hold overrides the saved subdivision. The underlying beat keeps moving and the sweep processes the result. A slip at the very start of a cold launch needs a little history and can be silent on its first pass. Echo Out remains a live gesture.
+Each pattern records four positions per sixteenth note. A live hold overrides the saved subdivision. The underlying beat keeps moving and the sweep processes the result. A slip at the very start of a cold launch needs a little history and can be silent on its first pass. Echo Out has a separate recording lane.
 
 Try **Song packs → Cutback → Import a copy → Grid → Track → Play**. Watch pattern C build and D drop. Listen at 1:01 and 2:32. The Chords lane rearranges 16 cuts from an original sample. The Perc lane adds four accent cuts and Voice plays the drum layer.
 

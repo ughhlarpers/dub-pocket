@@ -120,7 +120,7 @@ static Panel panel;
 static int freshMode,chordSlot,toolsOpen;
 static int16_t scope[96],stereo[2][96];
 static int studioLane,studioDrag=-1,xyDrag;
-static int deckHold,deckFeedback,echoOutHeld;
+static int deckHold,deckFeedback,echoOutHeld,echoArm;
 static int gridDialDrag=-1,dialTouched,dialStartX,dialStartY,dialStartValue;
 static int slice=1,stamp=0;
 static MicClip micClip;
@@ -2303,10 +2303,19 @@ int main(void){
             else{touchPosition pen;hidTouchRead(&pen);sweepMove(pen.px,pen.py);}
             LightLock_Unlock(&lock);
         }
-        if(!(held&KEY_TOUCH)||page!=DJ_PAGE){deckHold=deckFeedback=0;}
+        if(page!=DJ_PAGE)echoArm=0;
+        if(!(held&KEY_TOUCH)||page!=DJ_PAGE){
+            if(deckFeedback){
+                LightLock_Lock(&lock);
+                if(synth.feedbackWrite)changed();
+                synth.feedbackTouch=synth.feedbackWrite=0;
+                LightLock_Unlock(&lock);
+            }
+            deckHold=deckFeedback=0;
+        }
         if(deckFeedback){
             touchPosition t;hidTouchRead(&t);LightLock_Lock(&lock);
-            project.feedback=limit(((int)t.px-86)*85/222,0,85);changed();LightLock_Unlock(&lock);
+            deckLevel(t.px);LightLock_Unlock(&lock);
         }
         if(!(held&KEY_TOUCH)||page!=GRID)gridDialDrag=-1;
         if(gridDialDrag>=0){
@@ -2461,9 +2470,18 @@ int main(void){
         setRepeatReady(&synth,repeatReady);
         int outHeld=page==DJ_PAGE&&(deckHold==6||(held&KEY_R));
         if(!!outHeld!=echoOutHeld){
+            if(!outHeld&&synth.echoWrite)changed();
             if(!setEchoOut(&synth,&project,!!outHeld)&&outHeld)tell("Play a beat first / release and try again");
+            else if(outHeld&&echoArm){
+                checkpoint();synth.echoWrite=project.activePattern+1;
+                project.echoes[project.activePattern].on=1;
+                tell("Echo Out / move feedback or lift to loop");
+            }
             echoOutHeld=!!outHeld;
         }
+        if(!echoArm)synth.echoWrite=0;
+        panel.echoArm=echoArm;
+        panel.feedbackRead=synth.feedbackTouch?synth.feedbackTouch:synth.feedbackRead;
         panel.djOut=synth.echoOutActive;
         int division=repeatReady&&deckHold>=2&&deckHold<=5?deckHold-1:0;
         if(repeatReady){

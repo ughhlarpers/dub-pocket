@@ -73,14 +73,19 @@ static void djBottom(Screen s,const Panel *v){
     const char *modes[]={"Classic","Clean","Tape","Space"};
     const char *beats[]={"3/4 beat","1 beat","1/2 beat","1/3 beat"};
     const char *rolls[]={"1/4","1/8","1/16","1/8T"};
-    for(int i=0;i<4;i++){
-        button(s,i*80,50,80,26,modes[i],p->djEchoMode==i);
-        button(s,i*80,76,80,26,beats[i],p->djBeat==i);
-    }
-    char label[26];snprintf(label,sizeof label,"FEEDBACK %d",p->feedback);
+    char label[26];
+    snprintf(label,sizeof label,"Echo  %s >",modes[p->djEchoMode]);
+    button(s,0,50,160,26,label,0);
+    snprintf(label,sizeof label,"Time  %s >",beats[p->djBeat]);
+    button(s,160,50,160,26,label,0);
+    button(s,0,76,108,26,"Write echo",v->echoArm);
+    button(s,108,76,108,26,"Echo loop",p->echoes[p->activePattern].on);
+    button(s,216,76,104,26,"Clear echo",0);
+    int level=v->feedbackRead?v->feedbackRead-1:p->feedback;
+    snprintf(label,sizeof label,"FEEDBACK %d",level);
     rect(s,2,102,316,24,WELL);type(s,6,111,label,TXT,1);
-    rect(s,86,113,223,3,MID);rect(s,86,113,1+222*p->feedback/85,3,MINT);
-    rect(s,85+222*p->feedback/85,107,3,15,AMB);
+    rect(s,86,113,223,3,MID);rect(s,86,113,1+222*level/85,3,MINT);
+    rect(s,85+222*level/85,107,3,15,AMB);
     button(s,0,126,160,27,"Hold echo / L",v->djThrow);button(s,160,126,160,27,"Echo out / R",v->djOut);
     button(s,0,153,108,28,"Write slip",v->slipArm);
     button(s,108,153,108,28,v->slipReplay?(v->slipReplay>4?"Reverse":"Roll"):"Slip loop",p->slips[p->activePattern].on);

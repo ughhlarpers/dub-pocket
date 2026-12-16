@@ -41,7 +41,7 @@ typedef struct {
     ClipView clipView;int clipEdge;
     int cueSlot,cueBpm,cueArmed,cueReady,cueEcho;
     int filterNow,resNow,soundingDegree,djThrow,djOut;
-    int slipArm,slipReplay;
+    int slipArm,slipReplay,echoArm,feedbackRead;
     int freshMode,repeatDivision,chordSlot,chordBar,studioLane,xyWrite,xyMorph,xyRoom;
     int headShape,headPick,headErase,headAt[4];
     int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight;

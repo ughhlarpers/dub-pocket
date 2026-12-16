@@ -100,17 +100,40 @@ static void toggleToneWrite(void){
     synth.writeMotion=!synth.writeMotion;project.motionOn=1;project.resMotionOn=1;
     tell(synth.writeMotion?"Writing cutoff + resonance":"Replaying cutoff + resonance");
 }
+static void deckLevel(int x){
+    int level=limit((x-86)*85/222,0,85);
+    synth.feedbackTouch=level+1;
+    if(deckFeedback==1){project.feedback=level;changed();}
+}
 static void djAction(int x,int y){
     if(y>=23&&y<50){
         if(x<65){page=FX;return;}
         if(x>=220){page=XY_PAGE;return;}
         checkpoint();project.djSlip=x>=142;
     }else if(y>=50&&y<76){
-        checkpoint();project.djEchoMode=limit(x/80,0,3);
+        checkpoint();
+        if(x<160)project.djEchoMode=(project.djEchoMode+1)%4;
+        else project.djBeat=(project.djBeat+1)%4;
     }else if(y>=76&&y<102){
-        checkpoint();project.djBeat=limit(x/80,0,3);
+        EchoRide *lane=&project.echoes[project.activePattern];
+        if(x<108){
+            echoArm=!echoArm;
+            tell(echoArm?"Hold R or drag feedback / lift to loop":"Write off / play live over loop");
+        }else{
+            checkpoint();echoArm=0;
+            if(x<216){
+                lane->on=!lane->on;tell(lane->on?"Echo loop on":"Echo loop off / moves kept");
+            }else{
+                memset(lane,0,sizeof *lane);tell("Echo moves cleared / Undo restores");
+            }
+        }
     }else if(y>=102&&y<126&&x>=82){
-        checkpoint();deckFeedback=1;project.feedback=limit((x-86)*85/222,0,85);
+        EchoRide *lane=&project.echoes[project.activePattern];
+        if(echoArm&&!synth.playing){tell("Press Play to write feedback");return;}
+        deckFeedback=echoArm||lane->on?2:1;
+        if(echoArm||deckFeedback==1)checkpoint();
+        if(echoArm){synth.feedbackWrite=project.activePattern+1;lane->on=1;}
+        deckLevel(x);
     }else if(y>=126&&y<153){
         deckHold=x<160?1:6;
     }else if(y>=153&&y<181){

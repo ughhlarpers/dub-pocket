@@ -66,6 +66,8 @@ if args.session:
         clips.insert(0, ("Write.mp4", "Sweep loop", "FX → DJ deck → Sweep. Tap Write and drag. At 0:08 the filter replays. At 0:19 a live Jet takes over briefly."))
     if (args.session / "Slip.mp4").is_file():
         clips.insert(0, ("Slip.mp4", "Slip loop", "FX > DJ deck > Write slip. Watch the roll and reverse pads. At 0:08 the recording plays with Sweep. Listen for the drop at 0:15."))
+    if (args.session / "Echo.mp4").is_file():
+        clips.insert(0, ("Echo.mp4", "Echo loop", "FX > DJ deck > Write echo. Hold R and drag Feedback. At 0:08 both gestures replay on their own over Slip and Sweep. The bass returns at 0:16."))
     for i, (_, label, hint) in enumerate(clips):
         parts.append(f'<button class="pick" data-clip="{i}" aria-pressed="{str(i == 0).lower()}">{label}</button>')
     parts.append(f'<p id="hint">{clips[0][2]}</p><small>Scripted PC performances · Original engine audio</small></div><div>')
@@ -77,6 +79,8 @@ else:
 parts.append('</div></section><nav><a href="#install">Installation</a><a href="#chords">Play chords</a><a href="#preview">Song packs</a><a href="#sweep">Live effects</a></nav>')
 if args.session:
     parts.append('<div class="songs">')
+    if (args.session / "Minuit.mp3").is_file():
+        parts.append(f'<figure><figcaption>Minuit / French house / 122 BPM</figcaption><audio controls preload="metadata" src="{embedded(args.session/"Minuit.mp3","audio/mpeg")}"></audio></figure>')
     if (args.session / "Cutback.mp3").is_file():
         parts.append(f'<figure><figcaption>Cutback / French house / 126 BPM</figcaption><audio controls preload="metadata" src="{embedded(args.session/"Cutback.mp3","audio/mpeg")}"></audio></figure>')
     if (args.session / "Repress.mp3").is_file():

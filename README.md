@@ -8,7 +8,7 @@ Make music offline on a **Nintendo 3DS or 2DS**. Draw a bassline, sing into the 
 
 One download covers all six models. New systems start in Full, original systems in Lite. [See automatic settings and older-model controls](PLAY.md#automatic-performance).
 
-**In the 0.53.0 source build** open FX > DJ deck > Write slip to record rolls and reverses. Sweep > Write records a separate movement over them. Try Cutback in Song packs. Back up projects and samples before upgrading. New DP49 saves require 0.53.0 or later.
+**In the 0.54.0 source build** open FX > DJ deck > Write echo. Hold R and drag Feedback. Lift to loop both moves alongside Slip and Sweep. Try Minuit in Song packs. Back up projects and samples before upgrading. New DP50 saves require 0.54.0 or later.
 
 ## Hear it
 
