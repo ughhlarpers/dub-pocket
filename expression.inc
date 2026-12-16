@@ -15,7 +15,9 @@ static inline void express(Voice *v,const Patch *s,float *left,float *right){
     float lfo=cycleAt(v->modPhase),color=v->waveColor*v->shadeMax;
     float a,b,c,l,r;
     v->modPhase=wrapped(v->modPhase+v->modRate);
-    if(w==12){
+    if(w>=16){
+#include "stage_voices.inc"
+    }else if(w==12){
         // Tine and pickup. An inharmonic hammer transient decays into a round fundamental.
         float bite=(.12f+env*hit*hit*depth)*color*6.2f;
         a=waveAt(w,color,wrapped(v->phase+bite*cycleAt(v->phase4)));

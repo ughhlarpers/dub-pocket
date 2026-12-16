@@ -55,7 +55,7 @@ static void tickHeads(Engine *e,const Project *p,int overlay){
         while(pitch<43)pitch+=12;
         r->note=pitch;
         if(e->noteEvent){e->noteEvent(e->noteContext,5,pitch,h->level);continue;}
-        if(e->stemOnly&&e->stemOnly!=6)continue;
+        if((e->stemOnly&&e->stemOnly<6)||(e->headStem&&e->headStem!=k+1))continue;
         HeadVoice *v=&r->pair[r->slot^=1];
         float rate=440*exp2f((pitch-69)/12.f)*(4294967296.f/SR);
         float motion=headSin(t*((unsigned[]){13593187,31415923,9539321,21234567})[k]+k*917123321u);
@@ -76,6 +76,7 @@ static void tickHeads(Engine *e,const Project *p,int overlay){
 }
 static void mixHeads(Engine *e,const Project *p,float out[][2],int n){
     for(int k=0;k<4;k++){
+        if(e->headStem&&e->headStem!=k+1)continue;
         HeadRun *r=&e->heads[k];const Playhead *h=&p->heads[k];
         float goal=h->on&&(h->patterns&(1<<p->activePattern))&&!e->soloMask?h->level*.00104f:0;
         r->frozen=goal&&heldPart(e,p,k);

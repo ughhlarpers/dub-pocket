@@ -26,6 +26,11 @@ static void run(Engine *e,Project *p,int frames){
 #include "heads_test.inc"
 #include "master_test.inc"
 #include "video_test.inc"
+#include "split_test.inc"
+#include "audition_test.inc"
+#include "throw_test.inc"
+#include "chord_pad_test.inc"
+#include "sweep_test.inc"
 #include "performance_test.inc"
 #include "arp17.h"
 #include "ink.h"
@@ -963,7 +968,7 @@ int main(int argc,char **argv){
             run(&a,&p,SR/3);assert(a.peak[0]>.0001f&&a.peak[1]>.0001f);
         }
         puts("PASS live set fractional handoff, delayed loader, hold, jump and four layered synth voices");
-        for(int w=12;w<16;w++){
+        for(int w=12;w<24;w++){
             starter(&p);p.bars=1;p.grid[0][3]=1;p.grid[0][2]=1;p.bpm=120;
             initPatch(&p.synth[1],3,w);initPatch(&p.synth[0],2,w);
             assert(saveProject("sendtest",&p)&&readProject("sendtest",&q)&&q.synth[1].wave==w);
@@ -976,7 +981,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP46, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP47, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -1012,7 +1017,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP46 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP47 recall");
         {
             static int16_t beats[SR*8*2];
             Sample s={beats,8*SR,SR,2,0,0,NULL};
@@ -1233,12 +1238,12 @@ int main(int argc,char **argv){
                 render(&b,&p,other,417);render(&b,&p,other+834,607);
                 assert(!memcmp(block,other,sizeof block));
             }
-            checkVocoder();checkLiveVox();checkHeads();checkMaster();checkVideo();checkPerformance();
+            checkVocoder();checkLiveVox();checkHeads();checkMaster();checkVideo();checkSplit();checkAudition();checkThrows();checkChordPads();checkSweep();checkPerformance();
             puts("PASS 64 siren hit cap, tempo change and split audio buffers");
             puts("PASS siren loop timing, double hit, directions, save, repeat, pause, cancellation and empty pass");
             puts("PASS hand kit, five-step bass, keyboard effects and six directional sirens");
             puts("PASS morph capture and target replay, cancelled overwrite and two cycles at 76, 95 and 128 BPM");
-            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP46");
+            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP47");
         }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;

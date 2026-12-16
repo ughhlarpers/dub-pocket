@@ -1,5 +1,5 @@
 #include "presets.h"
-static int planStyle=3,planMin=4,synthLane=1,patchDrag=-1;
+static int planStyle=3,planMin=4,synthLane=1,patchDrag=-1,patchOwner;
 static void buildCopy(void){
     if(songBusy())return;
     static Project copy;
@@ -45,27 +45,34 @@ static void trackAction(int x,int y){
     }
 }
 static void patchMove(int x){
-    Patch *s=&project.synth[synthLane];
+    Patch *s=editPatch(&project,synthLane);
     int value=limit((x-10-160*(patchDrag%2))*100/140,0,100);
     if(patchDrag==0)s->color=value;
     if(patchDrag==1)s->attack=value;
     if(patchDrag==2)s->decay=value;
     if(patchDrag==3)s->sweep=value;
 }
+static void patchSelect(int x){
+    if(x<144){synthLane=x/72;tell("Shared edits the song / tap for this pattern only");}
+    else{
+        checkpoint();togglePatchScope(&project,synthLane);
+        tell(localPatch(&project,synthLane)?"Only this pattern / tap again for shared sound":"Shared / tap again to recall the local tone");
+    }
+}
 static void toneAction(int x,int y){
     if(y<23||y>=211)return;
     if(y<55){
-        if(x>=212)page=SYNTH_PAGE;
-        else synthLane=x/106;
+        if(x>=224)page=SYNTH_PAGE;
+        else patchSelect(x);
         return;
     }
-    if(y>=179){
-        checkpoint();initPatch(&project.synth[synthLane],2+synthLane,12+x/80);
+    int n=x/80+4*((y-55)/26);
+    if(n>=12){
+        checkpoint();initPatch(editPatch(&project,synthLane),2+synthLane,n);
         if(!synth.playing)playLane(&synth,&project,2+synthLane);
         tell("Edit tone / last slider shapes expression");return;
     }
-    int n=x/107+3*((y-55)/31);
-    Patch *a=&project.synth[synthLane];
+    Patch *a=editPatch(&project,synthLane);
     if(toneIndex(synthLane,a)!=n){
         checkpoint();*a=tonePatch[synthLane][n];
     }
@@ -73,21 +80,25 @@ static void toneAction(int x,int y){
     tell("Edit tone to shape it / Undo goes back");
 }
 static void synthAction(int x,int y){
-    Patch *s=&project.synth[synthLane];
+    Patch *s=editPatch(&project,synthLane);
     if(y<23)return;
-    if(y<54&&x<212){synthLane=x/106;tell("Tap a wave / Bright changes its harmonics");return;}
+    if(y<54&&x<224){patchSelect(x);return;}
     if(y>=174&&x<106){playLane(&synth,&project,2+synthLane);return;}
     if(y==54||y==87||y==172||y==173||y>=210)return;
     checkpoint();
     if(y<54){
         if(!s->on&&!s->decay&&!s->attack&&!s->color&&!s->sweep)initPatch(s,2+synthLane,1);
         else s->on=!s->on;
-    }else if(y<87)initPatch(s,2+synthLane,x>=256?((s->wave+4)%16):((s->wave&12)+x/64));
+    }else if(y<87)initPatch(s,2+synthLane,x>=256?((s->wave+4)%24):((s->wave&~3)+x/64));
     else if(y<172){
         if(!s->on&&!s->decay)initPatch(s,2+synthLane,1);
-        s->on=1;patchDrag=x/160+2*((y-88)/42);patchMove(x);
+        s->on=1;patchOwner=project.activePattern;patchDrag=x/160+2*((y-88)/42);patchMove(x);
         if(s->wave>=12&&patchDrag==3)
-            tell(((const char*[]){"Hammer / harder hits add more bite","Bellows / swell and vibrato after the attack","Pick / tune the snap of the first instant","Drift / spread and sway the held chord"})[s->wave-12]);
+            tell(((const char*[]){"Hammer / harder hits add more bite","Bellows / swell and vibrato after the attack","Pick / tune the snap of the first instant","Drift / spread and sway the held chord",
+                "Fret / shape the short click of the string","Octave / bring up the second string",
+                "Scoop / bend into the note","Breath / air and vibrato after the attack",
+                "Beat / detune around a steady low note","Mouth / sweep the vowel sound",
+                "Strike / make the first instant metallic","Width / spread the outer two voices"})[s->wave-12]);
         else tell(((const char*[]){"Bright adds upper harmonics","Attack controls how fast the note enters","Length sets how long the note rings","Sweep starts bright then softens"})[patchDrag]);
         return;
     }else{

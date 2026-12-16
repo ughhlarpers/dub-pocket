@@ -1,26 +1,40 @@
 #include "presets.h"
-static const char *const waveNames[]={"Bell","Pulse","Organ","Saw","Sub","Acid","Piano","Choir","Strings","Glass","Drawbar","Tape EP","Tine","Reeds","Pluck","Cloud"};
+static const char *const waveNames[]={"Bell","Pulse","Organ","Saw","Sub","Acid","Piano","Choir","Strings","Glass","Drawbar","Tape EP","Tine","Reeds","Pluck","Cloud","Palm","Jangle","Brass","Hollow","Reese","Vowel","Chime","Stack"};
+static void patchTabs(Screen s,const Panel *v){
+    int row=v->synthLane,local=localPatch(&v->p,row);
+    char scope[12];
+    snprintf(scope,sizeof scope,"%c only",'A'+v->p.activePattern);
+    button(s,0,23,72,31,"Bass",!row);button(s,72,23,72,31,"Chords",row);
+    button(s,144,23,80,31,local?scope:"Shared",local);
+    if(v->page==TONES_PAGE)button(s,224,23,96,31,"Edit tone",0);
+    else{
+        int on=currentPatch(&v->p,row)->on;button(s,224,23,96,31,on?"Synth on":"Use synth",on);
+    }
+}
 static void toneScreen(Screen s,const Panel *v){
-    int row=v->synthLane,chosen=toneIndex(row,&v->p.synth[row]);
-    for(int k=0;k<2;k++)button(s,k*106,23,106,31,k?"Chords":"Bass",row==k);
-    button(s,212,23,108,31,"Edit tone",0);
-    for(int i=0;i<4;i++)
-        button(s,i*80,179,80,32,waveNames[12+i],v->p.synth[row].on&&v->p.synth[row].wave==12+i);
-    for(int i=0;i<12;i++){
-        int x=i%3*107,y=55+i/3*31;
-        button(s,x,y,i%3==2?106:107,31,toneName[row][i],chosen==i);
+    int row=v->synthLane,chosen=toneIndex(row,currentPatch(&v->p,row));
+    patchTabs(s,v);
+    for(int i=0;i<24;i++){
+        int x=i%4*80,y=55+i/4*26;
+        int on=i<12?chosen==i:currentPatch(&v->p,row)->on&&currentPatch(&v->p,row)->wave==i;
+        button(s,x,y,80,26,i<12?toneName[row][i]:waveNames[i],on);
     }
 }
 static const char *const arcNames[]={"Club","Two peaks","Ambient","Auto"};
 
 static void studioFeedback(Screen s,const Panel *v){
+    if(v->page==THROWS_PAGE||v->page==CHORD_PADS)return;
     const Project *p=&v->p;
     if(v->page==SYNTH_PAGE||v->page==TONES_PAGE){
-        Patch osc=p->synth[v->synthLane];
+        Patch osc=*currentPatch(p,v->synthLane);
         if(!osc.on)return;
         rect(s,0,153,400,65,BG);
         type(s,6,157,waveNames[osc.wave],MINT,1);
-        int idx=toneIndex(v->synthLane,&osc);type(s,82,157,idx<0?"Edited":toneName[v->synthLane][idx],DIM,1);type(s,254,157,"ATTACK / FADE",AMB,1);
+        int idx=toneIndex(v->synthLane,&osc);
+        Patch base;initPatch(&base,2+v->synthLane,osc.wave);
+        const char *name=idx>=0?toneName[v->synthLane][idx]:
+            !memcmp(&base,&osc,sizeof base)?"Original":"Edited";
+        type(s,82,157,name,DIM,1);type(s,254,157,"ATTACK / FADE",AMB,1);
         int y=188;
         for(int i=0;i<209;i++){
             int shift=(v->step<0?0:v->step*8);
@@ -76,6 +90,38 @@ static void studioFeedback(Screen s,const Panel *v){
     int pos=6+(elapsed*16+(v->trackIndex&&v->step>=0?v->step%16:0))*388/(16*total);
     rect(s,pos,169,2,45,AMB);rect(s,pos-2,168,6,3,AMB);
 }
+static void stemsScreen(Screen s,const Panel *v){
+    const Project *p=&v->p;
+    char b[52];
+    int count=hasAir(p)?6:5;
+    int sec=(trackBars(p)*240+p->bpm-1)/p->bpm+TAIL/SR;
+    int kb=(sec*4*SR+999)/1000;
+    button(s,0,23,94,29,"< Track",0);
+    type(s,108,33,"EXPORT / STEREO STEMS",TXT,1);
+    if(v->writing==8||v->writing==11){
+        snprintf(b,sizeof b,"%s / %d%%",v->writing==11?"Splitting Heads":"Grouped export",v->jobPercent);
+        type(s,10,75,b,MINT,1);
+        rect(s,10,98,300,12,MID);rect(s,10,98,3*v->jobPercent,12,MINT);
+        type(s,10,122,"Keep the SD card in until complete",DIM,1);
+        button(s,0,144,320,66,"Cancel export",0);
+        return;
+    }
+    snprintf(b,sizeof b,"About %d:%02d per file / starts aligned",sec/60,sec%60);
+    type(s,8,63,b,DIM,1);
+    for(int i=0;i<2;i++){
+        int y=i?144:85,n=i?10:count;
+        int enabled=!i||headsOn(p);
+        rect(s,2,y,316,56,enabled?WELL:BG);
+        rect(s,2,y,4,56,i?AMB:MINT);
+        type(s,13,y+10,i?"Split Heads":"Grouped",enabled?TXT:DIM,1);
+        if(enabled){
+            snprintf(b,sizeof b,"%d WAV / %d MB",n,(kb*n+999)/1000);
+            type(s,192,y+10,b,i?AMB:MINT,1);
+        }
+        type(s,13,y+33,!i?(count==6?"Air and Heads share one file":"Five main lanes"):enabled?
+            "Air plus one WAV per Head":"Start Heads to unlock",DIM,1);
+    }
+}
 static void trackScreen(Screen s,const Panel *v){
     const Project *p=&v->p;char b[44];
     for(int i=0;i<4;i++){int mode=(i+3)%4;button(s,i*80,23,80,28,arcNames[mode],mode==v->planStyle);}
@@ -99,18 +145,17 @@ static void trackScreen(Screen s,const Panel *v){
     button(s,0,178,105,32,b,0);
     button(s,105,178,82,32,"Edit part",0);
     button(s,187,178,67,32,"Synth",0);
-    if(v->writing==8)snprintf(b,sizeof b,"%d%%",v->jobPercent);
-    button(s,254,178,66,32,v->writing==8?b:"Stems",0);
+    if(v->writing==8||v->writing==11)snprintf(b,sizeof b,"%d%%",v->jobPercent);
+    button(s,254,178,66,32,(v->writing==8||v->writing==11)?b:"Stems",0);
 }
 static void synthScreen(Screen s,const Panel *v){
-    Patch a=v->p.synth[v->synthLane];
-    button(s,0,23,106,31,"Bass",!v->synthLane);button(s,106,23,106,31,"Chords",v->synthLane);
-    button(s,212,23,108,31,a.on?"Synth on":"Use synth",a.on);
-    int group=a.wave&12;
+    Patch a=*currentPatch(&v->p,v->synthLane);
+    patchTabs(s,v);
+    int group=a.wave&~3;
     for(int i=0;i<4;i++)button(s,64*i,55,64,32,waveNames[group+i],a.on&&a.wave==group+i);
     button(s,256,55,64,32,"More >",0);
     int vals[]={a.color,a.attack,a.decay,a.sweep};char b[28];
-    const char *label[]={"Bright","Attack","Length",a.wave>=12?((const char*[]){"Hammer","Bellows","Pick","Drift"})[a.wave-12]:"Sweep"};
+    const char *label[]={"Bright","Attack","Length",a.wave>=12?((const char*[]){"Hammer","Bellows","Pick","Drift","Fret","Octave","Scoop","Breath","Beat","Mouth","Strike","Width"})[a.wave-12]:"Sweep"};
     for(int i=0;i<4;i++){
         int x=160*(i%2),y=88+i/2*42;
         rect(s,x+2,y+1,156,40,WELL);

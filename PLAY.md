@@ -1,4 +1,4 @@
-# Dub Pocket 0.50.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.51.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -6,7 +6,64 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 71 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 73 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+
+On your computer, open `PC/Studio-guide.html` from the full 0.51.0 release pack. It includes the two tracks and three short demonstrations. The app itself only needs the 3ds folder.
+
+## Play chords by ear
+
+1. Start a pattern and open **Grid → Harmony → Play chords**. Leave **Write** off. Tap **Home**, **Lift**, **Pull**, then **Home**. All eight pads use the same key. The upper keyboard shows the last notes played, including the octaves. The line below marks chord hits across the current bar.
+2. Tap **Minor** to try Major. Choose **Plain** for three notes, **7th** for a softer extra note, **9th** for a wider chord, **Sus 4** for a suspended sound or **6th** for a different colour. These buttons change what you play next. **Home +** offers another version of Home.
+3. Tap **X Write**. Play on the spaces between kicks. **Snap 1/8** gives you two landing places per beat. **Snap 1/16** gives you four. Both follow Swing. You hear a tap immediately. The timing correction applies when the eight-bar progression comes back around. The eight boxes show which bar is recording.
+4. **Add hits** keeps your rhythm. Tap it for **New bar** if you want an empty rhythm to play into. The first successful tap replaces the hits in just that bar. Switching modes or rearming Write starts a new pass. Locked bars stay put. **Y** undoes one tap.
+5. Tap **Write** again to disarm. **Draw** opens the same progression for exact edits. The bass follows its chord changes. **Moods → Original** brings the original chord grid back. The progression is shared across patterns.
+
+For buttons alone, use **D-pad left, up, right, down** for the four upper pads in order. Hold **B** with the same directions for the lower pads. **X** toggles Write on this page. **A** starts and stops.
+
+Write works in pattern playback. Leave Stage or Track and wait for a queued change. Unmute Chords and unlock the lane and bar. A keyboard note or slice already on the target step takes priority. Choose another step, or turn off the arpeggiator or slice playback if active.
+
+## Change instruments between sections
+
+Open **Kit → Synth → Presets**. Pick Bass or Chords. **Shared** edits every pattern that still uses the shared sound. Tap **Shared** once to copy it to the current pattern. **B only**, for example, means edits stay on B. Tap that button again to return to the shared sound. Tap **Shared** again to recall your local edits, even after reopening the song. Both rows have separate switches. The switches cover synth settings. Sample assignments and mixer levels still belong to the whole song.
+
+Try **Avenida** at 96 BPM. Its Chords lane moves from paired strings in A to reeds, brass and organ in B, C and D. Open **Edit tone** to play with the bottom right slider.
+
+| Sound | What to listen for |
+| --- | --- |
+| Palm | A muted electric string. Fret brings out the click. |
+| Jangle | Octave adds a second string above the first. |
+| Brass | Scoop bends up into each note. |
+| Hollow | Breath adds vibrato after the attack. |
+| Reese | Beat spreads two saws around a steady low note. |
+| Vowel | Mouth shifts the resonant overtones. |
+| Chime | Strike adds a short metallic attack. |
+| Stack | Width detunes the two outer voices. |
+
+## Throw one hit into space
+
+1. Play **Relay Keys** at 120 BPM. Open **FX → Throws**. Tap a lane name to see its gestures. Amber shows echo. The second colour shows room.
+2. Hold **Echo** on Chords just before a stab. Slide right for more, then lift. Only that lane gets the extra send. Existing mix effects still play. For dry drums, use individual sends and set Kick and Perc to zero. Word echo protects the voice lane from whole-phrase delay.
+3. Tap **Write** and repeat. Lift to hear the gesture come back around. The loop follows pattern A, B, C or D. Write **Room** on the same lane without losing the echo. Each step stores two amounts for each effect.
+4. Tap **Write** to return to live playing. **Loop** bypasses or restores the saved movements. **Clear** removes both sends on the selected lane in this pattern. Undo is available. Echo type and time in beats are shared with DJ deck.
+
+## Perform a sweep
+
+Open **FX → DJ deck → Sweep**. Hold the pad and slide. Lift to return to the normal mix. **Select** starts or stops a stereo take. Live resampling also captures the effects. These temporary gestures stay out of project automation and offline renders.
+
+| Pad | Left to right | Bottom to top |
+| --- | --- | --- |
+| Filter | Low pass through dry centre to high pass | Resonance |
+| Jet | Slow to fast stereo flanging | More feedback and depth |
+| Gate | Quarter, eighth, sixteenth, thirty-second | Deeper rhythmic cuts |
+| Crush | Lower sample rate | Fewer bits, from 15 to 5 |
+
+Choose Roll or Reverse on DJ deck first. On Sweep, hold a D-pad direction for a repeat while moving the stylus. The underlying song keeps time.
+
+## Preview a song without a save slot
+
+Open **Grid → Tools → Song → Library → Song packs**. Tap **Sort** to cycle name, tempo and duration. Choose a title and press **X Preview**. The D-pad browses one song up or down and one page left or right. Your song pauses when the preview is ready. Tap a section to jump on the next bar. **Next song** advances through the sorted list. During preview, D-pad left and right play the previous and next song. **B** or **Back** returns to your own session. Cancelling during loading may take until the current sample or speech phrase finishes.
+
+Only **Import a copy** needs a free slot. It saves your current project and loads an editable copy. **Pack mine** exports your own project and its samples. Finish a recording, cue or export before previewing.
 
 ## Automatic performance
 
@@ -283,7 +340,7 @@ Open **Grid > New > Open saved songs > Song packs**. Import a song, then use **G
 
 ## Play the controls
 
-1. **Kit > Synth > Presets** has four new choices at the bottom. Choose Chords or Bass first. Tap a preset, then return to Synth to adjust the controls.
+1. **Kit > Synth > Presets** has Tine, Reeds, Pluck and Cloud in row four. Choose Chords or Bass first. Tap a preset, then return to Synth to adjust the controls.
 2. **Grid > Mixer > Pulse** keeps percussion level, Hits, swing and bass ducking together. Lower Hits to thin the percussion. Return it to 100 for the original pattern. Locks, pinned steps, slices, rules and written rolls are protected. Level changes loudness separately.
 3. **Grid > Harmony > House > Draw** lets you tap a chord and place it on a step. Tap the chord type to cycle through five colors. Together, Strum up, Down and Slow change chord attacks across the song. Single notes stay on time. MIDI exports chord notes together. Use WAV for strum timing.
 4. **Kit > User samples > Tone FX** works on each instrument lane, including the voice lane. Tap the lane name to change lanes. Try 12 bit for subtle grit or 8 bit for a stronger effect. High pass removes lows. Low pass softens highs. Tap Hear to audition the lane or Reset lane to clear just these effects. The settings save with the song and leave the WAV untouched.
@@ -440,9 +497,11 @@ Import **D minor 126** from **Grid → New → Open saved songs → Song packs**
 
 ## Take the parts into another studio
 
-**Grid → Track → Stems** exports five stereo WAVs in a newly numbered folder under `/3ds/dub-pocket/exports/`. Line up kick, percussion, bass, chords and voice at time zero in your DAW. All have the same length and two-second tail. Empty or muted lanes can be silent. Each pass runs the arrangement with its own effect returns. The sum can sound different from the stereo master because effects and compression react to their input.
+**Grid → Track → Stems → Grouped** exports five stereo WAVs, plus an Air file when active, in a newly numbered folder under `/3ds/dub-pocket/exports/`. Line up kick, percussion, bass, chords and voice at time zero in your DAW. All have the same length and two-second tail. Empty or muted lanes can be silent. Each pass runs the arrangement with its own effect returns. The sum can sound different from the stereo master because effects and compression react to their input.
 
-Allow about 160 MB free for a four-minute song. Wait for the folder name before exiting. Stems render the saved musical structure and current edits. Use **Record take** to capture jumps, live gestures and manual playing.
+If Heads are active, **Split Heads** creates ten files. File 06 contains Air without the Heads. Files 07 through 10 hold the four individual instruments. Import them at the same start time. Check the displayed size against the free space on your SD card. A four-minute split set takes about 317 MB. **Cancel export** removes the unfinished set.
+
+Wait for the folder name before exiting. Stems render the saved musical structure and current edits. Use **Record take** to capture jumps, live gestures and manual playing.
 
 ## Turn a loop into a track
 
@@ -492,7 +551,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP46. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP47. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

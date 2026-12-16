@@ -103,12 +103,12 @@ static int slot(const char *dir,int i,Save *s){
     int v16=!memcmp(s->magic,"DP16",4);
     int v15=!memcmp(s->magic,"DP15",4);
     int v14=!memcmp(s->magic,"DP14",4);
-    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):!memcmp(s->magic,"DP20",4)?offsetof(Project,air):!memcmp(s->magic,"DP21",4)?offsetof(Project,nature):!memcmp(s->magic,"DP22",4)?offsetof(Project,bassMode):!memcmp(s->magic,"DP23",4)?offsetof(Project,phraseInk):!memcmp(s->magic,"DP24",4)?offsetof(Project,byLane):!memcmp(s->magic,"DP25",4)?offsetof(Project,swell):!memcmp(s->magic,"DP26",4)?offsetof(Project,drift):!memcmp(s->magic,"DP27",4)?offsetof(Project,rhythmDepth):!memcmp(s->magic,"DP32",4)?offsetof(Project,printBpm):!memcmp(s->magic,"DP33",4)?offsetof(Project,sliceFX):!memcmp(s->magic,"DP34",4)?offsetof(Project,stepFX):!memcmp(s->magic,"DP35",4)?offsetof(Project,sound):!memcmp(s->magic,"DP36",4)?offsetof(Project,detail):!memcmp(s->magic,"DP37",4)?offsetof(Project,blend):!memcmp(s->magic,"DP38",4)?offsetof(Project,ride):!memcmp(s->magic,"DP39",4)?offsetof(Project,handKit):!memcmp(s->magic,"DP40",4)?offsetof(Project,calls):!memcmp(s->magic,"DP41",4)?offsetof(Project,vocalRide):!memcmp(s->magic,"DP42",4)?offsetof(Project,heads):!memcmp(s->magic,"DP43",4)?offsetof(Project,master):!memcmp(s->magic,"DP44",4)?offsetof(Project,ambience):!memcmp(s->magic,"DP45",4)?offsetof(Project,video):!memcmp(s->magic,"DP46",4)?sizeof(Project):!memcmp(s->magic,"DP31",4)?offsetof(Project,texture):offsetof(Project,crush);
-    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4)&&memcmp(s->magic,"DP21",4)&&memcmp(s->magic,"DP22",4)&&memcmp(s->magic,"DP23",4)&&memcmp(s->magic,"DP24",4)&&memcmp(s->magic,"DP25",4)&&memcmp(s->magic,"DP26",4)&&memcmp(s->magic,"DP27",4)&&memcmp(s->magic,"DP28",4)&&memcmp(s->magic,"DP29",4)&&memcmp(s->magic,"DP30",4)&&memcmp(s->magic,"DP31",4)&&memcmp(s->magic,"DP32",4)&&memcmp(s->magic,"DP33",4)&&memcmp(s->magic,"DP34",4)&&memcmp(s->magic,"DP35",4)&&memcmp(s->magic,"DP36",4)&&memcmp(s->magic,"DP37",4)&&memcmp(s->magic,"DP38",4)&&memcmp(s->magic,"DP39",4)&&memcmp(s->magic,"DP40",4)&&memcmp(s->magic,"DP41",4)&&memcmp(s->magic,"DP42",4)&&memcmp(s->magic,"DP43",4)&&memcmp(s->magic,"DP44",4)&&memcmp(s->magic,"DP45",4)&&memcmp(s->magic,"DP46",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
+    size_t bytes=legacy?oldBytes:v2?((offsetof(Project,breathReplay)+1u)&~(size_t)1):v3?((offsetof(Project,lastEcho)+1u)&~(size_t)1):v4?offsetof(Project,echoWord):v5?offsetof(Project,accent):v6?offsetof(Project,sections):v7?offsetof(Project,source):v8?offsetof(Project,composer):v9?offsetof(Project,rule):v10?offsetof(Project,vocalFile):v11?offsetof(Project,shape):v12?offsetof(Project,ducking):v13?offsetof(Project,timbre):v14?offsetof(Project,resonance):v15?offsetof(Project,mood):v16?offsetof(Project,strip):v17?offsetof(Project,synth):(!memcmp(s->magic,"DP18",4)||!memcmp(s->magic,"DP19",4))?offsetof(Project,keys):!memcmp(s->magic,"DP20",4)?offsetof(Project,air):!memcmp(s->magic,"DP21",4)?offsetof(Project,nature):!memcmp(s->magic,"DP22",4)?offsetof(Project,bassMode):!memcmp(s->magic,"DP23",4)?offsetof(Project,phraseInk):!memcmp(s->magic,"DP24",4)?offsetof(Project,byLane):!memcmp(s->magic,"DP25",4)?offsetof(Project,swell):!memcmp(s->magic,"DP26",4)?offsetof(Project,drift):!memcmp(s->magic,"DP27",4)?offsetof(Project,rhythmDepth):!memcmp(s->magic,"DP32",4)?offsetof(Project,printBpm):!memcmp(s->magic,"DP33",4)?offsetof(Project,sliceFX):!memcmp(s->magic,"DP34",4)?offsetof(Project,stepFX):!memcmp(s->magic,"DP35",4)?offsetof(Project,sound):!memcmp(s->magic,"DP36",4)?offsetof(Project,detail):!memcmp(s->magic,"DP37",4)?offsetof(Project,blend):!memcmp(s->magic,"DP38",4)?offsetof(Project,ride):!memcmp(s->magic,"DP39",4)?offsetof(Project,handKit):!memcmp(s->magic,"DP40",4)?offsetof(Project,calls):!memcmp(s->magic,"DP41",4)?offsetof(Project,vocalRide):!memcmp(s->magic,"DP42",4)?offsetof(Project,heads):!memcmp(s->magic,"DP43",4)?offsetof(Project,master):!memcmp(s->magic,"DP44",4)?offsetof(Project,ambience):!memcmp(s->magic,"DP45",4)?offsetof(Project,video):!memcmp(s->magic,"DP46",4)?offsetof(Project,throws):!memcmp(s->magic,"DP47",4)?sizeof(Project):!memcmp(s->magic,"DP31",4)?offsetof(Project,texture):offsetof(Project,crush);
+    if((!legacy&&!v2&&!v3&&!v4&&!v5&&!v6&&!v7&&!v8&&!v9&&!v10&&!v11&&!v12&&!v13&&!v14&&!v15&&!v16&&!v17&&memcmp(s->magic,"DP18",4)&&memcmp(s->magic,"DP19",4)&&memcmp(s->magic,"DP20",4)&&memcmp(s->magic,"DP21",4)&&memcmp(s->magic,"DP22",4)&&memcmp(s->magic,"DP23",4)&&memcmp(s->magic,"DP24",4)&&memcmp(s->magic,"DP25",4)&&memcmp(s->magic,"DP26",4)&&memcmp(s->magic,"DP27",4)&&memcmp(s->magic,"DP28",4)&&memcmp(s->magic,"DP29",4)&&memcmp(s->magic,"DP30",4)&&memcmp(s->magic,"DP31",4)&&memcmp(s->magic,"DP32",4)&&memcmp(s->magic,"DP33",4)&&memcmp(s->magic,"DP34",4)&&memcmp(s->magic,"DP35",4)&&memcmp(s->magic,"DP36",4)&&memcmp(s->magic,"DP37",4)&&memcmp(s->magic,"DP38",4)&&memcmp(s->magic,"DP39",4)&&memcmp(s->magic,"DP40",4)&&memcmp(s->magic,"DP41",4)&&memcmp(s->magic,"DP42",4)&&memcmp(s->magic,"DP43",4)&&memcmp(s->magic,"DP44",4)&&memcmp(s->magic,"DP45",4)&&memcmp(s->magic,"DP46",4)&&memcmp(s->magic,"DP47",4))||size<offsetof(Save,p)+bytes||s->sum!=hash(&s->p,bytes))return 0;
     if(bytes<sizeof(Project))memset((char*)&s->p+bytes,0,sizeof(Project)-bytes);
     if(s->p.ambience.tape>15)return 0;
     for(int k=0;k<4;k++){
-        if(s->p.video[k].on>1)return 0;
+        if(s->p.throws[k].on>1||s->p.video[k].on>1)return 0;
         for(int i=0;i<5;i++)if(s->p.video[k].amount[i]>100)return 0;
         if(s->p.ambience.held[k]>15||s->p.ambience.replay[k]>1)return 0;
         for(int j=0;j<STEPS*BREATH_POINTS;j++)if(s->p.ambience.sweep[k][j]>100)return 0;
@@ -214,9 +214,13 @@ static int slot(const char *dir,int i,Save *s){
             if(mix&&(mix->pan[l]>100||mix->level[l]>100))return 0;
         }
     }
-    for(int i=0;i<2;i++){
-        Patch a=s->p.synth[i];
-        if(a.on>1||a.wave>15||a.color>100||a.attack>100||a.decay>100||a.sweep>100)return 0;
+    for(int k=0;k<4;k++){
+        int mask=s->p.localMask[k];
+        if(mask>15||(mask&(mask>>2)))return 0;
+    }
+    for(int i=0;i<10;i++){
+        Patch a=i<2?s->p.synth[i]:s->p.localTone[i/2-1][i%2];
+        if(a.on>1||a.wave>=24||a.color>100||a.attack>100||a.decay>100||a.sweep>100)return 0;
     }
     if(s->p.formStyle>3||s->p.formMinutes>6)return 0;
     for(int i=0;i<16;i++)if(s->p.energy[i]>5)return 0;
@@ -271,10 +275,11 @@ static int slot(const char *dir,int i,Save *s){
     return 1;
 }
 static int latest(const char *dir,Save *result){
-    Save a,b;int x=slot(dir,0,&a),y=slot(dir,1,&b);
-    if(!x&&!y)return -1;
-    if(y&&(!x||b.seq>a.seq)){*result=b;return 1;}
-    *result=a;return 0;
+    // The cue loader has a fixed stack. Reuse its output as the first candidate.
+    Save b;int x=slot(dir,0,result),y=slot(dir,1,&b);
+    if(!x&&!y){result->seq=0;return -1;}
+    if(y&&(!x||b.seq>result->seq)){*result=b;return 1;}
+    return 0;
 }
 int readProject(const char *dir,Project *p){Save s;if(latest(dir,&s)<0)return 0;*p=s.p;return 1;}
 // Slot zero shares a directory with the album book and every other slot.
@@ -338,8 +343,8 @@ int saveProject(const char *dir,const Project *p){
         }
     }
     uint32_t seq=s.seq;
-    if(prev>=0&&memcmp(s.magic,"DP46",4)&&!preserveOld(dir,prev,&s))return 0;
-    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP46",4);
+    if(prev>=0&&memcmp(s.magic,"DP47",4)&&!preserveOld(dir,prev,&s))return 0;
+    s.seq=seq+1;s.sum=hash(p,sizeof(*p));s.p=*p;memcpy(s.magic,"DP47",4);
     char path[320];snprintf(path,sizeof(path),"%s/session%d.dp",dir,prev==0?1:0);
     FILE *f=fopen(path,"wb");if(!f)return 0;
     int ok=fwrite(&s,sizeof(s),1,f)==1;
@@ -485,18 +490,20 @@ int exportMidi(const char *dir,Project p,char name[48]){
     }
     return 0;
 }
-static int renderPass(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context,int stem,const char *label){
+static int renderPass(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context,int stem,const char *label,int total){
     int body=(int)lround(SR*240.0*trackBars(&p)/p.bpm);
     Engine *e=calloc(1,sizeof(*e));if(!e)return 0;
     memcpy(e->own,own,sizeof(e->own));startTrack(e,&p);
     WaveOutput w={0};
     e->stemOnly=stem;
+    // 0 groups the playheads as before. -1 omits them from the split Air pass.
+    e->headStem=total==10?(stem==6?-1:stem>6?stem-6:0):0;
     if(!openWave(&w,dir,label,p.songName,stem?0:p.bpm,body+TAIL,2,name)){free(e);return 0;}
     int16_t block[1024*2];int ok=1;
     int nextUpdate=0;
     for(int at=0;at<body+TAIL;){
         if(progress&&at>=nextUpdate){
-            if(!progress(context,at+(stem?stem-1:0)*(body+TAIL),(stem?(hasAir(&p)?6:5):1)*(body+TAIL))){ok=0;break;}
+            if(!progress(context,at+(stem?stem-1:0)*(body+TAIL),total*(body+TAIL))){ok=0;break;}
             nextUpdate=at+8192;
         }
         int tail=at>=body,remain=(tail?body+TAIL:body)-at;
@@ -510,11 +517,11 @@ static int renderPass(const char *dir,Project p,const Sample own[5],char *name,R
         if(fwrite(block,4,n,w.file)!=(unsigned)n){ok=0;break;}
         at+=n;
     }
-    if(ok&&progress)ok=progress(context,(stem?stem:1)*(body+TAIL),(stem?(hasAir(&p)?6:5):1)*(body+TAIL));
+    if(ok&&progress)ok=progress(context,(stem?stem:1)*(body+TAIL),total*(body+TAIL));
     free(e);return finishWave(&w,ok);
 }
 int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
-    return renderPass(dir,p,own,name,progress,context,0,"Track");
+    return renderPass(dir,p,own,name,progress,context,0,"Track",1);
 }
 int exportTrack(const char *dir,Project p,const Sample own[5],char *name){
     return exportTrackProgress(dir,p,own,name,NULL,NULL);

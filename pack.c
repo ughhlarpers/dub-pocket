@@ -92,19 +92,44 @@ static int importWav(const char *src,const char *samples,char dest[PATHLEN],Pack
     }
     return 0;
 }
+// Pack references use fixed lane names. Shared samples can reference an earlier lane.
+static int validAlias(const char *name){
+    for(int j=0;j<5;j++)if(!strcmp(name,aliases[j]))return 1;
+    return 0;
+}
 int loadSongPack(const char *folder,const char *samples,Project *p,PackImport *files,char message[80]){
     *files=(PackImport){0};
     if(!readProject(folder,p)){strcpy(message,"Unreadable song pack");return 0;}
     char dir[512],src[512];if(!join(dir,folder,"samples"))return 0;
     for(int i=0;i<5;i++){
         char *name=assignment(p,i);if(!*name)continue;
-        // Pack references use fixed lane names. Shared samples can reference an earlier lane.
-        int valid=0;for(int j=0;j<5;j++)if(!strcmp(name,aliases[j]))valid=1;
         char local[PATHLEN];
-        if(!valid||!join(src,dir,name)||!importWav(src,samples,local,files)){
+        if(!validAlias(name)||!join(src,dir,name)||!importWav(src,samples,local,files)){
             snprintf(message,80,"Could not import %.42s",name);undoPackImport(samples,files);return 0;
         }
         snprintf(name,PATHLEN,"%s",local);
     }
     message[0]=0;return 1;
+}
+// Loads a pack's project and sample assets for preview without writing files.
+// Caller provides zeroed own[5], must free own[].pcm with free() on both success and failure.
+int previewPackCancellable(const char *folder,Project *p,Sample own[5],SpeechLoader speech,PreviewCancel cancel,char message[80]){
+    message[0]=0;
+    if(cancel&&cancel())goto fail;
+    if(!readProject(folder,p)){strcpy(message,"Unreadable song pack");return 0;}
+    if(cancel&&cancel())goto fail;
+    char dir[512];if(!join(dir,folder,"samples")){strcpy(message,"Unreadable song pack");return 0;}
+    for(int i=0;i<5;i++){
+        const char *name=assignment(p,i);if(!*name)continue;
+        if(!validAlias(name)){snprintf(message,80,"Could not load %.44s",name);goto fail;}
+    }
+    if(!loadSongSoundsCancellable(dir,p,own,speech,cancel,message))goto fail;
+    if(cancel&&cancel())goto fail;
+    message[0]=0;return 1;
+fail:
+    for(int i=0;i<5;i++){free((void*)own[i].pcm);own[i]=(Sample){0};}
+    return 0;
+}
+int previewPack(const char *folder,Project *p,Sample own[5],SpeechLoader speech,char message[80]){
+    return previewPackCancellable(folder,p,own,speech,NULL,message);
 }

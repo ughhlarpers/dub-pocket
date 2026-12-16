@@ -1,4 +1,38 @@
 static int moodEdit,moodStep;
+static int chordWrite,chordTouched,chordLight,chordLit,chordSnap,chordMajor,chordQuality=1,chordFresh;
+static void chordPadTouch(int x,int y){
+    if(y<23||y>=211)return;
+    if(y<55){
+        if(x<80){
+            if(!synth.playing&&!chordWrite){tell("Start playback first / then tap Write");return;}
+            chordWrite=!chordWrite;chordTouched=0;
+            tell(chordWrite?"Write on / Undo takes back one chord":"Write off / pads play live");
+        }else if(x<160){chordSnap=!chordSnap;tell("Snap follows swing");}
+        else if(x<240){chordMajor=!chordMajor;tell("Only new chords use this scale");}
+        else{chordFresh=!chordFresh;chordTouched=0;
+            tell(chordFresh?"First tap replaces this bar / others stay":"Add hits to the rhythm already playing");}
+        return;
+    }
+    if(y>=177){chordQuality=x/64;tell("Choose a colour / play any pad");return;}
+    int cell=x/80+4*((y-55)/61);
+    int code=padHarmony(cell,chordQuality,chordMajor);
+    if(chordWrite){
+        int early,spot=chordPadSpot(&synth,&project,chordSnap,&early);
+        int error=chordPadCheck(&synth,&project,spot);
+        if(error){
+            tell(((const char*[]){"","Write needs pattern playback / no queued change",
+                "Unlock Chords or the bar first","Keys, chops or arp here / try a free step","Unmute Chords on the grid first"})[error]);
+            return;
+        }
+        checkpoint();
+        int at=stampChord(&synth,&project,code,chordSnap,chordFresh?(255^chordTouched):0);
+        if(at<0)return;
+        chordTouched|=1<<(at/16);
+        char name[10];moodLabel(name,project.key,code);
+        snprintf(status,sizeof status,"Wrote %s / bar %d step %02d / Undo",name,at/16+1,at%16+1);
+    }else previewMood(&synth,&project,code);
+    chordLit=cell;chordLight=10;
+}
 static void hearMood(void){
     if(!synth.playing)previewMood(&synth,&project,moodAt(&project,0,0));
     if(project.mute&8)tell("Chord muted / tap Grid then Chord to hear");
@@ -63,15 +97,20 @@ static void moodTouch(int x,int y){
         return;
     }
     if(page==MOOD_PAGE){
-        if(y>=23&&y<87){
-            int mood=1+x/80+4*((y-23)/32);
+        if((!project.mood&&y>=82&&y<121)||(project.mood&&y>=110&&y<139&&x<119)){
+            page=CHORD_PADS;chordWrite=chordTouched=chordLight=0;
+            int home=project.mood?project.changes[0]:0;
+            chordMajor=home>35;chordQuality=home?(home-1)/7%5:1;
+            tell("Tap pads or D-pad / hold B for bottom row");
+        }else if(y>=23&&y<79){
+            int mood=1+x/80+4*((y-23)/28);
             if(project.moodLocks==255){tell("All bars locked / tap one to free it");return;}
             checkpoint();
             if(mood==project.mood)project.moodOn=1;
             else generateMood(&project,mood,0);
             hearMood();
         }else if(!project.mood)tell("Tap one of the eight moods first");
-        else if(y>=90&&y<123){
+        else if(y>=80&&y<109){
             if(x<65){
                 if(project.moodLocks==255){tell("All bars locked / tap one to free it");return;}
                 checkpoint();

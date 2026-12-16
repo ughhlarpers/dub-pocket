@@ -5,7 +5,7 @@
 #include "micclip.h"
 #include "clipview.h"
 #include "album.h"
-enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE,SET_PAGE,CUT_PAGE,PULSE_PAGE,PLAY_FX,PRINT_PAGE,VOCODER_PAGE,LIVE_VOX,MASTER_PAGE,VHS_PAGE};
+enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE,SET_PAGE,CUT_PAGE,PULSE_PAGE,PLAY_FX,PRINT_PAGE,VOCODER_PAGE,LIVE_VOX,MASTER_PAGE,VHS_PAGE,STEMS_PAGE,THROWS_PAGE,CHORD_PADS,SWEEP_PAGE};
 static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
@@ -25,6 +25,10 @@ typedef struct {
     int remix,remixWrite,remixRate,remixPad,remixLit;uint16_t attacks;uint8_t cutLength[16];
     int fxTab,rootPad,qualityPad,majorPad,cutPad,hitStep,fxBar,grainDots[4],punch;
     int planStyle,planMin,synthLane,nextPart;
+    uint8_t keyCount,keyNotes[5],keyCode;
+    int chordWrite,chordShift,chordSnap,chordMajor,chordQuality,chordFresh,chordLit;
+    int sweepMode,sweepPoints;uint8_t sweepX[12],sweepY[12];
+    int throwArm,throwLane,throwPos;uint8_t throwValue[6];
     int callWrite,callBars,callStep,callFlash,callVoice,callCount;
     int blendView,blendNow,rideState,rideBars,rideAt,rideTarget;RidePoint hand;
     int liveNext,liveNow,liveBeat,mixEQ,reduction[6];
@@ -32,6 +36,7 @@ typedef struct {
     const WordMap *words;int wordPage,brush,bassBrush;uint8_t flash[5],pitch[64];
     char songs[SONG_PAGE_SIZE][20];int shelf;
     Performance perf;unsigned soloMask;int mixPct,mixPeak,queueEmpty,bufferMs,bufferPeak,maxVoices;
+    int packBpm[4],packTime[4],packOrder,packListen;
     char packNames[4][20];int packCount,packSelected,packPage;
     ClipView clipView;int clipEdge;
     int cueSlot,cueBpm,cueArmed,cueReady,cueEcho;

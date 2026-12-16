@@ -66,6 +66,18 @@ typedef struct { HeadVoice pair[2]; int slot,cell,note; float gain; int frozen; 
 typedef struct {uint8_t on,shimmer,freeze,glue;int8_t eq[3],width,trim;} Master;
 typedef struct {uint8_t held[4],replay[4],sweep[4][STEPS*BREATH_POINTS],tape;} Ambience;
 typedef struct { uint8_t amount[5],on; } Video;
+// Two 4-bit sends, sampled twice per step for each pattern.
+typedef struct { uint8_t on,points[6][STEPS*2]; } ThrowLoop;
+typedef struct {
+    int owner,lane,room,amount,writing;
+    unsigned mask;
+    uint8_t value[6];
+    float gain[6][2],bus[128][2];
+} ThrowRun;
+typedef struct {
+    int mode,x,y,down,active,position,hold;
+    float wet,amount,phase,gain,last[2],s1[2],s2[2],delay[256][2];
+} Sweep;
 typedef struct {
     int16_t ring[32768];
     unsigned time,age,seed;
@@ -184,7 +196,27 @@ typedef struct {
     _Alignas(4) Master master;
     _Alignas(4) Ambience ambience;
     _Alignas(4) Video video[4];
+    _Alignas(4) ThrowLoop throws[4];
+    Patch localTone[4][2];
+    uint8_t localMask[4];
 } Project;
+static inline int localPatch(const Project *p,int row){
+    return (p->localMask[p->activePattern]>>row)&1;
+}
+static inline const Patch *currentPatch(const Project *p,int row){
+    return localPatch(p,row)?&p->localTone[p->activePattern][row]:&p->synth[row];
+}
+static inline Patch *editPatch(Project *p,int row){
+    return localPatch(p,row)?&p->localTone[p->activePattern][row]:&p->synth[row];
+}
+static inline void togglePatchScope(Project *p,int row){
+    int k=p->activePattern,active=1<<row,stored=active<<2;
+    // Bits 0/1 are active patches, bits 2/3 remember bypassed ones.
+    // A second tap restores the custom tone even after a save/reload.
+    int mask=p->localMask[k];
+    if(!(mask&(active|stored)))p->localTone[k][row]=p->synth[row];
+    p->localMask[k]=(uint8_t)((mask&~(active|stored))|(mask&active?stored:active));
+}
 static inline int shimmerValue(const Project *p,int step,int sub,int playing,int writing){
     int k=p->activePattern;
     if(!playing||writing==k+1||!p->ambience.replay[k]||step<0||step>=STEPS)return p->master.shimmer;
@@ -196,7 +228,7 @@ enum { BASS_LEGACY, BASS_SHORT, BASS_SINGLE, BASS_RING };
 static inline int bassPlayback(const Project *p){
     if(p->bassMode)return p->bassMode;
     // DP22 and earlier only released successive Round analog notes.
-    return p->timbre[2]==12&&!p->synth[0].on&&
+    return p->timbre[2]==12&&!currentPatch(p,0)->on&&
         (!p->file[2][0]||(p->useFactory&4))?BASS_SINGLE:BASS_RING;
 }
 void startHeads(Project *p);
@@ -263,6 +295,8 @@ typedef struct {
     uint8_t rhythmPulse[6];
     float reduction[6],driftNow[6],echoDip,roomDip;
     float laneBuf[6][128][2];
+    ThrowRun toss;
+    Sweep sweep;
     float sends[128][3],sendGain[6][2];
     int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];
     int repeatReady,repeatDivision,repeatPlaying,repeatAt,repeatValid;
@@ -272,7 +306,7 @@ typedef struct {
     int echoDelay,echoPreviousDelay,echoRetime,echoWasCustom;
     float echoThrow,echoColor[2],echoDC[2],echoStyle[3];
     uint8_t skipPad[5],skipPattern[5],rollParts[4],rollLeft[4];
-    unsigned rolling,soloMask;int stemOnly;float duckTrigger,duckLevel,duckDepth;
+    unsigned rolling,soloMask;int stemOnly,headStem;float duckTrigger,duckLevel,duckDepth;
     Stage stage;
     Voice voice[24];int alloc,stealPos,stealLeft;float steal[2][32][2];
     // Dotted eighth at 70 BPM is the longest interval. Only active after a trigger.
@@ -290,6 +324,7 @@ typedef struct {
     int pass,selectiveDelay;unsigned hitSerial[5],slideSerial;int bassVoice,bassNote;float bassTargetRate;int previousBass;int trackIndex,sectionBar,homePattern;int queuedPattern;int step,bassChord,playing,writeMotion,throwD,throwR;
     double remaining,breathQuarter;
     int breathWrite,breathSub;
+    uint8_t keyCount,keyNotes[5],keyCode;
     int led[5],ledCount,moodBar;unsigned noise;int padMotionWrite,chordBar,cycleDegree;
     struct GrainBus {
         float ring[16384],gain;
@@ -309,6 +344,7 @@ typedef struct {
     float phaseMemory[2][4],tapeLine[2][512],fxPhase,phMix,wowMix;
     unsigned tapeHead;
 } Engine;
+int holdThrow(Engine *e,Project *p,int lane,int room,int amount,int write);
 int armRide(Engine *e,const Project *p,int bars);
 typedef struct {
     Engine engine;
@@ -364,6 +400,7 @@ int saveMix(const char *dir,LiveRange r,int16_t *pcm,Sample *out,char name[48]);
 int printLoop(const char *dir,Project p,const Sample own[5],int source,int bars,Sample *out,char name[48],RenderProgress progress,void *context);
 void layerPrint(Project *p,const char *name,int tempo,int bars);
 void usePrint(Project *p,const char *name,int pad,int source,int bars);
+int exportSplitStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportTrackProgress(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context);
 int exportTrack(const char *dir,Project p,const Sample own[5],char *name);
@@ -390,6 +427,13 @@ void buildAnswer(Project *p,int root,int quality,int major,int variant);
 void remixPress(Engine *e,const Project *p,int pad,int stride,int write);
 void hearStep(Engine *e,const Project *p,int at);
 void playCut(Engine *e,const Project *p,int cut);
+int chordPadSpot(const Engine *e,const Project *p,int eighth,int *early);
+int chordPadCheck(const Engine *e,const Project *p,int spot);
+int stampChord(Engine *e,Project *p,int code,int eighth,int freshMask);
+static inline int padHarmony(int cell,int q,int major){
+    const int degree[]={0,3,4,5,2,6,1,0};
+    return moodCode(degree[cell],cell==7?(q==3?2:3):q,major);
+}
 void previewMood(Engine *e,const Project *p,int code);
 void starter(Project *p);
 void switchPattern(Project *p,int target);

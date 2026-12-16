@@ -151,6 +151,7 @@ static void processStrip(Engine *e,const Project *p,int l,int frames,float dst[]
             gain-=.82f*state.amount*(state.env-.12f)/state.env;
         gain*=swellGain(e,l,target);
         dst[i][0]+=gain*x[0];dst[i][1]+=gain*x[1];
+        if(e->toss.mask&(1u<<l))feedThrow(&e->toss,l,i,.5f*gain*(x[0]+x[1]));
         if(p->byLane&&!(p->lastEcho&&l==4))
             feedSend(e,l,i,gain*x[0],gain*x[1],p->echoSend[l]*.01f,p->roomSend[l]*.01f);
     }

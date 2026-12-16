@@ -39,7 +39,7 @@ static void studioAction(int x,int y){
     if(y>=23&&y<50){
         studioLane=limit(x/80,0,3);playLane(&synth,&project,studioLane);
     }else if(y>=50&&y<98){
-        checkpoint();if(studioLane>=2)project.synth[studioLane-2].on=0;int cols=studioLane<2?8:6;project.timbre[studioLane]=x*cols/320+cols*((y-50)/24);
+        checkpoint();if(studioLane>=2)editPatch(&project,studioLane-2)->on=0;int cols=studioLane<2?8:6;project.timbre[studioLane]=x*cols/320+cols*((y-50)/24);
         project.useFactory|=1<<studioLane;
         tell(studioLane==1?"New drum on Lane steps / painted hits stay":"Drag a control then tap Audition to hear it");
         playLane(&synth,&project,studioLane);

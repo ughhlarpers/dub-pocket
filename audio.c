@@ -129,6 +129,7 @@ static void stageBoundary(Engine *e,Project *p){
         if(s->mode==STAGE_WRITE){s->form[s->count]=s->current;s->form[s->count++].bars=0;}
     }
 }
+#include "throws.inc"
 #include "performance.inc"
 #include "form.inc"
 #include "set.inc"
@@ -542,13 +543,18 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         }else if(lane==3&&p->ninth==2&&n==1)interval+=12;
         if(evolve&&lane==3&&n==voices-1)
             interval=driftPitch(e,p,lane,step,degreeRoot,code,note+interval)-note;
+        if(lane==3){
+            e->keyCount=(uint8_t)voices;
+            e->keyCode=(uint8_t)(voices>1?code:0);
+            e->keyNotes[n]=(uint8_t)(note+interval);
+        }
         if(e->noteEvent&&sequence){
             int key=lane==0?36:lane==1?(hit?(hand?(int[]){70,74,60,64,62,75}[hit-1]:(int[]){42,46,37,39,38,51}[hit-1]):42):note+interval;
             int velocity=(int)(g*(lane==3?385:lane==2?210:lane==1?203:137));
             e->noteEvent(e->noteContext,lane,key,velocity<1?1:velocity>127?127:velocity);
             continue;
         }
-        int osc=lane>=2&&p->synth[lane-2].on&&!slice;
+        int osc=lane>=2&&currentPatch(p,lane-2)->on&&!slice;
         float pitch=lane<2?1:exp2f((note+interval-root)/12.f);
         if(lane<2&&tune)pitch=exp2f((tune-5)/12.f);
         Voice *v=start(e,sequence?lane:5,s,pitch,g*(1+feel*((int)(groove%17)-8)*.008f));
@@ -556,7 +562,7 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
         if(osc){
             int vel=sequence&&!pad?p->shape[p->activePattern][lane][step].velocity:0;
             float touch=(vel?vel*.01f:1.f)*(accented?1.28f:1.f)*retrigGain;
-            Patch patchNote=p->synth[lane-2];
+            Patch patchNote=*currentPatch(p,lane-2);
             if(wave)patchNote.wave=((int[]){0,4,1,3,5,2,0,9,14,15})[wave];
             oscStart(v,&patchNote,lane,note+interval,touch);
         }
@@ -643,12 +649,9 @@ static void triggerAt(Engine *e,const Project *p,int lane,int slice,int sequence
 static void trigger(Engine *e,const Project *p,int lane,int slice,int sequence){
     triggerAt(e,p,lane,slice,sequence,e->step,NULL,1,-1);
 }
-// Monitor the tap immediately. During overdub the stored hit uses the nearest swung
-// subdivision; an early finger hit replaces its first sequencer attack only.
-int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth){
-    if(pad.lane>4||pad.degree>8||pad.drum>6||pad.slice>4)return -1;
+static int nearestPad(const Engine *e,const Project *p,int eighth,int *early){
     int at=e->step<0?0:e->step,future=e->step<0;
-    if(writing&&e->playing&&e->step>=0){
+    if(e->playing&&e->step>=0){
         double pair=SR*30.0/p->bpm,even=pair*p->swing*.01;
         double duration=at%2?pair-even:even;
         if(eighth){
@@ -658,8 +661,18 @@ int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth){
         }else{
             future=e->remaining<=duration*.5;if(future)at++;
         }
-        at%=p->bars*16;
+
     }
+    *early=future;
+    return at;
+}
+#include "chord_pads.inc"
+// Monitor the tap immediately. During overdub the stored hit uses the nearest swung
+// subdivision; an early finger hit replaces its first sequencer attack only.
+int playPad(Engine *e,Project *p,PadNote pad,int writing,int eighth){
+    if(pad.lane>4||pad.degree>8||pad.drum>6||pad.slice>4)return -1;
+    int future=0;
+    int at=writing?nearestPad(e,p,eighth,&future)%(p->bars*16):e->step<0?0:e->step;
     if(writing){
         int bar=at/16,bit=1<<(at%16),l=pad.lane;
         if(l<4){
@@ -1108,6 +1121,8 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
     float hp=fx<0?0:hpRate[p->lowCut[fx]],lp=fx<0?0:lpRate[p->highCut[fx]];
     float steps=fx<0?0:scale[p->crush[fx]],unit=steps?1/steps:0;
     float toneRate=1.f/(1.f+27.f*shade*shade);
+    // Resolve the pattern-local instrument once per span rather than per sample.
+    const Patch *patch=v->oscillator?currentPatch(p,v->mixLane-2):NULL;
     for(int i=skip;i<n;i++){
         int advance=(int)offset,at=start+advance;
         if(at>=v->sample.frames)break;
@@ -1116,7 +1131,7 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
         float frac=offset-advance;
         float left,right;
         if(v->oscillator){
-            oscSample(v,p,&left,&right);
+            oscSample(v,patch,&left,&right);
             left*=v->gain*v->fade;right*=v->gain*v->fade;
         }else{
             if(v->pad.left){
@@ -1433,6 +1448,7 @@ static void chordColor(Engine *e,const Project *p,int n){
 #include "livevox.inc"
 #include "master.inc"
 #include "vhs.inc"
+#include "sweep.inc"
 void render(Engine *e,Project *p,int16_t *out,int frames){
     int sliceEcho=focusedEcho(e,p);
     int blockFrames=frames;
@@ -1481,7 +1497,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
-            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->ambience.replay[p->activePattern]){
+            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
                 boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
                 while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
                     e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
@@ -1509,10 +1525,11 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float breath=effectiveBreath(e,p)*.01f;
         int muted=layerMutes(e,p);
         if(p->byLane)memset(e->sends,0,n*sizeof e->sends[0]);
+        prepareThrows(e,p,n);
         unsigned processed=0;
         for(int l=0;l<5;l++){
             Strip f=p->strip[l];
-            if(((l==3||l==4)&&(e->vinyl[l-3].drive||
+            if((e->toss.mask&(1u<<l))||((l==3||l==4)&&(e->vinyl[l-3].drive||
                   (p->printColor&&(l==3?p->printBpm:p->layerBpm))))||
                (l==3&&(p->chordFX||e->phMix||e->wowMix||p->texture.wet||e->grains.gain||e->grains.punch))||p->swell[l]||e->reduction[l]||(p->byLane&&(p->echoSend[l]||p->roomSend[l]||e->sendGain[l][0]||e->sendGain[l][1]))||f.low||f.high||f.squeeze||fabsf(e->fx[l].low)+fabsf(e->fx[l].high)+e->fx[l].amount>.0001f){
                 processed|=1u<<l;
@@ -1537,11 +1554,11 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         for(int l=0;l<5;l++)if(processed&(1u<<l))
             processStrip(e,p,l,n,l<2?kit:ducking&&(l<4||p->layerBpm)?duckBus:tonal);
         float airTarget=swellTarget(e,p,5);
-        int auxSend=p->swell[5]||e->reduction[5]||(p->byLane&&(p->echoSend[5]||p->roomSend[5]||e->sendGain[5][0]||e->sendGain[5][1]));
+        int auxSend=(e->toss.mask&32)||p->swell[5]||e->reduction[5]||(p->byLane&&(p->echoSend[5]||p->roomSend[5]||e->sendGain[5][0]||e->sendGain[5][1]));
         float (*auxDest)[2]=ducking?duckBus:tonal;
         float (*aux)[2]=auxSend?e->laneBuf[5]:auxDest;
         if(auxSend)memset(aux,0,n*sizeof aux[0]);
-        if(!e->stemOnly||e->stemOnly==6)mixHeads(e,p,aux,n);
+        if(!e->stemOnly||e->stemOnly>=6)mixHeads(e,p,aux,n);
         if((p->air.on||e->air.gain>0)&&(!e->stemOnly||e->stemOnly==6)){
             float goal=p->air.on&&!e->soloMask?p->air.level*.01f:0;
             e->air.gain+=(goal-e->air.gain)*(.004f*n);
@@ -1581,6 +1598,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             float amount=swellGain(e,5,airTarget);
             aux[i][0]*=amount;aux[i][1]*=amount;
             auxDest[i][0]+=aux[i][0];auxDest[i][1]+=aux[i][1];
+            if(e->toss.mask&32)feedThrow(&e->toss,5,i,.5f*(aux[i][0]+aux[i][1]));
             if(p->byLane)feedSend(e,5,i,aux[i][0],aux[i][1],p->echoSend[5]*.01f,p->roomSend[5]*.01f);
         }
         if(e->stealLeft){
@@ -1707,6 +1725,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         }
         e->echoDip+=.001f*(e->driftNow[4]-e->echoDip);
         e->roomDip+=.001f*(e->driftNow[5]-e->roomDip);
+        if(e->toss.mask)echoInput[i]+=e->toss.bus[i][0]*e->formGain;
         if(colored||e->echoRetime||live!=1.f){
             float head[2];readEchoHead(e,1,1,head);
             e->echoThrow=rampEcho(e->echoThrow,!!e->throwD);
@@ -1734,6 +1753,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         float excite=((p->lastEcho?0:dry*.7f*live)+d*.3f)*room;
         if(p->byLane)excite=e->sends[i][2]*live*(.35f+.6f*room);
         if(!e->throwR)excite*=1-e->roomDip;
+        if(e->toss.mask)excite+=e->toss.bus[i][1]*e->formGain*live;
         e->roomA[e->ra]=excite+.67f*b;e->roomB[e->rb]=excite+.63f*c;e->roomC[e->rc]=excite-.61f*a;
         float fx[2]={.55f*e->dark[0]+.31f*a+.15f*c,.55f*e->dark[1]+.37f*b-.13f*c};
         if(p->master.freeze||shimmer||e->output.hold>0||e->output.shine>.0001f)
@@ -1753,6 +1773,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         else{out[2*i]=pcm(signal[0]);out[2*i+1]=pcm(signal[1]);}
         }
         if(e->repeatReady||e->repeatLength)repeatBlock(e,p->bpm,out,n);
+        if(e->sweep.down||e->sweep.wet)sweepBlock(e,p,out,n);
         for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)
             e->peak[ch]=maximum(e->peak[ch],fabsf(out[2*i+ch]/32768.f));
         out+=2*n;frames-=n;

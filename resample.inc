@@ -89,7 +89,7 @@ void usePrint(Project *p,const char *name,int pad,int source,int bars){
     int k=p->activePattern;
     snprintf(p->file[3],PATHLEN,"%s",name);
     p->printBpm=p->bpm;memset(p->sliceFX,0,sizeof p->sliceFX);memset(p->stepFX,0,sizeof p->stepFX);
-    p->useFactory&=~8;p->synth[1].on=0;p->mute&=~8;
+    p->useFactory&=~8;editPatch(p,1)->on=0;p->mute&=~8;
     if(source==PRINT_MIX||source==PRINT_DRUMS)p->mute|=3;
     if(source==PRINT_MIX||source==PRINT_MUSIC)p->mute|=4;
     if(source==PRINT_MIX){

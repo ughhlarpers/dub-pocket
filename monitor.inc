@@ -83,11 +83,13 @@ static void airLayer(Screen s,const Panel *v){
         if(g>8)rect(s,x,y,1,1,TXT);
     }
 }
+#include "keyboard.inc"
 static void monitor(Screen s,const Panel *v,int mask,int bar){
     const int colors[]={AMB,0xf7d984,MINT,0x85bcfa,0xe8a7dc};
     int col=v->step<0?-1:v->step%16;
     rect(s,0,32,400,208,BG);
-    if(v->page==PADS&&v->padMode==10&&v->p.heads[0].length){
+    if(v->page==CHORD_PADS)chordKeys(s,v);
+    else if(v->page==PADS&&v->padMode==10&&v->p.heads[0].length){
         type(s,9,37,"PART",DIM,1);type(s,305,37,"DIRECTION",DIM,1);
         for(int i=0;i<16;i++)rect(s,69+14*i,38,12,4,i==col?TXT:i%4?WELL:MID);
         for(int k=0;k<4;k++){
@@ -192,6 +194,40 @@ static void monitor(Screen s,const Panel *v,int mask,int bar){
             int val=air?(v->p.breathReplay?v->p.breathCurve[i*4]:v->airValue):(v->p.motionOn?v->p.motion[i]:v->filterNow);
             int h=1+val/3;
             rect(s,6+192*i/n,212-h,192/n-1,h,i==v->step?AMB:MINT);
+        }
+    }
+    if(v->page==CHORD_PADS){
+        rect(s,6,159,389,58,BG);
+        for(int k=0;k<8;k++){
+            int x=6+49*k,now=v->playing&&v->moodBar==k;
+            int bits=v->p.moodOn?chordHits(&v->p,k%v->p.bars,k):v->p.grid[k%v->p.bars][3];
+            char label[10];
+            if(v->p.moodOn)moodLabel(label,v->p.key,moodAt(&v->p,k,now&&v->step>=0?v->step:0));
+            else strcpy(label,"-");
+            rect(s,x,160,45,54,now?MID:WELL);
+            char num[]={(char)('1'+k),0};
+            type(s,x+3,164,num,now?AMB:DIM,1);
+            if(v->p.moodLocks&(1<<k))type(s,x+15,164,"LOCK",RED,1);
+            type(s,x+3,180,label,now?TXT:MINT,1);
+            for(int i=0;i<16;i++){
+                int h=bits&(1<<i)?12:3;
+                rect(s,x+6+2*i,208-h,1,h,now&&(v->step&15)==i?AMB:h==12?MINT:DIM);
+            }
+        }
+    }
+    if(v->page==THROWS_PAGE){
+        const ThrowLoop *a=&v->p.throws[v->p.activePattern];
+        int count=32*v->p.bars;
+        rect(s,6,159,389,58,BG);
+        type(s,7,162,v->throwArm?"WRITE":a->on?"LOOP":"LIVE",v->throwArm?RED:TXT,1);
+        type(s,7,177,"ECHO",AMB,1);type(s,7,201,"ROOM",MINT,1);
+        for(int i=0;i<count;i++){
+            int x=50+344*i/count,w=50+344*(i+1)/count-x;
+            int pair=a->points[v->throwLane][i],hi=pair&15,lo=pair>>4;
+            if(i==v->throwPos&&v->playing)rect(s,x,161,w,54,TXT);
+            else if(!(i%8))rect(s,x,161,1,54,MID);
+            if(hi)rect(s,x,187-hi*5/3,w,hi*5/3,a->on?AMB:DIM);
+            if(lo)rect(s,x,190,w,lo*5/3,a->on?MINT:DIM);
         }
     }
     rect(s,6,219,388,1,MID);type(s,7,226,v->status,TXT,1);

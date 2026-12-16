@@ -47,23 +47,24 @@ static void moodScreen(Screen s,const Panel *v){
         return;
     }
     if(v->page==MOOD_PAGE){
-        for(int i=0;i<8;i++)button(s,i%4*80,23+i/4*32,80,32,moods[i],p->moodOn&&i+1==p->mood);
+        for(int i=0;i<8;i++)button(s,i%4*80,23+i/4*28,80,28,moods[i],p->moodOn&&i+1==p->mood);
         if(!p->mood){
-            type(s,14,102,"PICK A MOOD",TXT,2);
+            button(s,0,82,320,39,"Play chords >",0);
             type(s,14,135,"Your beat stays the same.",MINT,1);
             type(s,14,153,"Tap Another for a different progression.",DIM,1);
             type(s,14,171,"Tap a bar to keep it.",DIM,1);
             type(s,14,189,"Undo takes you back.",DIM,1);
             return;
         }
-        button(s,0,90,65,33,"Another",0);
+        button(s,0,80,65,29,"Another",0);
         int custom=0;
         for(int i=0;i<8;i++)if(p->rhythm[i]==DRAWN_RHYTHM&&!(p->moodLocks&(1<<i)))custom=1;
         snprintf(text,sizeof text,"Rhythm: %s",custom?"Drawn":rhythms[p->rhythmChoice]);
-        button(s,65,90,108,33,text,p->rhythmChoice&&p->moodOn);
-        button(s,173,90,76,33,p->moodOn?"Original":"Hear mood",!p->moodOn);
-        button(s,249,90,71,33,"Edit steps",0);
-        type(s,6,129,"Tap a bar to lock it / tap again to free it",DIM,1);
+        button(s,65,80,108,29,text,p->rhythmChoice&&p->moodOn);
+        button(s,173,80,76,29,p->moodOn?"Original":"Hear mood",!p->moodOn);
+        button(s,249,80,71,29,"Edit steps",0);
+        button(s,0,110,119,29,"Play chords >",0);
+        type(s,130,121,"Tap a bar to lock or free it",DIM,1);
         for(int i=0;i<8;i++){
             int x=i%4*80,y=141+i/4*35;
             moodLabel(label,p->key,p->changes[i*16]);

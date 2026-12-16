@@ -1,6 +1,7 @@
 // Tables are built before audio starts. The refill path only interpolates.
 #include "extra_waves.h"
-static float shapes[16][9][257],cycleSine[257];
+static float shapes[24][9][257],cycleSine[257];
+#include "voices.inc"
 // Harmonic spectra for bowed ensemble, struck glass, drawbars and tape keys.
 // Phase is periodic and all expensive synthesis happens before playback.
 static void layerTables(void){
@@ -26,9 +27,11 @@ static void layerTables(void){
 }
 static void prepareWaves(void){
     static int ready;
-    if(!ready){makeWaves(shapes);extraWaves(shapes+4);layerTables();ready=1;}
+    if(!ready){makeWaves(shapes);extraWaves(shapes+4);layerTables();stageTables();ready=1;}
 }
 void initPatch(Patch *s,int lane,int wave){
+    if((unsigned)wave>=24)wave=0;
+    if(wave>=16){stagePatch(s,lane,wave);return;}
     if(wave>=12&&wave<16){
         static const Patch voices[]={{1,12,47,3,84,69},{1,13,56,14,57,54},{1,14,54,1,56,74},{1,15,46,68,98,80}};
         *s=voices[wave-12];
@@ -67,7 +70,8 @@ static void oscStart(Voice *v,const Patch *s,int lane,int note,float velocity){
         float speed=s->wave==15?.097f:s->wave==13?5.18f:s->wave==12?3.73f:1.7f;
         v->modRate=256.f/SR*(speed+.007f*(note%11));
         v->shadeMax=fminf(1,7.5f/v->delta);
-        if(lane==3){
+        if(s->wave>=16)stageStart(v,s->wave,note,lane==3,&time);
+        else if(lane==3){
             time*=s->wave==15?2.65f:s->wave==12?1.56f:1.18f;
             v->gain*=s->wave==15?1.23f:1.13f;
             v->phase2=(note*13)&255;v->phase3=(note*29)&255;
@@ -83,8 +87,7 @@ static void oscStart(Voice *v,const Patch *s,int lane,int note,float velocity){
     v->gain*=lane==2?1.04f:.78f;
 }
 #include "expression.inc"
-static inline void oscSample(Voice *v,const Project *p,float *l,float *r){
-    const Patch *s=p->synth+v->mixLane-2;
+static inline void oscSample(Voice *v,const Patch *s,float *l,float *r){
     v->waveColor+=.003f*(.08f*s->color-v->waveColor);
     if(v->oscillator>=13){express(v,s,l,r);return;}
     float color=v->waveColor+v->waveSweep*(8-v->waveColor);

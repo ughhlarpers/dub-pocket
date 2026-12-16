@@ -4,6 +4,12 @@
 
 Earlier demos and release notes follow. Version numbers, QR codes and installation links below belong to previous builds.
 
+## 0.50.0 · Tracking
+
+[Full track · 5:04](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.50.0/Tracking.mp3) · [VHS off and on · 0:25](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.50.0/Tracking-AB.mp3) · [Watch the controls · 0:43](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.50.0/Tracking-Live.mp4) · [Editable song, MIDI and both WAVs](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.50.0/Tracking-session.zip)
+
+A slushwave track built entirely in Dub Pocket. Listen on headphones at 2:03 for the sound of a worn tape. Fragments of the room drift past the felt piano, and the strings bend in pitch.
+
 ## Still · 0.48.0
 
 [Full track · 5:13](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.48.0/Still.mp3) · [Both screens](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.48.0/Still-Live.mp4) · [Editable song, MIDI and WAV](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.48.0/Still-session.zip)

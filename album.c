@@ -100,8 +100,9 @@ static int needsVoice(const Project *p){
     }
     return 0;
 }
-static int loadSounds(const char *dir,const Project *p,Sample own[5],SpeechLoader speech,char error[80]){
+int loadSongSoundsCancellable(const char *dir,const Project *p,Sample own[5],SpeechLoader speech,PreviewCancel cancel,char error[80]){
     for(int l=0;l<5;l++){
+        if(cancel&&cancel())return 0;
         const char *name=l<4?p->file[l]:p->vocalFile;
         if(l<4&&(p->useFactory&(1<<l)))continue;
         if(l==4&&!needsVoice(p))continue;
@@ -117,6 +118,9 @@ static int loadSounds(const char *dir,const Project *p,Sample own[5],SpeechLoade
     }
     return 1;
 }
+int loadSongSounds(const char *dir,const Project *p,Sample own[5],SpeechLoader speech,char error[80]){
+    return loadSongSoundsCancellable(dir,p,own,speech,NULL,error);
+}
 int renderAlbum(const char *exports,const char *samples,const AlbumPlan *plan,Project *songs,
                 SpeechLoader speech,AlbumProgress progress,void *context,
                 char resultName[48],char message[80]){
@@ -130,7 +134,7 @@ int renderAlbum(const char *exports,const char *samples,const AlbumPlan *plan,Pr
     for(int i=0;ok&&i<plan->count;i++){
         Project *p=&songs[i];Sample own[5]={0};
         TrackUpdate report={progress,context,i};
-        ok=update(&report,0,1)&&loadSounds(samples,p,own,speech,message);
+        ok=update(&report,0,1)&&loadSongSounds(samples,p,own,speech,message);
         char wavName[48]={0};
         if(ok)ok=exportTrackProgress(partial,*p,own,wavName,update,&report);
         for(int l=0;l<5;l++)free((void*)own[l].pcm);

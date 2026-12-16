@@ -3,14 +3,21 @@
 static const char *const stemFileTypes[6]={
     "01-Kick","02-Percussion","03-Bass","04-Chords","05-Voice","06-Air"
 };
+static const char *const stemHeadTones[12]={
+    "Strings","Tines","Pad","Organ","Cello","Glass",
+    "Halo","Reed","Felt","Nylon","Marimba","Flute"
+};
 
-int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
-    char final[320],partial[328],files[6][48]={{0}};
-    if(!reserveExportDir(dir,"Stems",p.songName,name,final,partial))return 0;
+static int exportStemSet(const char *dir,const Project *p,const Sample own[5],char *name,
+                         RenderProgress progress,void *context,
+                         const char *const labels[],int lanes){
+    if(lanes<1||lanes>10)return 0;
+    char final[320],partial[328],files[10][48]={{0}};
+    if(!reserveExportDir(dir,"Stems",p->songName,name,final,partial))return 0;
 
-    int ok=1,done=0,lanes=hasAir(&p)?6:5;
+    int ok=1,done=0;
     for(int lane=0;lane<lanes&&ok;lane++){
-        ok=renderPass(partial,p,own,files[lane],progress,context,lane+1,stemFileTypes[lane]);
+        ok=renderPass(partial,*p,own,files[lane],progress,context,lane+1,labels[lane],lanes);
         if(ok)done++;
     }
     if(ok){
@@ -28,4 +35,24 @@ int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderP
     }
     dpRmdir(partial);
     return 0;
+}
+
+int exportStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
+    return exportStemSet(dir,&p,own,name,progress,context,stemFileTypes,hasAir(&p)?6:5);
+}
+
+int exportSplitStems(const char *dir,Project p,const Sample own[5],char *name,RenderProgress progress,void *context){
+    if(!headsOn(&p))
+        return exportStemSet(dir,&p,own,name,progress,context,stemFileTypes,hasAir(&p)?6:5);
+
+    char splitTypes[10][48]={{0}};
+    const char *labels[10];
+    for(int lane=0;lane<6;lane++)labels[lane]=stemFileTypes[lane];
+    for(int k=0;k<4;k++){
+        unsigned tone=(unsigned)p.heads[k].tone;
+        const char *toneName=tone<12u?stemHeadTones[tone]:"Unknown";
+        snprintf(splitTypes[6+k],sizeof splitTypes[6+k],"%02d-H%d-%s",7+k,k+1,toneName);
+        labels[6+k]=splitTypes[6+k];
+    }
+    return exportStemSet(dir,&p,own,name,progress,context,labels,10);
 }
