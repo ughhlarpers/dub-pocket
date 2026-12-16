@@ -239,7 +239,7 @@ static void checkCycles(void){
     puts("PASS four-bar, four-pass export in constant memory");
 }
 static void checkStage(void){
-    Project p,original;starter(&p);p.bpm=120;p.bars=2;p.swing=63;makeFamily(&p);original=p;
+    Project p,original,q;starter(&p);p.bpm=120;p.bars=2;p.swing=63;makeFamily(&p);original=p;
     resetEngine(&a);enterStage(&a,&p);armStage(&a);
     int bar=SR*2,total=bar*5;
     int16_t *live=malloc(total*4),*arranged=malloc(total*4);assert(live&&arranged);
@@ -283,6 +283,27 @@ static void checkStage(void){
     editMuteStep(&original,1,1,2,0);
     assert(!partMutes(&original,1,1,0)&&partMutes(&original,1,0,0)==2);
     puts("PASS single step mute repair across section-wide and variable lanes");
+    b.loopPart=3;
+    run(&b,&original,bar*2);
+    assert(b.trackIndex==3&&b.sectionBar==0&&b.step==0);
+    paintMute(&original,2,0,0,7,2,1);
+    paintMute(&original,2,0,0,2,6,1);
+    paintMute(&original,2,0,0,3,4,0);
+    paintMute(&original,2,0,0,6,14,1);
+    for(int i=0;i<16;i++)assert((partMutes(&original,2,0,i)&1)==(i==2||i==5||i==6||i==7||i==14));
+    assert(saveProject(".",&original)&&readProject(".",&q));
+    assert(!memcmp(q.muteSteps,original.muteSteps,sizeof q.muteSteps));
+    run(&b,&original,bar);assert(b.trackIndex==3&&b.step==0);
+    b.loopPart=0;run(&b,&original,bar);assert(!b.trackIndex&&!b.playing);
+    startTrack(&b,&original);b.loopPart=b.nextPart=2;run(&b,&original,4*bar+1);
+    assert(b.trackIndex==2&&b.sectionBar==0&&b.step==0&&!b.nextPart);
+    assert(b.moodBar==0&&b.chordBar==0&&b.detailClock==0);
+    resizePart(&q,1,1);resizePart(&q,1,3);
+    for(int j=0;j<16;j++)assert(partMutes(&q,1,2,j)==partMutes(&q,1,0,j));
+    assert(!memcmp(q.muteSteps[2],original.muteSteps[2],256));
+    b.loopPart=0;run(&b,&original,3*bar);assert(b.trackIndex==3);
+    b.loopPart=3;stopTrack(&b,&original);assert(!b.loopPart);
+    puts("PASS loop last and middle parts, live mute brush, save, release and stop");
     buildForm(&original,3,4,1);
     for(int i=0;i<16;i++)for(int j=0;j<256;j++)assert(!original.muteSteps[i][j]);
     puts("PASS Stage step mutes, preserved phrase, fixed lane extraction, saved PCM, jump and build reset");

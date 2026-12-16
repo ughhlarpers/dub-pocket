@@ -70,6 +70,8 @@ if args.session:
         clips.insert(0, ("Echo.mp4", "Echo loop", "FX > DJ deck > Write echo. Hold R and drag Feedback. At 0:08 both gestures replay on their own over Slip and Sweep. The bass returns at 0:16."))
     if (args.session / "Stage.mp4").is_file():
         clips.insert(0, ("Stage.mp4", "Stage", "Grid > Track > Stage. Watch the lane cuts and pattern switch. At 0:17 Keep + play replays the performance. Tap an amber step in Mute grid to bring it back."))
+    if (args.session / "Brush.mp4").is_file():
+        clips.insert(0, ("Brush.mp4", "Mute grid", "Grid > Track > Mute grid > Loop part. At 0:04 drag across Kick, then Bass at 0:08. Exit loop lets the next section play at 0:16."))
     for i, (_, label, hint) in enumerate(clips):
         parts.append(f'<button class="pick" data-clip="{i}" aria-pressed="{str(i == 0).lower()}">{label}</button>')
     parts.append(f'<p id="hint">{clips[0][2]}</p><small>Scripted PC performances · Original engine audio</small></div><div>')

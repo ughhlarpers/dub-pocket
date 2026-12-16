@@ -46,7 +46,7 @@ typedef struct {
     int headShape,headPick,headErase,headAt[4];
     int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight;
     Stage stage;AlbumPlan album;char albumNames[8][20];
-    int albumSlot,albumPage,albumSelected,albumSeconds,albumJob,jobTrack,jobPercent,jobTracks;int muteBar,muteLane,selected,trackIndex,sectionBar;int song,gridMode,degree,queued,ruleLane,ruleStep,pass,soundView,soundHigh;
+    int albumSlot,albumPage,albumSelected,albumSeconds,albumJob,jobTrack,jobPercent,jobTracks;int loopPart,muteBar,muteLane,selected,trackIndex,sectionBar;int song,gridMode,degree,queued,ruleLane,ruleStep,pass,soundView,soundHigh;
     Project p; int breathWrite,airValue,slice,stamp;int page,bar,step,playing,recording,seconds,writing,lane,undo,motionWrite;
     float peak[2],echo[64];
     char file[PATHLEN],status[52];

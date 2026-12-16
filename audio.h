@@ -1,4 +1,5 @@
 #pragma once
+#include <string.h>
 #include <stdint.h>
 #include <stdio.h>
 #define SR 32728
@@ -299,7 +300,7 @@ typedef struct {
     Gravity gravity;
     void (*noteEvent)(void *,int,int,int);
     void *noteContext;
-    int liveNext,liveNow,recallCount,nextPart;
+    int liveNext,liveNow,recallCount,nextPart,loopPart;
     StripState fx[5];
     unsigned swellStep,detailClock;
     float formGain;
@@ -411,6 +412,25 @@ static inline int partMutes(const Project *p,int part,int bar,int step){
     int mask=p->sections[part].mutes;
     if((unsigned)bar<16&&step>=0)mask|=p->muteSteps[part][16*bar+(step&15)];
     return mask;
+}
+static inline void resizePart(Project *p,int part,int bars){
+    if((unsigned)part>=p->sectionCount||bars<1||bars>16)return;
+    int old=p->sections[part].bars;
+    if(old<1||old>16)return;
+    for(int i=old;i<bars;i++)
+        memcpy(p->muteSteps[part]+16*i,p->muteSteps[part]+16*(i-1),16);
+    if(bars<old)memset(p->muteSteps[part]+16*bars,0,16*(old-bars));
+    p->sections[part].bars=bars;
+}
+// A stroke sets an absolute state. Interpolate skipped cells on the same row.
+static inline void paintMute(Project *p,int part,int bar,int lane,int from,int to,int off){
+    if((unsigned)part>=p->sectionCount||(unsigned)bar>=p->sections[part].bars||
+       (unsigned)lane>=5||(unsigned)from>=16||(unsigned)to>=16)return;
+    if(from/8!=to/8)from=to;
+    for(int i=from;;i+=to>from?1:-1){
+        if(!!(partMutes(p,part,bar,i)&(1<<lane))!=!!off)editMuteStep(p,part,bar,lane,i);
+        if(i==to)break;
+    }
 }
 int keepStage(Engine *e,Project *p);
 void startTrack(Engine *e,Project *p);

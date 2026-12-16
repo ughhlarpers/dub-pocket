@@ -34,7 +34,8 @@ static Recorder tape;
 static Project project,history[12],jobProject;
 static int housePick=-1,chordBrush=8;
 static int mixEQ,lastRecall,pulseDrag=-1;
-static int muteBar,muteLane;
+static int muteBar,muteLane,muteDrag=-1,muteOff;
+static int muteHistory[12];
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
 static int sweepDrag,sweepArm,slipArm,slipHeld;
 static int throwArm,throwLane,throwDrag;
@@ -132,6 +133,7 @@ static void tell(const char *s){snprintf(status,sizeof(status),"%.51s",s);}
 static void changed(void){dirty=1;framesSinceEdit=0;}
 static void checkpoint(void){
     if(histories==12){oldest=(oldest+1)%12;histories--;}
+    muteHistory[(oldest+histories)%12]=0;
     history[(oldest+histories++)%12]=project;changed();
 }
 static void audioWake(void *arg){(void)arg;LightEvent_Signal(&refill);}
@@ -610,7 +612,22 @@ static void renameSong(void){
 static void undo(void){
     if(writer||takePending||voiceWorker){tell("Finish audio job before undo");return;}
     if(!histories){tell("No previous edit");return;}
-    LightLock_Lock(&lock);synth.remix.pad=0;synth.nature.writing=synth.nature.input=0;LightLock_Unlock(&lock);
+    int slot=(oldest+histories-1)%12,part=muteHistory[slot]-1;
+    if(part>=0){
+        LightLock_Lock(&lock);
+        muteDrag=-1;
+        if(part>=project.sectionCount||part>=history[slot].sectionCount){
+            LightLock_Unlock(&lock);tell("Section no longer available");return;
+        }
+        project.sections[part].mutes=history[slot].sections[part].mutes;
+        memcpy(project.muteSteps[part],history[slot].muteSteps[part],sizeof project.muteSteps[part]);
+        histories--;changed();LightLock_Unlock(&lock);tell("Mute stroke undone");return;
+    }
+    LightLock_Lock(&lock);
+    if(page==MUTE_GRID&&synth.trackIndex){
+        LightLock_Unlock(&lock);tell("No more strokes / stop to undo older edits");return;
+    }
+    synth.remix.pad=0;synth.nature.writing=synth.nature.input=0;LightLock_Unlock(&lock);
     housePick=-1;restore(history[(oldest+ --histories)%12]);changed();tell("Edit undone");
 }
 static int compareFiles(const void *a,const void *b){return strcasecmp(*(char*const*)a,*(char*const*)b);}
@@ -1858,21 +1875,34 @@ static void touch(int x,int y){
         muteBar=limit(muteBar,0,project.sections[selected].bars-1);
         if(y<52){
             if(x<90)page=ARRANGE;
-            else if(x>=210){
+            else if(x<210){
+                if(synth.loopPart){
+                    if(synth.nextPart==synth.loopPart)synth.nextPart=0;
+                    synth.loopPart=0;tell("Loop off / song continues");
+                }else{
+                    if(!synth.trackIndex){
+                        startTrack(&synth,&project);synth.trackIndex=selected+1;
+                        switchPattern(&project,project.sections[selected].pattern);
+                    }
+                    synth.loopPart=selected+1;
+                    synth.nextPart=synth.trackIndex==synth.loopPart?0:synth.loopPart;
+                    tell(synth.nextPart?"Loop queued for next bar":"Looping / drag steps to cut or restore");
+                }
+            }else{
                 if(synth.trackIndex)stopTrack(&synth,&project);
                 else{
                     startTrack(&synth,&project);synth.trackIndex=selected+1;
                     switchPattern(&project,project.sections[selected].pattern);
-                    tell("Playing from selected part / stop to edit");
+                    tell("Playing / drag steps to cut or restore");
                 }
             }
         }else if(y<85)muteLane=x/64;
         else if(y>=108&&y<210){
-            if(synth.trackIndex)tell("Stop playback to change a step");
-            else{
-                checkpoint();editMuteStep(&project,selected,muteBar,muteLane,x/40+8*((y-108)/51));
-                tell("Mute edited / amber is muted / Y undoes");
-            }
+            checkpoint();muteHistory[(oldest+histories-1)%12]=selected+1;
+            muteDrag=x/40+8*((y-108)/51);
+            muteOff=!(partMutes(&project,selected,muteBar,muteDrag)&(1<<muteLane));
+            paintMute(&project,selected,muteBar,muteLane,muteDrag,muteDrag,muteOff);
+            tell("Drag to paint / Y undoes one stroke");
         }
     }else if(page==ARRANGE){
         selected=limit(selected,0,project.sectionCount-1);
@@ -1893,8 +1923,7 @@ static void touch(int x,int y){
             if(y<128){
                 checkpoint();
                 if(x<80){do{sec->pattern=(sec->pattern+1)%4;}while(!(project.patternMask&(1<<sec->pattern)));}
-                else if(x<140)sec->bars=limit(sec->bars-1,1,16);
-                else if(x<200)sec->bars=limit(sec->bars+1,1,16);
+                else if(x<200)resizePart(&project,selected,sec->bars+(x<140?-1:1));
                 else sec->harmony=(sec->harmony+1)%4;
             }else if(y>=147&&y<173){checkpoint();sec->mutes^=1<<(x/64);}
             else if(y>=178){
@@ -2266,6 +2295,19 @@ int main(void){
             else if(page==GRID&&gridMode==0&&!stamp&&t.px>=47&&t.py>=60&&t.py<180&&(t.py-60)%30<28){
                 pendingGrid=1;gridX=t.px;gridY=t.py;gridStart=osGetTime();
             }else touch(t.px,t.py);
+        }
+        if(page!=MUTE_GRID||!(held&KEY_TOUCH))muteDrag=-1;
+        else if(muteDrag>=0&&!(down&KEY_TOUCH)){
+            touchPosition pen;hidTouchRead(&pen);
+            if(pen.py<108||pen.py>=210||pen.px>=320)muteDrag=-1;
+            else{
+                int cell=pen.px/40+8*((pen.py-108)/51);
+                if(cell!=muteDrag){
+                    LightLock_Lock(&lock);
+                    paintMute(&project,selected,muteBar,muteLane,muteDrag,cell,muteOff);
+                    muteDrag=cell;changed();LightLock_Unlock(&lock);
+                }
+            }
         }
         if(droneDrag){
             if(page!=PADS||padMode!=9||!(held&KEY_TOUCH))droneDrag=0;
@@ -2749,6 +2791,11 @@ int main(void){
         panel.shelf=page==ALBUM_PICK?pickShelf:(page==LIBRARY||page==CUE_PAGE)?shelf:songSlot/8;memcpy(panel.songs,&songNames[8*panel.shelf],sizeof(panel.songs));panel.words=synth.own[4].words;
         if(panel.words&&panel.words->count)wordPage=limit(wordPage,0,(panel.words->count-1)/6);
         panel.planStyle=planStyle;panel.planMin=planMin;panel.synthLane=synthLane;panel.nextPart=synth.nextPart;
+        if(page!=MUTE_GRID&&synth.loopPart){
+            if(synth.nextPart==synth.loopPart)synth.nextPart=0;
+            synth.loopPart=0;
+        }
+        panel.loopPart=synth.loopPart;
         panel.muteBar=muteBar;panel.muteLane=muteLane;
         panel.selected=limit(selected,0,project.sectionCount-1);panel.trackIndex=synth.trackIndex;panel.sectionBar=synth.sectionBar;static unsigned lastHit[5];
         for(int l=0;l<5;l++){

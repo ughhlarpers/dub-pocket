@@ -70,7 +70,7 @@ void stopTrack(Engine *e,Project *p){
     switchPattern(p,e->homePattern);
     e->liveNow=e->liveNext=0;
     e->callWrite=0;e->callOwner=0;
-    e->nextPart=0;e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
+    e->loopPart=e->nextPart=0;e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
 }
 void startTrack(Engine *e,Project *p){
     stopTrack(e,p);
@@ -893,11 +893,15 @@ static void tick(Engine *e,Project *p){
     int firstBar=e->step<0||(e->stage.mode==STAGE_ARMED&&e->step%16==15);
     if(e->trackIndex&&e->step>=0&&e->step%16==15){
         if(e->nextPart>0&&e->nextPart<=p->sectionCount){
+            if(e->loopPart==e->nextPart)firstBar=1;
             e->trackIndex=e->nextPart;e->nextPart=0;e->sectionBar=0;e->step=-1;
             switchPattern(p,p->sections[e->trackIndex-1].pattern);
         }else if(++e->sectionBar>=p->sections[e->trackIndex-1].bars){
-            if(e->trackIndex>=p->sectionCount){stopTrack(e,p);return;}
-            switchPattern(p,p->sections[e->trackIndex++].pattern);
+            if(e->loopPart==e->trackIndex)firstBar=1;
+            else{
+                if(e->trackIndex>=p->sectionCount){stopTrack(e,p);return;}
+                switchPattern(p,p->sections[e->trackIndex++].pattern);
+            }
             e->sectionBar=0;e->step=-1;
         }
     }

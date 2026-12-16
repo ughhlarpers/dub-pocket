@@ -799,11 +799,11 @@ void drawBottom(uint8_t *fb,const Panel *v){
         int bars=v->p.sections[part].bars;
         if(bar>=bars)bar=bars-1;
         button(s,0,23,90,29,"< Arrange",0);
-        snprintf(b,sizeof b,"Part %d  Bar %d/%d",part+1,bar+1,bars);
-        type(s,94,33,b,TXT,1);
+        button(s,90,23,120,29,v->loopPart?"Exit loop":"Loop part",v->loopPart);
         button(s,210,23,110,29,v->trackIndex?"Stop track":"Play part",v->trackIndex);
         for(int i=0;i<5;i++)button(s,i*64,52,64,33,i<4?lanes[i]:"Voice",i==v->muteLane);
-        type(s,6,92,"AMBER = MUTED   /   TAP TO FLIP A STEP",AMB,1);
+        snprintf(b,sizeof b,"Part %d  Bar %d/%d  /  Drag  /  Amber = off",part+1,bar+1,bars);
+        type(s,6,92,b,AMB,1);
         for(int i=0;i<16;i++){
             int x=40*(i%8),y=108+51*(i/8);
             int off=partMutes(&v->p,part,bar,i)&(1<<v->muteLane);

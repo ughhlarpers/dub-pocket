@@ -1,4 +1,4 @@
-# Dub Pocket 0.55.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.56.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -8,7 +8,7 @@
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 77 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.55.0 release pack. It includes six tracks and seven short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.56.0 release pack. It includes six tracks and eight short demonstrations. The app itself only needs the 3ds folder.
 
 ## Play chords by ear
 
@@ -708,7 +708,9 @@ Lit lanes play. **Mute 1/16** cuts or brings a lane back on the next step, with 
 
 **Write arrangement** or X arms capture at the next bar. **Finish on next bar** includes the current complete bar. Up to 16 sections fit, each up to 16 bars. Step cuts use no extra sections. **Keep + play** replaces your arrangement and starts it from the beginning. **Keep** stores it without starting playback. Y undoes the replacement. Save the project to keep your changes. Existing pattern motion plays along. Use **Record take** for audio of live throws and pad hits.
 
-In Arrange, amber marks show lanes with recorded cuts. Choose a section, open **Mute grid**, pick the lane and bar, and tap a step. Amber means muted. **Play part** lets you check the change. Y undoes an edit.
+In Arrange, amber marks show lanes with recorded cuts. Choose a section, open **Mute grid**, pick the lane and bar, and tap a step. Amber means muted. **Play part** plays from that section onward.
+
+**Loop part** repeats the selected section. During playback a different section jumps in at the next bar. Drag from a lit ON step to cut a run of hits, or from an amber OFF step to bring them back. Slide along one row at a time. Y undoes a whole stroke without stopping playback. **Exit loop** lets the current section finish, then continues the song. Leaving Mute grid also releases the loop. Save the project to keep the cuts. The loop is temporary. Adding bars copies the last bar's cuts. Undo a shortening to get the original bars back.
 
 Try **Song packs > No Vacancy > Import a copy**, then **Grid > Track > Play**. Listen at 1:08 for the bass and sample trading places. The 120 bars fit in 12 sections.
 
