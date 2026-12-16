@@ -1497,7 +1497,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
-            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
+            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->rides[p->activePattern].on||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
                 boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
                 while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
                     e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
@@ -1773,7 +1773,8 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         else{out[2*i]=pcm(signal[0]);out[2*i+1]=pcm(signal[1]);}
         }
         if(e->repeatReady||e->repeatLength)repeatBlock(e,p->bpm,out,n);
-        if(e->sweep.down||e->sweep.wet)sweepBlock(e,p,out,n);
+        if(e->sweep.down||e->sweep.wet||e->sweepDisplay.effect||p->rides[p->activePattern].on)
+            processSweep(e,p,out,n);
         for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)
             e->peak[ch]=maximum(e->peak[ch],fabsf(out[2*i+ch]/32768.f));
         out+=2*n;frames-=n;

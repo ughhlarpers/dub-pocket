@@ -88,3 +88,28 @@ static void sweepBlock(Engine *e,const Project *p,int16_t *out,int n){
         }
     }
 }
+
+// Touch overrides replay. Keep the hand position independent of the DSP
+// target, including during the release after the last recorded point.
+static void processSweep(Engine *e,Project *p,int16_t *out,int n){
+    Sweep *s=&e->sweep;
+    int k=p->activePattern,mode=s->mode,x=s->x,y=s->y,down=s->down;
+    SweepRide *ride=&p->rides[k];
+    SweepPoint pt={0};
+    if(down)pt=(SweepPoint){mode+1,x,y};
+    if(e->sweepWrite&&(!e->playing||e->sweepWrite!=k+1))e->sweepWrite=0;
+    if(ride->on&&e->playing&&(unsigned)e->step<STEPS){
+        int i=e->step*BREATH_POINTS+e->breathSub;
+        if(down&&e->sweepWrite)ride->point[i]=pt;
+        if(!down)pt=ride->point[i];
+    }
+    SweepPoint last=e->sweepDisplay;
+    if(pt.effect)last=pt;
+    if(last.effect){
+        s->mode=last.effect-1;s->x=last.x;s->y=last.y;
+    }
+    s->down=pt.effect!=0;
+    if(s->down||s->wet)sweepBlock(e,p,out,n);
+    e->sweepDisplay=s->wet?last:pt;
+    s->mode=mode;s->x=x;s->y=y;s->down=down;
+}

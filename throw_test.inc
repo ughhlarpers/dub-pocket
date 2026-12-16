@@ -99,7 +99,7 @@ static void checkThrows(void){
     FILE *f=fopen(path,"rb");
     assert(f&&fread(magic,1,4,f)==4);
     fclose(f);
-    assert(!memcmp(magic,"DP47",4));
+    assert(!memcmp(magic,"DP48",4));
     assert(readProject(dir,&q));
     assert(!memcmp(&p,&q,sizeof p));
     assert(q.throws[0].on==1&&!memcmp(p.throws,q.throws,sizeof p.throws));
@@ -186,5 +186,5 @@ static void checkThrows(void){
         }
         assert(unchanged&&peak>500);
     }
-    puts("PASS throw loop live recording, room overdub, DP47 roundtrip, deterministic playback and lane isolation");
+    puts("PASS throw loop live recording, room overdub, DP48 roundtrip, deterministic playback and lane isolation");
 }

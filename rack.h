@@ -27,7 +27,7 @@ typedef struct {
     int planStyle,planMin,synthLane,nextPart;
     uint8_t keyCount,keyNotes[5],keyCode;
     int chordWrite,chordShift,chordSnap,chordMajor,chordQuality,chordFresh,chordLit;
-    int sweepMode,sweepPoints;uint8_t sweepX[12],sweepY[12];
+    int sweepMode,sweepPoints,sweepArm,sweepPlay,sweepEffect;uint8_t sweepX[12],sweepY[12];
     int throwArm,throwLane,throwPos;uint8_t throwValue[6];
     int callWrite,callBars,callStep,callFlash,callVoice,callCount;
     int blendView,blendNow,rideState,rideBars,rideAt,rideTarget;RidePoint hand;

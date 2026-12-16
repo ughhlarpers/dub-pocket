@@ -1,4 +1,4 @@
-# Dub Pocket 0.51.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.52.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -6,9 +6,9 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 73 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 74 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.51.0 release pack. It includes the two tracks and three short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.52.0 release pack. It includes three tracks and four short demonstrations. The app itself only needs the 3ds folder.
 
 ## Play chords by ear
 
@@ -48,7 +48,14 @@ Try **Avenida** at 96 BPM. Its Chords lane moves from paired strings in A to ree
 
 ## Perform a sweep
 
-Open **FX → DJ deck → Sweep**. Hold the pad and slide. Lift to return to the normal mix. **Select** starts or stops a stereo take. Live resampling also captures the effects. These temporary gestures stay out of project automation and offline renders.
+Open **FX → DJ deck → Sweep**. Start playback, choose Filter, Jet, Gate or Crush and hold the pad. Lift to hear the saved movement again. Empty parts of the loop return to the normal mix.
+
+1. Tap **Write**. Drag from the center to the left, then back toward the center. Lift your stylus and wait for the pattern to come around. **Replay** follows the recorded position.
+2. Tap **Write** again to disarm. Play a different effect over the loop, then lift to return to the recording. To replace only a few beats, arm Write again and touch those beats. A new gesture replaces the previous effect under your finger.
+3. Tap **Loop** to bypass or restore the moves. **Clear** removes them from this pattern. **Undo** restores the previous edit. Each pattern stores a single effect at a time, with four positions per step. Changing patterns ends a write.
+4. Save the project to keep the moves. Track and loop exports include enabled sweeps. **Select** captures a live take, including temporary overrides and D-pad rolls. Rolls are live only.
+
+Try **Song packs → Repress → Import a copy → Grid → Track → Play**. A opens the filter, B cuts bass near the turnaround, C adds Jet and D gates the end of a breakdown. The Perc lane cuts an original disco sample into quarters. Voice carries a two-bar drum layer. The chord pads stay available.
 
 | Pad | Left to right | Bottom to top |
 | --- | --- | --- |
@@ -551,7 +558,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP47. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP48. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

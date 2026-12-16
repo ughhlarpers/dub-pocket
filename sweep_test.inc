@@ -39,5 +39,46 @@ static void checkSweep(void){
         run(&a,&p,512);
         assert(a.sweep.active==a.sweep.mode&&a.sweep.down&&a.sweep.wet>.4f);
     }
+    starter(&p);p.bars=1;p.bpm=120;p.swing=50;
+    p.rides[0].on=1;
+    resetEngine(&a);a.sweepWrite=a.sweep.down=1;
+    for(int m=0;m<4;m++){
+        a.sweep.mode=m;a.sweep.x=m*20+7;a.sweep.y=70;
+        run(&a,&p,SR/4);
+        assert(p.rides[0].point[m*8+2].effect==m+1);
+    }
+    a.sweepWrite=a.sweep.down=0;run(&a,&p,SR);
+    assert(!a.sweep.wet);
+    run(&a,&p,256);assert(a.sweepDisplay.effect==1);
+    q=p;a.sweep.down=1;a.sweep.mode=3;run(&a,&p,512);
+    assert(a.sweepDisplay.effect==4&&!memcmp(&p,&q,sizeof p));
+    a.sweep.down=0;run(&a,&p,512);assert(a.sweepDisplay.effect==1);
+    switchPattern(&p,1);run(&a,&p,2600);assert(!a.sweep.wet);
+    assert(saveProject(".",&q)&&readProject(".",&p)&&!memcmp(p.rides,q.rides,sizeof p.rides));
+    resetEngine(&a);resetEngine(&b);
+    for(int i=0;i<620;i++){
+        render(&a,&p,block,256);render(&b,&q,other,256);
+        assert(!memcmp(block,other,512*sizeof(int16_t)));
+    }
+    // The same timed gestures performed by hand and by a saved loop
+    // must produce identical samples, including dry gaps between passes.
+    resetEngine(&a);resetEngine(&b);starter(&p);
+    p.bars=1;p.bpm=120;p.swing=50;p.rides[0].on=1;
+    for(int j=0;j<4;j++)for(int i=0;i<8;i++)
+        p.rides[0].point[j*8+i]=(SweepPoint){j+1,23+j*18,68};
+    q=p;memset(&q.rides[0],0,sizeof q.rides[0]);
+    // Keep transport subdivision equal for both paths.
+    q.rides[0].on=1;
+    for(int loop=0;loop<2;loop++)for(int quarter=0;quarter<8;quarter++){
+        b.sweep.down=quarter<4;
+        if(b.sweep.down){b.sweep.mode=quarter;b.sweep.x=23+quarter*18;b.sweep.y=68;}
+        for(int left=SR/4;left;){
+            int n=left>256?256:left;
+            render(&a,&p,block,n);render(&b,&q,other,n);
+            assert(!memcmp(block,other,2*n*sizeof(int16_t)));left-=n;
+        }
+    }
+    puts("PASS two loops of sample-identical sweep playback and manual gestures");
+    puts("PASS sweep write, wrap, live override, pattern isolation, saved replay");
     puts("PASS four live Sweep modes under dense attacks, exact dry return, no transport or project drift");
 }

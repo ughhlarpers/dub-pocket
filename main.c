@@ -35,7 +35,7 @@ static Project project,history[12],jobProject;
 static int housePick=-1,chordBrush=8;
 static int mixEQ,lastRecall,pulseDrag=-1;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
-static int sweepDrag;
+static int sweepDrag,sweepArm;
 static int throwArm,throwLane,throwDrag;
 static int oldest,histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
@@ -1293,7 +1293,7 @@ static void printTouch(int x,int y){
 #include "vocoder_control.inc"
 static void sweepMove(int x,int y){
     synth.sweep.down=1;synth.sweep.x=limit((x-10)*100/299,0,100);
-    synth.sweep.y=limit((200-y)*100/134,0,100);
+    synth.sweep.y=limit((169-y)*100/103,0,100);
 }
 static int throwAmount(int room,int x){return limit(1+(x-56-132*room)*15/132,1,15);}
 static void touch(int x,int y){
@@ -1599,7 +1599,7 @@ static void touch(int x,int y){
             else if(page==CUT_PAGE&&dir<0)page=SAMPLES;
             else if(page==KIT&&dir>0){page=SYNTH_PAGE;tell("Presets for sounds / Bright changes tone");}
             else if(page==DJ_PAGE&&dir>0){
-                page=SWEEP_PAGE;tell("Hold and slide / lift for dry / D-pad rolls");
+                page=SWEEP_PAGE;tell("Write to loop moves / D-pad rolls");
             }else if(page==SWEEP_PAGE)page=dir<0?DJ_PAGE:THROWS_PAGE;
             else if(page==THROWS_PAGE)page=dir<0?FX:DJ_PAGE;
             else if(page==STEMS_PAGE)page=dir<0?TRACK_PAGE:REC;
@@ -1697,8 +1697,28 @@ static void touch(int x,int y){
             tell(((const char*[]){"Left low pass / right high pass / up adds bite",
                 "Right faster / up adds more jet feedback","Right faster / up cuts deeper / follows tempo",
                 "Right lowers rate / up lowers bit depth"})[synth.sweep.mode]);
-        }else if(y>=57&&y<211){
-            sweepDrag=1;sweepMove(x,y);tell("Live only / Select records your moves in a take");
+        }else if(y>=180&&y<211){
+            SweepRide *ride=&project.rides[project.activePattern];
+            if(x<106){
+                sweepArm=!sweepArm;
+                tell(sweepArm?"Write on / drag during play / lift to loop":"Live override / lift to resume loop");
+            }else if(x<214){
+                checkpoint();ride->on=!ride->on;sweepArm=0;
+                tell(ride->on?"Loop on / drag to override":"Loop off / moves kept");
+            }else{
+                checkpoint();memset(ride,0,sizeof *ride);sweepArm=0;
+                tell("Cleared this pattern / Undo restores");
+            }
+        }else if(y>=57&&y<180){
+            if(sweepArm&&!synth.playing)tell("Press Play first to record a sweep");
+            else{
+                if(sweepArm){
+                    checkpoint();project.rides[project.activePattern].on=1;
+                    synth.sweepWrite=project.activePattern+1;
+                }
+                sweepDrag=1;sweepMove(x,y);
+                tell(sweepArm?"Writing / lift to loop / Undo to restore":"Live / lift to resume");
+            }
         }
     }else if(page==DJ_PAGE){djAction(x,y);
     }else if(page>=MOOD_PAGE&&page<=DRAW_PAGE){moodTouch(x,y);
@@ -2221,6 +2241,7 @@ int main(void){
             filmMove(pen.px);LightLock_Unlock(&lock);
         }
         if(page!=THROWS_PAGE)throwArm=0;
+        if(page!=SWEEP_PAGE)sweepArm=0;
         if(throwDrag){
             LightLock_Lock(&lock);
             if(page!=THROWS_PAGE||!(held&KEY_TOUCH)||!synth.toss.owner){
@@ -2274,7 +2295,10 @@ int main(void){
         }
         if(sweepDrag){
             LightLock_Lock(&lock);
-            if(page!=SWEEP_PAGE||!(held&KEY_TOUCH))sweepDrag=synth.sweep.down=0;
+            if(page!=SWEEP_PAGE||!(held&KEY_TOUCH)){
+                if(synth.sweepWrite)changed();
+                sweepDrag=synth.sweep.down=synth.sweepWrite=0;
+            }
             else{touchPosition pen;hidTouchRead(&pen);sweepMove(pen.px,pen.py);}
             LightLock_Unlock(&lock);
         }
@@ -2542,10 +2566,15 @@ int main(void){
             synth.callDone=0;
         }
         if(page==SWEEP_PAGE){
+            SweepPoint pt=synth.sweepDisplay;
+            panel.sweepArm=sweepArm;
+            panel.sweepPlay=!synth.sweep.down&&pt.effect;
             panel.sweepMode=synth.sweep.mode;
-            if(synth.sweep.down){
+            if(synth.sweep.down||panel.sweepPlay){
                 memmove(panel.sweepX+1,panel.sweepX,11);memmove(panel.sweepY+1,panel.sweepY,11);
-                panel.sweepX[0]=synth.sweep.x;panel.sweepY[0]=synth.sweep.y;
+                panel.sweepX[0]=panel.sweepPlay?pt.x:synth.sweep.x;
+                panel.sweepY[0]=panel.sweepPlay?pt.y:synth.sweep.y;
+                panel.sweepEffect=panel.sweepPlay?pt.effect-1:panel.sweepMode;
                 if(panel.sweepPoints<12)panel.sweepPoints++;
             }else panel.sweepPoints=0;
         }

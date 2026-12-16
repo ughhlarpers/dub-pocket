@@ -68,6 +68,8 @@ typedef struct {uint8_t held[4],replay[4],sweep[4][STEPS*BREATH_POINTS],tape;} A
 typedef struct { uint8_t amount[5],on; } Video;
 // Two 4-bit sends, sampled twice per step for each pattern.
 typedef struct { uint8_t on,points[6][STEPS*2]; } ThrowLoop;
+typedef struct {uint8_t effect,x,y;} SweepPoint;
+typedef struct {uint8_t on;SweepPoint point[STEPS*BREATH_POINTS];} SweepRide;
 typedef struct {
     int owner,lane,room,amount,writing;
     unsigned mask;
@@ -199,6 +201,7 @@ typedef struct {
     _Alignas(4) ThrowLoop throws[4];
     Patch localTone[4][2];
     uint8_t localMask[4];
+    _Alignas(4) SweepRide rides[4];
 } Project;
 static inline int localPatch(const Project *p,int row){
     return (p->localMask[p->activePattern]>>row)&1;
@@ -297,6 +300,8 @@ typedef struct {
     float laneBuf[6][128][2];
     ThrowRun toss;
     Sweep sweep;
+    int sweepWrite; // armed pattern + 1 while the stylus is down
+    SweepPoint sweepDisplay;
     float sends[128][3],sendGain[6][2];
     int16_t repeatHistory[REPEAT_HISTORY][2],repeatLoop[REPEAT_MAX+REPEAT_EDGE][2];
     int repeatReady,repeatDivision,repeatPlaying,repeatAt,repeatValid;

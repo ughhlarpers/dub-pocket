@@ -9,7 +9,7 @@ static void checkVideo(void){
     assert(saveProject(".",&p)&&readProject(".",&q));
     assert(q.activePattern==2&&!memcmp(p.video,q.video,sizeof p.video));
     char magic[4];FILE *f=fopen("session0.dp","rb");
-    assert(f&&fread(magic,1,4,f)==4&&!memcmp(magic,"DP47",4));fclose(f);
+    assert(f&&fread(magic,1,4,f)==4&&!memcmp(magic,"DP48",4));fclose(f);
     remove("session0.dp");remove("session1.dp");
     resetEngine(&a);resetEngine(&b);
     int same=1;
@@ -55,5 +55,5 @@ static void checkVideo(void){
     p.video[2].on=0;run(&a,&p,SR);
     assert(!a.film.age&&!a.film.active&&!a.film.smooth[0]&&!a.film.grain[2].speed);
     puts("PASS VHS full drive, odd buffers and ring wrap, clean bypass");
-    puts("PASS VHS loopback DP47, bypass, active-pattern indexing, five sliders and deterministic engines");
+    puts("PASS VHS loopback DP48, bypass, active-pattern indexing, five sliders and deterministic engines");
 }
