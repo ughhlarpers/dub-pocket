@@ -79,6 +79,45 @@ static void checkSweep(void){
         }
     }
     puts("PASS two loops of sample-identical sweep playback and manual gestures");
+    // Compare live holds and automatic replay on the same swung-clock grid.
+    starter(&p);p.bars=1;p.bpm=120;p.swing=50;
+    p.slips[0].on=p.rides[0].on=1;
+    for(int i=0;i<64;i++)p.rides[0].point[i]=(SweepPoint){1,20+i/2,65};
+    resetEngine(&a);setRepeatReady(&a,1);a.slipWrite=1;
+    int hits[]={0,0,2,3,0,6,0,4};
+    for(int i=0;i<8;i++){
+        setRepeatMode(&a,hits[i]>4);setBeatRepeat(&a,hits[i]-(hits[i]>4?4:0));
+        run(&a,&p,SR/4);
+        assert(p.slips[0].point[i*8+3]==hits[i]);
+    }
+    assert(saveProject(".",&p)&&readProject(".",&q));
+    assert(!memcmp(p.slips,q.slips,sizeof p.slips));
+    memset(p.slips[0].point,0,sizeof p.slips[0].point);
+    resetEngine(&a);resetEngine(&b);setRepeatReady(&a,1);
+    for(int i=0;i<16;i++){
+        int hit=hits[i%8];
+        setRepeatMode(&a,hit>4);setBeatRepeat(&a,hit-(hit>4?4:0));
+        for(int left=SR/4;left;){
+            int n=left>256?256:left;
+            render(&a,&p,block,n);render(&b,&q,other,n);
+            assert(!memcmp(block,other,4*n));left-=n;
+        }
+        if(hit)assert(b.slipTarget==hit);
+        assert(a.step==b.step&&a.remaining==b.remaining);
+    }
+    run(&b,&q,256);assert(!b.repeatLength);
+    setRepeatReady(&b,1);setRepeatMode(&b,1);setBeatRepeat(&b,3);
+    run(&b,&q,256);assert(b.slipTarget==7&&!q.slips[0].point[0]);
+    setRepeatReady(&b,0);run(&b,&q,SR/2);
+    assert(b.slipTarget==2);
+    switchPattern(&q,1);run(&b,&q,1024);assert(!b.slipTarget&&!b.repeatLength);
+    switchPattern(&q,0);q.slips[0].on=0;
+    run(&b,&q,SR);assert(!b.slipTarget&&!b.repeatLength);
+    memset(q.slips[0].point,3,sizeof q.slips[0].point);q.slips[0].on=1;
+    run(&b,&q,1024);assert(b.repeatLength&&b.repeatWet==REPEAT_EDGE);
+    b.playing=0;run(&b,&q,256);
+    assert(!b.repeatLength&&!b.repeatValid&&!b.slipTarget);
+    puts("PASS recorded slip rolls and reverse with concurrent Sweep, matching PCM, override, release and pattern changes");
     puts("PASS sweep write, wrap, live override, pattern isolation, saved replay");
     puts("PASS four live Sweep modes under dense attacks, exact dry return, no transport or project drift");
 }

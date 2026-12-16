@@ -18,6 +18,12 @@ static void sweepBottom(Screen s,const Panel *v){
     if(m==2)for(int i=1;i<=3;i++)rect(s,10+75*i,66,1,103,MID);
     type(s,12,66,v->sweepPlay?names[m]:axis[m],MINT,1);type(s,12,163,from[m],TXT,1);
     type(s,308-6*(int)strlen(to[m]),163,to[m],TXT,1);
+    if(v->slipArm||v->slipReplay){
+        const char *beat[]={"1/4","1/8","1/16","1/8T"};
+        char text[20]="SLIP ARM";
+        if(v->slipReplay)snprintf(text,sizeof text,"%s %s",v->slipReplay>4?"REV":"ROLL",beat[(v->slipReplay-1)%4]);
+        type(s,122,163,text,AMB,1);
+    }
     if(!v->sweepPoints){
         rect(s,80,116,160,34,BG);type(s,91,122,"HOLD AND SLIDE",TXT,1);
         type(s,91,136,"WRITE TO LOOP A MOVE",AMB,1);

@@ -64,6 +64,8 @@ clips = [
 if args.session:
     if (args.session / "Write.mp4").is_file():
         clips.insert(0, ("Write.mp4", "Sweep loop", "FX → DJ deck → Sweep. Tap Write and drag. At 0:08 the filter replays. At 0:19 a live Jet takes over briefly."))
+    if (args.session / "Slip.mp4").is_file():
+        clips.insert(0, ("Slip.mp4", "Slip loop", "FX > DJ deck > Write slip. Watch the roll and reverse pads. At 0:08 the recording plays with Sweep. Listen for the drop at 0:15."))
     for i, (_, label, hint) in enumerate(clips):
         parts.append(f'<button class="pick" data-clip="{i}" aria-pressed="{str(i == 0).lower()}">{label}</button>')
     parts.append(f'<p id="hint">{clips[0][2]}</p><small>Scripted PC performances · Original engine audio</small></div><div>')
@@ -75,6 +77,8 @@ else:
 parts.append('</div></section><nav><a href="#install">Installation</a><a href="#chords">Play chords</a><a href="#preview">Song packs</a><a href="#sweep">Live effects</a></nav>')
 if args.session:
     parts.append('<div class="songs">')
+    if (args.session / "Cutback.mp3").is_file():
+        parts.append(f'<figure><figcaption>Cutback / French house / 126 BPM</figcaption><audio controls preload="metadata" src="{embedded(args.session/"Cutback.mp3","audio/mpeg")}"></audio></figure>')
     if (args.session / "Repress.mp3").is_file():
         parts.append(f'<figure><figcaption>Repress · French house · 124 BPM</figcaption><audio controls preload="metadata" src="{embedded(args.session/"Repress.mp3","audio/mpeg")}"></audio></figure>')
     for filename, title in (("Relay.mp3","Relay Keys · House · 120 BPM"),("Avenida.mp3","Avenida · Cumbia · 96 BPM")):

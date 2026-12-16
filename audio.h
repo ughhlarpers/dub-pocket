@@ -70,6 +70,8 @@ typedef struct { uint8_t amount[5],on; } Video;
 typedef struct { uint8_t on,points[6][STEPS*2]; } ThrowLoop;
 typedef struct {uint8_t effect,x,y;} SweepPoint;
 typedef struct {uint8_t on;SweepPoint point[STEPS*BREATH_POINTS];} SweepRide;
+// 0 dry, 1..4 roll, 5..8 reverse. Each pattern has its own bypass.
+typedef struct {uint8_t on,point[STEPS*BREATH_POINTS];} SlipRide;
 typedef struct {
     int owner,lane,room,amount,writing;
     unsigned mask;
@@ -202,6 +204,7 @@ typedef struct {
     Patch localTone[4][2];
     uint8_t localMask[4];
     _Alignas(4) SweepRide rides[4];
+    _Alignas(4) SlipRide slips[4];
 } Project;
 static inline int localPatch(const Project *p,int row){
     return (p->localMask[p->activePattern]>>row)&1;
@@ -307,6 +310,7 @@ typedef struct {
     int repeatReady,repeatDivision,repeatPlaying,repeatAt,repeatValid;
     int repeatLength,repeatPre,repeatPhase,repeatWet;
     int repeatMode,repeatPlayingMode,repeatSpent;
+    int slipWrite,slipTarget;
     int echoOutActive,echoOutWet,echoOutAt,echoOutLeft;
     int echoDelay,echoPreviousDelay,echoRetime,echoWasCustom;
     float echoThrow,echoColor[2],echoDC[2],echoStyle[3];

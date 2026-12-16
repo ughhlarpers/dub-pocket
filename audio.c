@@ -1234,17 +1234,17 @@ static void addVoice(Voice *v,const Project *p,int muted,float breath,float bus[
 void setRepeatReady(Engine *e,int active){
     active=!!active;
     if(active==e->repeatReady)return;
-    e->repeatReady=active;e->repeatDivision=0;e->repeatValid=0;e->repeatAt=0;
-    e->repeatSpent=0;if(!active)e->echoOutActive=0;
+    e->repeatReady=active;e->repeatDivision=0;
+    if(!active){e->echoOutActive=0;e->slipWrite=0;}
 }
 void setBeatRepeat(Engine *e,int division){
     int next=e->repeatReady&&division>=1&&division<=4?division:0;
-    if(e->repeatDivision!=next)e->repeatSpent=0;
+    if(next&&e->repeatDivision!=next)e->repeatSpent=0;
     e->repeatDivision=next;
 }
 void setRepeatMode(Engine *e,int reverse){
     int next=!!reverse;
-    if(next!=e->repeatMode)e->repeatSpent=0;
+    if(e->repeatDivision&&next!=e->repeatMode)e->repeatSpent=0;
     e->repeatMode=next;
 }
 int setEchoOut(Engine *e,const Project *p,int held){
@@ -1258,9 +1258,9 @@ int setEchoOut(Engine *e,const Project *p,int held){
     e->echoOutLeft=length;
     return 1;
 }
-static void captureRepeat(Engine *e,int bpm){
+static void captureRepeat(Engine *e,int bpm,int division,int mode){
     static const int subdivisions[]={1,1,2,4,3};
-    int unit=bpm*subdivisions[e->repeatDivision];
+    int unit=bpm*subdivisions[division];
     if(unit<=0)return;
     int period=(SR*60+unit/2)/unit;
     if(period<REPEAT_EDGE*2||period>REPEAT_MAX||period>e->repeatValid)return;
@@ -1272,21 +1272,34 @@ static void captureRepeat(Engine *e,int bpm){
     memcpy(e->repeatLoop,e->repeatHistory+index,first*sizeof(e->repeatLoop[0]));
     if(first<count)memcpy(e->repeatLoop+first,e->repeatHistory,(count-first)*sizeof(e->repeatLoop[0]));
     e->repeatPre=pre;e->repeatLength=period;e->repeatPhase=0;e->repeatWet=0;
-    e->repeatPlaying=e->repeatDivision;e->repeatPlayingMode=e->repeatMode;
-    if(e->repeatMode)e->repeatSpent=1;
+    e->repeatPlaying=division;e->repeatPlayingMode=mode;
+    if(mode)e->repeatSpent=1;
 }
-static void repeatBlock(Engine *e,int bpm,int16_t *out,int frames){
-    if(!e->repeatLength&&e->repeatDivision&&!e->repeatSpent)captureRepeat(e,bpm);
-    if(e->repeatReady){
+static void repeatBlock(Engine *e,Project *p,int16_t *out,int frames){
+    int k=p->activePattern;
+    SlipRide *lane=&p->slips[k];
+    int cmd=e->playing&&e->repeatReady&&e->repeatDivision?e->repeatDivision+4*e->repeatMode:0;
+    if(!e->playing||e->slipWrite!=k+1)e->slipWrite=0;
+    if(e->playing&&lane->on&&(unsigned)e->step<STEPS){
+        int pos=e->step*BREATH_POINTS+e->breathSub;
+        if(cmd&&e->slipWrite)lane->point[pos]=cmd;
+        if(!cmd)cmd=lane->point[pos];
+    }
+    if(cmd!=e->slipTarget){e->slipTarget=cmd;e->repeatSpent=0;}
+    int mode=cmd>4,division=cmd-mode*4;
+    if(!e->repeatLength&&cmd&&!e->repeatSpent)captureRepeat(e,p->bpm,division,mode);
+    // Prime across pattern and page boundaries. Never recycle a stopped song.
+    if(e->playing){
         int first=REPEAT_HISTORY-e->repeatAt;if(first>frames)first=frames;
         memcpy(e->repeatHistory+e->repeatAt,out,first*sizeof(e->repeatHistory[0]));
         if(first<frames)memcpy(e->repeatHistory,out+2*first,(frames-first)*sizeof(e->repeatHistory[0]));
         e->repeatAt=(e->repeatAt+frames)&(REPEAT_HISTORY-1);
         e->repeatValid+=frames;if(e->repeatValid>REPEAT_HISTORY)e->repeatValid=REPEAT_HISTORY;
     }
+    else e->repeatAt=e->repeatValid=0;
     if(!e->repeatLength)return;
     int length=e->repeatLength,pre=e->repeatPre;
-    int holding=e->repeatReady&&e->repeatPlaying==e->repeatDivision&&e->repeatPlayingMode==e->repeatMode;
+    int holding=e->repeatPlaying==division&&e->repeatPlayingMode==mode;
     for(int i=0;i<frames;i++){
         int phase=e->repeatPhase;
         if(holding&&(!e->repeatPlayingMode||phase<length-REPEAT_EDGE)){if(e->repeatWet<REPEAT_EDGE)e->repeatWet++;}
@@ -1497,7 +1510,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
-            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->rides[p->activePattern].on||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
+            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->slips[p->activePattern].on||p->rides[p->activePattern].on||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
                 boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
                 while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
                     e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
@@ -1772,7 +1785,7 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         if(p->master.on||e->output.wet>.0001f)finishMix(&e->output,&p->master,signal,out+2*i);
         else{out[2*i]=pcm(signal[0]);out[2*i+1]=pcm(signal[1]);}
         }
-        if(e->repeatReady||e->repeatLength)repeatBlock(e,p->bpm,out,n);
+        repeatBlock(e,p,out,n);
         if(e->sweep.down||e->sweep.wet||e->sweepDisplay.effect||p->rides[p->activePattern].on)
             processSweep(e,p,out,n);
         for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)

@@ -105,14 +105,27 @@ static void djAction(int x,int y){
         if(x<65){page=FX;return;}
         if(x>=220){page=XY_PAGE;return;}
         checkpoint();project.djSlip=x>=142;
-    }else if(y>=53&&y<83){
+    }else if(y>=50&&y<76){
         checkpoint();project.djEchoMode=limit(x/80,0,3);
-    }else if(y>=88&&y<115){
+    }else if(y>=76&&y<102){
         checkpoint();project.djBeat=limit(x/80,0,3);
-    }else if(y>=119&&y<146&&x>=82){
+    }else if(y>=102&&y<126&&x>=82){
         checkpoint();deckFeedback=1;project.feedback=limit((x-86)*85/222,0,85);
-    }else if(y>=150&&y<180){
+    }else if(y>=126&&y<153){
         deckHold=x<160?1:6;
+    }else if(y>=153&&y<181){
+        SlipRide *lane=&project.slips[project.activePattern];
+        if(x<108){
+            slipArm=!slipArm;
+            tell(slipArm?"Play / hold pads or D-pad to write":"Slip live / lift to resume loop");
+        }else{
+            checkpoint();slipArm=0;
+            if(x<216){
+                lane->on=!lane->on;tell(lane->on?"Slip loop on":"Slip off / moves kept");
+            }else{
+                memset(lane,0,sizeof *lane);tell("Slip cleared / Undo restores");
+            }
+        }
     }else if(y>=182&&y<210){
         deckHold=2+limit(x/80,0,3);
     }

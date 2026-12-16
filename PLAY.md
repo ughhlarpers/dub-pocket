@@ -1,4 +1,4 @@
-# Dub Pocket 0.52.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.53.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -6,9 +6,9 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 74 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 75 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.52.0 release pack. It includes three tracks and four short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.53.0 release pack. It includes four tracks and five short demonstrations. The app itself only needs the 3ds folder.
 
 ## Play chords by ear
 
@@ -53,7 +53,7 @@ Open **FX → DJ deck → Sweep**. Start playback, choose Filter, Jet, Gate or C
 1. Tap **Write**. Drag from the center to the left, then back toward the center. Lift your stylus and wait for the pattern to come around. **Replay** follows the recorded position.
 2. Tap **Write** again to disarm. Play a different effect over the loop, then lift to return to the recording. To replace only a few beats, arm Write again and touch those beats. A new gesture replaces the previous effect under your finger.
 3. Tap **Loop** to bypass or restore the moves. **Clear** removes them from this pattern. **Undo** restores the previous edit. Each pattern stores a single effect at a time, with four positions per step. Changing patterns ends a write.
-4. Save the project to keep the moves. Track and loop exports include enabled sweeps. **Select** captures a live take, including temporary overrides and D-pad rolls. Rolls are live only.
+4. Save the project to keep the moves. Track and loop exports include enabled sweeps. **Select** captures a live take, including temporary overrides and D-pad rolls. Use **Write slip** on the DJ deck to save rolls and reverses alongside Sweep.
 
 Try **Song packs → Repress → Import a copy → Grid → Track → Play**. A opens the filter, B cuts bass near the turnaround, C adds Jet and D gates the end of a breakdown. The Perc lane cuts an original disco sample into quarters. Voice carries a two-bar drum layer. The chord pads stay available.
 
@@ -558,7 +558,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP48. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP49. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -635,7 +635,18 @@ Open **FX → DJ deck**. Select **Clean**, **Tape** or **Space** and a time in b
 
 Hold **L** or **Hold echo** to send the mix into the return. Release it to let the repeats decay. For an echo-out, let a beat play on the deck, then hold **R** or **Echo out**. It catches the preceding quarter note and takes the dry mix out while the echo rings. Release to bring the song back at its current position.
 
-Select **Roll** or **Reverse**. Hold one of the four subdivision pads or use the D-pad. Roll repeats for as long as you hold it. Reverse plays that slice backward once. Early release returns to the current beat. **SELECT** records the performance, including the slip and echo-out gestures, into a stereo take. Ordinary exports include the saved echo settings and programmed throws.
+Select **Roll** or **Reverse**. Hold one of the four subdivision pads or use the D-pad. Roll repeats for as long as you hold it. Reverse plays that slice backward once. Early release returns to the current beat. **SELECT** records the performance, including the slip and echo-out gestures, into a stereo take. Track and loop exports include enabled slip and sweep loops.
+
+## Record rolls and reverses
+
+1. Start a groove and let at least one beat play so the deck has audio to catch. Open **FX → DJ deck**. Tap **Write slip**.
+2. Choose **Roll** and hold a subdivision pad. Lift, select **Reverse**, then hold a different pad. Both gestures repeat when the pattern comes around. A reverse plays once per hold. Switch Write slip off to jam over the recording.
+3. To play both effects with two hands, leave Write slip armed and go directly to **Sweep**. Use the D-pad for the selected slip mode while dragging the stylus. Down plays a quarter note, left an eighth, right a sixteenth and up an eighth-note triplet. Tap **Write** on Sweep if you want to record that movement too.
+4. **Slip loop** bypasses or restores only the slip recording. **Clear slip** erases this pattern's rolls and reverses. **Undo** restores the previous edit. Sweep has separate controls. Save the project before leaving.
+
+Each pattern records four positions per sixteenth note. A live hold overrides the saved subdivision. The underlying beat keeps moving and the sweep processes the result. A slip at the very start of a cold launch needs a little history and can be silent on its first pass. Echo Out remains a live gesture.
+
+Try **Song packs → Cutback → Import a copy → Grid → Track → Play**. Watch pattern C build and D drop. Listen at 1:01 and 2:32. The Chords lane rearranges 16 cuts from an original sample. The Perc lane adds four accent cuts and Voice plays the drum layer.
 
 ## Make something beyond the starter groove
 

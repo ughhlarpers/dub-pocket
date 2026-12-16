@@ -35,7 +35,7 @@ static Project project,history[12],jobProject;
 static int housePick=-1,chordBrush=8;
 static int mixEQ,lastRecall,pulseDrag=-1;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
-static int sweepDrag,sweepArm;
+static int sweepDrag,sweepArm,slipArm,slipHeld;
 static int throwArm,throwLane,throwDrag;
 static int oldest,histories,page,editBar,lane,dirty,framesSinceEdit;
 static LightLock lock;
@@ -2242,6 +2242,7 @@ int main(void){
         }
         if(page!=THROWS_PAGE)throwArm=0;
         if(page!=SWEEP_PAGE)sweepArm=0;
+        if(page!=SWEEP_PAGE&&page!=DJ_PAGE)slipArm=0;
         if(throwDrag){
             LightLock_Lock(&lock);
             if(page!=THROWS_PAGE||!(held&KEY_TOUCH)||!synth.toss.owner){
@@ -2471,8 +2472,20 @@ int main(void){
             else if(held&KEY_DRIGHT)division=3;
             else if(held&KEY_DUP)division=4;
         }
+        if(division&&!slipHeld&&slipArm){
+            checkpoint();synth.slipWrite=project.activePattern+1;
+            project.slips[project.activePattern].on=1;
+            tell("Recording slip / lift to loop");
+        }
+        if(!division||!slipArm){
+            if(synth.slipWrite)changed();
+            synth.slipWrite=0;
+        }
+        slipHeld=division;
         setBeatRepeat(&synth,division);
-        panel.repeatDivision=division;
+        panel.slipArm=slipArm;
+        panel.slipReplay=division||!synth.repeatPlaying?0:synth.slipTarget;
+        panel.repeatDivision=division?division:synth.repeatPlaying;
         synth.grains.holdOrder=0;
         if(page==PLAY_FX&&fxTab==2){
             synth.grains.holdOrder=(held&KEY_DLEFT)?2:(held&KEY_DRIGHT)?3:
