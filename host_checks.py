@@ -8,7 +8,7 @@ from contextlib import chdir
 with tempfile.TemporaryDirectory() as temp, chdir(temp):
     sources=[base/n for n in ('audio.c','storage.c','clipview.c','songbook.c','album.c','pack.c','host_test.c')]
     if shutil.which('cl'):
-        subprocess.run(['cl','/nologo','/std:c11','/O2','/D_CRT_SECURE_NO_WARNINGS',*sources,'/Fe:check.exe','/link','/STACK:4194304'],check=True)
+        subprocess.run(['cl','/nologo','/std:c11','/O2','/D_CRT_SECURE_NO_WARNINGS',*sources,'/Fe:check.exe','/link','/STACK:16777216'],check=True)
         exe='check.exe'
     else:
         exe='check.exe' if os.name=='nt' else 'check'

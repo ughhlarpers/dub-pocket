@@ -20,7 +20,7 @@ static int lesson;
 #define EXPORTS BASE "/exports"
 #define SAMPLES_DIR BASE "/samples"
 #define IMPORTS BASE "/imports"
-u32 __stacksize__=224*1024;
+u32 __stacksize__=512*1024;
 #define BLOCK 256
 static Engine synth;
 static MixHistory past;
@@ -237,7 +237,7 @@ static void startJob(int type){
     }
     jobProject=project;memcpy(jobOwn,synth.own,sizeof(jobOwn));
     LightLock_Unlock(&lock);
-    atomic_store(&jobCancel,0);atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,196608,0x34,-2,false);
+    atomic_store(&jobCancel,0);atomic_store(&jobPercent,0);jobType=type;writer=threadCreate(writeJob,NULL,458752,0x34,-2,false);
     if(!writer){tell("WAV writer unavailable / retry");return;}
     tell(type==10?"Vocoding 16 pads / keep playing":type==9?(jobLive?"Saving live mix / keep playing":"Resampling pattern / keep playing"):(type==8||type==11)?"Rendering stems / wait for folder name":type==7?"Writing track notes to MIDI":type==3?"Rendering stereo track":type==5?"Rendering full pattern cycle":"Rendering loop");
 }
@@ -479,7 +479,7 @@ static void packsTouch(int x,int y){
         if(x>=213){
             if(!save())return;
             if(!readProject(songDir(songSlot),&jobProject)){tell("Could not read saved song");return;}
-            jobType=6;jobOK=0;writer=threadCreate(writeJob,NULL,196608,0x34,-2,false);
+            jobType=6;jobOK=0;writer=threadCreate(writeJob,NULL,458752,0x34,-2,false);
             tell(writer?"Packing song and referenced WAVs":"Pack writer unavailable");return;
         }
         if(!packCount){tell("Add song folders to /3ds/dub-pocket/imports");return;}
@@ -512,7 +512,7 @@ static void buildFamily(void){
     }
     family.activePattern=0;family.patternMask=1;makeFamily(&family);
     snprintf(family.songName,20,"%.12s family",project.songName);
-    memset(family.muteSteps,0,sizeof family.muteSteps);
+    memset(family.songFX,0,sizeof family.songFX);memset(family.muteSteps,0,sizeof family.muteSteps);
     family.sectionCount=4;
     for(int i=0;i<4;i++)family.sections[i]=(Section){i,family.bars,0,0};
     if(useSong(slot,&family))tell("Family saved in a new song / A B C D");
@@ -531,7 +531,7 @@ static void startAlbumJob(void){
     }
     jobAlbum=*plan;jobSongs=songs;jobType=4;jobOK=0;albumMessage[0]=0;
     atomic_store(&jobPercent,0);atomic_store(&jobTrack,0);atomic_store(&jobCancel,0);
-    writer=threadCreate(writeJob,NULL,196608,0x34,-2,false);
+    writer=threadCreate(writeJob,NULL,458752,0x34,-2,false);
     if(!writer){free(jobSongs);jobSongs=NULL;tell("Album writer unavailable");return;}
     tell("Rendering numbered WAVs and playlist");
 }
@@ -1731,7 +1731,8 @@ static void touch(int x,int y){
                 "Right lowers rate / up lowers bit depth"})[synth.sweep.mode]);
         }else if(y>=180&&y<211){
             SweepRide *ride=&project.rides[project.activePattern];
-            if(x<106){
+            if(synth.trackIndex)trackFXAction(x<106?0:x<214?1:2,0);
+            else if(x<106){
                 sweepArm=!sweepArm;
                 tell(sweepArm?"Write on / drag during play / lift to loop":"Live override / lift to resume loop");
             }else if(x<214){
@@ -1742,6 +1743,7 @@ static void touch(int x,int y){
                 tell("Cleared this pattern / Undo restores");
             }
         }else if(y>=57&&y<180){
+            if(synth.trackIndex)sweepArm=0;
             if(sweepArm&&!synth.playing)tell("Press Play first to record a sweep");
             else{
                 if(sweepArm){
@@ -1749,7 +1751,7 @@ static void touch(int x,int y){
                     synth.sweepWrite=project.activePattern+1;
                 }
                 sweepDrag=1;sweepMove(x,y);
-                tell(sweepArm?"Writing / lift to loop / Undo to restore":"Live / lift to resume");
+                if(synth.songWrite)tell("Song FX / writing sweep");else tell(sweepArm?"Writing / lift to loop / Undo to restore":"Live / lift to resume");
             }
         }
     }else if(page==DJ_PAGE){djAction(x,y);
@@ -1919,8 +1921,14 @@ static void touch(int x,int y){
             int index=x/40+8*((y-52)/24);
             if(index<project.sectionCount)selected=index;
         }else if(y>=102&&y<210){
-            if(synth.trackIndex){tell("Stop track to edit sections");LightLock_Unlock(&lock);return;}
-            if(y<128){
+            if(synth.trackIndex&&y>=178){
+                if(x<80)page=DJ_PAGE;
+                else if(x<160)page=SWEEP_PAGE;
+                else if(x<240)trackFXAction(0,0);
+                else synth.nextPart=selected+1;
+                if(x<160)tell("Song FX / tap Dub FX then perform");
+            }else if(synth.trackIndex){tell("Stop track to edit sections");LightLock_Unlock(&lock);return;}
+            else if(y<128){
                 checkpoint();
                 if(x<80){do{sec->pattern=(sec->pattern+1)%4;}while(!(project.patternMask&(1<<sec->pattern)));}
                 else if(x<200)resizePart(&project,selected,sec->bars+(x<140?-1:1));
@@ -1928,12 +1936,17 @@ static void touch(int x,int y){
             }else if(y>=147&&y<173){checkpoint();sec->mutes^=1<<(x/64);}
             else if(y>=178){
                 if(x<80&&project.sectionCount<16){
-                    checkpoint();memmove(project.muteSteps+selected+1,project.muteSteps+selected,(project.sectionCount-selected)*sizeof project.muteSteps[0]);memmove(project.energy+selected+1,project.energy+selected,project.sectionCount-selected);memmove(sec+1,sec,(project.sectionCount-selected)*sizeof(*sec));project.sectionCount++;selected++;
+                    checkpoint();memmove(project.songFX+selected+1,project.songFX+selected,(project.sectionCount-selected)*sizeof project.songFX[0]);memmove(project.muteSteps+selected+1,project.muteSteps+selected,(project.sectionCount-selected)*sizeof project.muteSteps[0]);memmove(project.energy+selected+1,project.energy+selected,project.sectionCount-selected);memmove(sec+1,sec,(project.sectionCount-selected)*sizeof(*sec));project.sectionCount++;selected++;
                 }else if(x>=80&&x<160&&project.sectionCount>1){
-                    checkpoint();memmove(project.muteSteps+selected,project.muteSteps+selected+1,(project.sectionCount-selected-1)*sizeof project.muteSteps[0]);memmove(project.energy+selected,project.energy+selected+1,project.sectionCount-selected-1);memmove(sec,sec+1,(project.sectionCount-selected-1)*sizeof(*sec));project.sectionCount--;selected=limit(selected,0,project.sectionCount-1);
+                    checkpoint();memmove(project.songFX+selected,project.songFX+selected+1,(project.sectionCount-selected-1)*sizeof project.songFX[0]);memmove(project.muteSteps+selected,project.muteSteps+selected+1,(project.sectionCount-selected-1)*sizeof project.muteSteps[0]);memmove(project.energy+selected,project.energy+selected+1,project.sectionCount-selected-1);memmove(sec,sec+1,(project.sectionCount-selected-1)*sizeof(*sec));project.sectionCount--;selected=limit(selected,0,project.sectionCount-1);
                 }else if(x>=160){
                     int to=selected+(x<240?-1:1);
                     if(to>=0&&to<project.sectionCount){checkpoint();
+                        for(int t=0;t<512;t++){
+                            SongPoint pt=project.songFX[to][t];
+                            project.songFX[to][t]=project.songFX[selected][t];
+                            project.songFX[selected][t]=pt;
+                        }
                         for(int t=0;t<256;t++){
                             uint8_t hold=project.muteSteps[to][t];
                             project.muteSteps[to][t]=project.muteSteps[selected][t];
@@ -2553,6 +2566,11 @@ int main(void){
                 }else liveAction(120,91);
             }else if(page==STAGE_PAGE){if(synth.stage.mode!=STAGE_READY)armStage(&synth);}
             else if(page==PADS)padAccent=!padAccent;else vary();}
+        static unsigned lastSongEdits;
+        if(lastSongEdits!=synth.songEdits){lastSongEdits=synth.songEdits;changed();}
+        if(page!=DJ_PAGE&&page!=SWEEP_PAGE&&page!=ARRANGE)synth.songWrite=0;
+        if(synth.trackIndex)sweepArm=slipArm=echoArm=0;
+        panel.songWrite=synth.songWrite;
         int repeatReady=(page==XY_PAGE||page==DJ_PAGE||page==SWEEP_PAGE)&&synth.playing;
         setRepeatMode(&synth,project.djSlip);
         setRepeatReady(&synth,repeatReady);
@@ -2634,7 +2652,7 @@ int main(void){
             if(abs(cp.dy)>22)setTone(0,limit(effectiveTone(0)+(cp.dy>0?1:-1)*(abs(cp.dy)>95?3:1),0,100));
             if(page==GRID&&abs(cp.dx)>22)setTone(1,limit(effectiveTone(1)+(cp.dx>0?1:-1)*(abs(cp.dx)>95?3:1),0,100));
         }else padActive=0;
-        synth.throwD=deckHold==1||!!(held&(KEY_L|KEY_CSTICK_LEFT));panel.djThrow=synth.throwD;synth.throwR=!!(held&KEY_CSTICK_RIGHT)||(page!=DJ_PAGE&&!!(held&KEY_R));
+        synth.throwD=deckHold==1||!!(held&(KEY_L|KEY_CSTICK_LEFT));panel.djThrow=synth.throwD||!!(synth.songRead.slip&16);synth.throwR=!!(held&KEY_CSTICK_RIGHT)||(page!=DJ_PAGE&&!!(held&KEY_R));
         if(lastRecall!=synth.recallCount){
             lastRecall=synth.recallCount;
             if(lastRecall){changed();tell("Mix recalled / Undo brings the last mix back");}

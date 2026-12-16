@@ -6,7 +6,7 @@ static void loadNextSetSong(int at){
     if(at>=setList.count)return;
     cue.loaded=0;setError=0;
     snprintf(cue.directory,sizeof cue.directory,"%s",songDir(setList.slots[at]));
-    setLoader=threadCreate(prepareCue,NULL,131072,0x34,-2,false);
+    setLoader=threadCreate(prepareCue,NULL,327680,0x34,-2,false);
     if(!setLoader){setError=1;tell("Cannot start loader / X to retry");}
 }
 static void closeConcert(void){

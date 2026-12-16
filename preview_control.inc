@@ -26,7 +26,7 @@ static void beginPreview(void){
     memset(&listenPanel,0,sizeof listenPanel);
     listenPanel.p=panel.p;listenPanel.step=-1;listenPanel.page=PACKS;listenPanel.packListen=1;
     strcpy(listenPanel.status,"Loading preview / B cancels");
-    packLoader=threadCreate(loadPreview,NULL,160*1024,0x34,-2,false);
+    packLoader=threadCreate(loadPreview,NULL,384*1024,0x34,-2,false);
     if(!packLoader)tell("Preview worker unavailable");
 }
 static void endPreview(void){

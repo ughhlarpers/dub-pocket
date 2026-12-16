@@ -70,6 +70,9 @@ typedef struct { uint8_t amount[5],on; } Video;
 // Two 4-bit sends, sampled twice per step for each pattern.
 typedef struct { uint8_t on,points[6][STEPS*2]; } ThrowLoop;
 typedef struct {uint8_t effect,x,y;} SweepPoint;
+// Two positions per sixteenth. Low slip nibble = roll/reverse, bit 4 = send.
+// Echo stores Out in bit 7 and feedback + 1 in the remaining bits.
+typedef struct {uint16_t sweep;uint8_t slip,echo;} SongPoint;
 typedef struct {uint8_t on;SweepPoint point[STEPS*BREATH_POINTS];} SweepRide;
 // 0 dry, 1..4 roll, 5..8 reverse. Each pattern has its own bypass.
 typedef struct {uint8_t on,point[STEPS*BREATH_POINTS];} SlipRide;
@@ -211,6 +214,7 @@ typedef struct {
     _Alignas(4) SlipRide slips[4];
     _Alignas(4) EchoRide echoes[4];
     _Alignas(4) uint8_t muteSteps[16][256]; // additional mutes per section, bar and sixteenth
+    _Alignas(4) SongPoint songFX[16][512];
 } Project;
 static inline int localPatch(const Project *p,int row){
     return (p->localMask[p->activePattern]>>row)&1;
@@ -309,6 +313,9 @@ typedef struct {
     float laneBuf[6][128][2];
     ThrowRun toss;
     Sweep sweep;
+    int songWrite;
+    SongPoint songRead;
+    unsigned songEdits;
     int sweepWrite; // armed pattern + 1 while the stylus is down
     SweepPoint sweepDisplay;
     float sends[128][3],sendGain[6][2];
@@ -420,6 +427,8 @@ static inline void resizePart(Project *p,int part,int bars){
     for(int i=old;i<bars;i++)
         memcpy(p->muteSteps[part]+16*i,p->muteSteps[part]+16*(i-1),16);
     if(bars<old)memset(p->muteSteps[part]+16*bars,0,16*(old-bars));
+    // Extending keeps the new bars free of one-off effects.
+    if(old!=bars)memset(&p->songFX[part][32*(bars<old?bars:old)],0,32*(old>bars?old-bars:bars-old)*sizeof(SongPoint));
     p->sections[part].bars=bars;
 }
 // A stroke sets an absolute state. Interpolate skipped cells on the same row.

@@ -839,7 +839,8 @@ void drawBottom(uint8_t *fb,const Panel *v){
             if(masks&(1<<i))rect(s,i*64+8,168,48,2,AMB);
         }
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
-        for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
+        const char *liveOps[]={"DJ deck","Sweep",v->songWrite?"Dub ON":"Dub FX","Jump"};
+        for(int i=0;i<4;i++)button(s,i*80,178,80,31,v->trackIndex?liveOps[i]:ops[i],v->trackIndex&&i==2&&v->songWrite);
     }else if(v->page==PLAY_FX){textureScreen(s,v);
     }else if(v->page==PRINT_PAGE){
         const char *src[]={"Chord","Drums","Music","Full mix","Live"};

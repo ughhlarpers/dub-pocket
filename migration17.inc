@@ -78,7 +78,7 @@ static void testMigration17(void){
 
     assert(migration17ReadBytes("migration17/session1.dp",after,sizeof after,
                                 &afterCount)&&afterCount==12+sizeof(Project));
-    assert(!memcmp(after,"DP51",4));
+    assert(!memcmp(after,"DP52",4));
     memcpy(&sum,after+8,4);
     assert(sum==migration17Hash(after+12,sizeof(Project)));
 
@@ -91,7 +91,7 @@ static void testMigration17(void){
         uint8_t values[]={4,101,8,2,101};
         for(int i=0;i<5;i++){
             bad=q;*extremes[i]=values[i];
-            assert(migration17Write("migration17/session1.dp","DP51",42,
+            assert(migration17Write("migration17/session1.dp","DP52",42,
                                     &bad,sizeof bad));
             assert(!readProject(dir,&roundTrip));
         }
@@ -118,73 +118,78 @@ static void testMigration17(void){
     assert(readProject(dir,&roundTrip)&&!roundTrip.echoes[0].on);
     assert(migration17Write("migration17/session1.dp","DP50",42,&q,offsetof(Project,muteSteps)));
     assert(readProject(dir,&roundTrip)&&!roundTrip.muteSteps[0][0]);
+    assert(migration17Write("migration17/session1.dp","DP51",42,&q,offsetof(Project,songFX)));
+    assert(readProject(dir,&roundTrip)&&!roundTrip.songFX[0][0].sweep);
+    roundTrip.songFX[15][511].sweep=40805;
+    assert(migration17Write("migration17/session1.dp","DP52",42,&roundTrip,sizeof roundTrip));
+    assert(!readProject(dir,&roundTrip));
     Project badStage=q;badStage.muteSteps[15][255]=32;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&badStage,sizeof badStage));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&badStage,sizeof badStage));
     assert(!readProject(dir,&roundTrip));
     Project badEcho=q;badEcho.echoes[3].point[255]=128+87;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&badEcho,sizeof badEcho));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&badEcho,sizeof badEcho));
     assert(!readProject(dir,&roundTrip));
     Project badSlip=q;badSlip.slips[3].point[255]=9;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&badSlip,sizeof badSlip));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&badSlip,sizeof badSlip));
     assert(!readProject(dir,&roundTrip));
     Project badRide=q;badRide.rides[3].point[255].effect=5;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&badRide,sizeof badRide));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&badRide,sizeof badRide));
     assert(!readProject(dir,&roundTrip));
     Project badThrow=q;badThrow.throws[3].on=2;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&badThrow,sizeof badThrow));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&badThrow,sizeof badThrow));
     assert(!readProject(dir,&roundTrip));
     Project badVideo=q;badVideo.video[3].amount[4]=101;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&badVideo,sizeof badVideo));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&badVideo,sizeof badVideo));
     assert(!readProject(dir,&roundTrip));
     Project badSweep=q;badSweep.ambience.sweep[3][255]=101;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&badSweep,sizeof badSweep));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&badSweep,sizeof badSweep));
     assert(!readProject(dir,&roundTrip));
     Project malformed=q;malformed.heads[3].notes[15]=9;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&malformed,sizeof malformed));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&malformed,sizeof malformed));
     assert(!readProject(dir,&roundTrip));
     Project corrupt=q;corrupt.vocalRide[0]=(VocalRide){1,1,{68}};
-    assert(migration17Write("migration17/session1.dp","DP51",42,&corrupt,sizeof corrupt));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&corrupt,sizeof corrupt));
     assert(!readProject(dir,&roundTrip));
     Project broken=q;broken.calls[0]=(SirenLoop){.bars=1,.count=1,.on=1,.hit={{0,0,18}}};
-    assert(migration17Write("migration17/session1.dp","DP51",42,&broken,sizeof broken));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&broken,sizeof broken));
     assert(!readProject(dir,&roundTrip));
     Project invalid=q;
     invalid.sliceFX[15].pitch=13;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP33",42,&invalid,offsetof(Project,sliceFX)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
     invalid=q;invalid.stepFX[3][63]=0xffffffff;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP34",42,&invalid,offsetof(Project,stepFX)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
     invalid=q;invalid.chordFX=4;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP39",42,&invalid,offsetof(Project,handKit)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
     invalid=q;invalid.ride[3].bars=49;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP38",42,&invalid,offsetof(Project,ride)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
     invalid=q;invalid.blend[0].cycle=5;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP37",42,&invalid,offsetof(Project,blend)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
     invalid=q;invalid.detail[3][2][63]=0xa000;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP36",42,&invalid,offsetof(Project,detail)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
     invalid=q;invalid.sound[3][2][63]=0xfa;
-    assert(migration17Write("migration17/session1.dp","DP51",42,&invalid,sizeof invalid));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&invalid,sizeof invalid));
     assert(!readProject(dir,&roundTrip));
     assert(migration17Write("migration17/session1.dp","DP35",42,&invalid,offsetof(Project,sound)));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
-    assert(migration17Write("migration17/session1.dp","DP51",42,&q,sizeof q));
+    assert(migration17Write("migration17/session1.dp","DP52",42,&q,sizeof q));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
 
     remove("migration17/session0.dp");
@@ -192,5 +197,5 @@ static void testMigration17(void){
     remove("migration17/pre15.dp");
     remove("migration17/pre15.tmp");
     assert(dpRmdir(dir)==0);
-    puts("PASS DP21 to DP51 natural migration, Nature extremes, hashes, legacy backup byte equality");
+    puts("PASS DP21 to DP52 natural migration, Nature extremes, hashes, legacy backup byte equality");
 }

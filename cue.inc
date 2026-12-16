@@ -80,7 +80,7 @@ static void cueTouch(int x,int y){
         if(takePending){tell("Finishing the take");return;}
         freeCueSamples(cue.incoming);cue.selected=slot;cue.ready=cue.loaded=0;
         snprintf(cue.directory,sizeof cue.directory,"%s",songDir(slot));
-        cue.loader=threadCreate(prepareCue,NULL,131072,0x34,-2,false);
+        cue.loader=threadCreate(prepareCue,NULL,327680,0x34,-2,false);
         if(!cue.loader){cue.selected=-1;tell("Cannot start cue loader");}
         else tell("Preloading samples and voice");
     }else if(y>=169&&y<211)cue.echo=!cue.echo;

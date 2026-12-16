@@ -4,27 +4,29 @@
 
 Make music offline on a **Nintendo 3DS or 2DS**. Draw a bassline, sing into the mic, chop the last four bars and play the cuts back over your beat.
 
-**[Download the SD pack · 0.51.0 prerelease](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Dub-Pocket-0.51.0-3DS-2DS.zip)** · [FBI QR · app only](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Dub-Pocket-FBI.png) · [Release notes](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.51.0)
+**[Download the SD pack · 0.57.0 prerelease](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/Dub-Pocket-0.57.0-3DS-2DS.zip)** · [Release notes](https://github.com/ughhlarpers/dub-pocket/releases/tag/v0.57.0) · [Player guide](PLAY.md)
 
-One download covers all six models. New systems start in Full, original systems in Lite. [See automatic settings and older-model controls](PLAY.md#automatic-performance).
+| Update the app with FBI | Get the full SD pack |
+| :---: | :---: |
+| [<img src="docs/Dub-Pocket-FBI.png" width="224" alt="FBI QR for the 3DSX app only">](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/dub-pocket.3dsx) | [<img src="docs/Dub-Pocket-SD.png" width="224" alt="Phone QR for the SD ZIP">](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/Dub-Pocket-0.57.0-3DS-2DS.zip) |
+| On the console, open FBI → Remote Install → Scan QR Code. | Scan with a phone or click for the app, 78 songs and offline guide. |
 
-**In the 0.56.0 source build** open Grid > Track > Stage > Write arrangement. Switch patterns and cut lanes on individual steps. Finish on next bar > Keep + play replays your song. Open Mute grid > Loop part and drag across steps to cut or restore instruments while listening. Try No Vacancy in Song packs. Back up projects and samples before upgrading. New DP51 saves need 0.55.0 or later.
+**Back up your projects and samples first.** New saves use DP52 and require 0.57.0 or later. One build covers all six models. [Automatic Full and Lite modes](PLAY.md#automatic-performance).
 
 ## Hear it
 
-[Play chords · 48 seconds](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Chords.mp4) · [Sweep the mix · 40 seconds](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Sweep.mp4) · [Eight instruments · 32 seconds](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Tones.mp4)
+[**Reprise · French house · 122 BPM**](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/Reprise.mp3) · [39-second demo](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/Overdub.mp4) · [Editable session, WAV and MIDI](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/Reprise-session.zip)
 
-| Song | Listen for | Get the session |
-| --- | --- | --- |
-| [Relay Keys · House · 120 BPM](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Relay.mp3) | Short piano echoes, dry drums, strings at 1:36 | [Project, WAV and MIDI](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Relay-Keys-session.zip) |
-| [Avenida · Cumbia · 96 BPM](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Avenida.mp3) | Strings, reeds, brass and an organ solo over hand percussion | [Project, WAV and MIDI](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Avenida-session.zip) |
+Listen at **2:03** for the roll into the drop. Open **Grid → Track → Play → Dub FX**, then choose **Sweep** or **DJ deck**. An echo thrown on the last bar stays there, even when the same pattern appears earlier. [Learn song overdubs](PLAY.md#overdub-song-effects)
 
-Open `PC/Studio-guide.html` from the extracted release ZIP for offline videos, both songs and a searchable manual.
+[Record an arrangement](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/Stage.mp4) · [Edit cuts while looping](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.57.0/Brush.mp4) · [Play chords](https://github.com/ughhlarpers/dub-pocket/releases/download/v0.51.0/Chords.mp4)
+
+Open `PC/Studio-guide.html` from the extracted ZIP for nine videos, seven songs and a searchable manual.
 
 ## Get playing
 
-1. Back up existing projects and samples. Unzip the SD pack and merge its `3ds` folder into the root of your SD card. Keep your own files. New saves use DP47.
-2. Open **Homebrew Launcher → Dub Pocket**. If audio is unavailable, see [DSP setup](PLAY.md#install). For an app-only update use **FBI → Remote Install → Scan QR Code**. The SD pack adds 73 editable songs.
+1. Back up existing projects and samples. Unzip the SD pack and merge its `3ds` folder into the root of your SD card. Keep your own files.
+2. Open **Homebrew Launcher → Dub Pocket**. If audio is unavailable, see [DSP setup](PLAY.md#install). For an app-only update use **FBI → Remote Install → Scan QR Code**. The SD pack adds 78 editable songs.
 3. Tap squares on the **Grid**. Open **Grid → Harmony → Play chords** and try Home, Lift and Pull. **X** arms recording. **Y** undoes an edit.
 4. Open **Grid → Tools → Song → Library → Song packs**. Choose **Relay Keys → Preview**. Tap a section to jump on the next bar. **Back** resumes your song. **Import a copy** keeps the demo for editing.
 5. Try [Throws](PLAY.md#throw-one-hit-into-space) on one instrument, [Sweep](PLAY.md#perform-a-sweep) on the mix or [a different sound in each section](PLAY.md#change-instruments-between-sections).

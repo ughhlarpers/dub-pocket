@@ -1,4 +1,4 @@
-# Dub Pocket 0.56.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.57.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -6,9 +6,20 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 77 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 78 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.56.0 release pack. It includes six tracks and eight short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.57.0 release pack. It includes seven tracks and nine short demonstrations. The app itself only needs the 3ds folder.
+
+## Overdub song effects
+
+1. Open **Grid → Track**. Tap **Play** and then **Dub FX**. The button lights up as **Dub ON**. Tap **Sweep** for filter and resonance or **DJ deck** for rolls, reverses and echo.
+2. Drag on Sweep, then lift. Switch to **DJ deck**. Choose **Roll** or **Reverse** and hold a beat pad. Hold **L** to send a hit to the delay or **R** to echo out. Drag Feedback while holding R. Let a beat play before your first roll or echo out.
+3. Tap **Dub ON** to stop writing. In DJ deck, **Replay** queues the current section from its beginning at the next bar and switches writing off. **Song** returns to Arrange. Select a section and tap **Jump** for another pass.
+4. Start another pass with **Dub FX**. New gestures replace only the controls you touch, at two positions per step. A new sweep leaves the previous rolls and echo alone. Pattern loops can still play underneath. Echo style and beat length apply to the whole project.
+5. **Clear echo** removes throws, echo outs and feedback from the playing section. **Clear slip** removes rolls and reverses. **Clear part** on Sweep clears its sweeps. Y restores a previous edit and can stop playback. Leaving the song and DJ pages or stopping playback disarms writing.
+6. Save the project. **Export track** prints the song with the overdubs. **Export loop** stays with the pattern. Duplicating or moving a section carries its FX with it. Writing a replacement arrangement in Stage replaces its overdubs too.
+
+Try **Song packs → Reprise → Import a copy**. Listen at 2:03 and 3:08. The same four patterns recur with different transitions.
 
 ## Play chords by ear
 
@@ -558,7 +569,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP51. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP52. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 

@@ -105,7 +105,40 @@ static void deckLevel(int x){
     synth.feedbackTouch=level+1;
     if(deckFeedback==1){project.feedback=level;changed();}
 }
+static void trackFXAction(int action,int lane){
+    if(action==0){
+        if(!synth.songWrite){
+            checkpoint();switchPattern(&history[(oldest+histories-1)%12],synth.homePattern);
+        }
+        synth.songWrite=!synth.songWrite;
+        tell(synth.songWrite?"Dub ON / moves stay here in the song":"Dub off / replaying song moves");
+    }else if(action==1){
+        page=lane==0?DJ_PAGE:lane==1?SWEEP_PAGE:ARRANGE;
+    }else{
+        checkpoint();switchPattern(&history[(oldest+histories-1)%12],synth.homePattern);
+        synth.songWrite=0;
+        for(int i=0;i<512;i++){
+            SongPoint *pt=&project.songFX[synth.trackIndex-1][i];
+            if(!lane)pt->sweep=0;
+            else if(lane==1){pt->echo=0;pt->slip&=15;}
+            else pt->slip&=16;
+        }
+        tell("Cleared this FX lane in current part / Y undo");
+    }
+}
 static void djAction(int x,int y){
+    if(synth.trackIndex){
+        if(y>=76&&y<102){trackFXAction(x/108,1);return;}
+        if(y>=153&&y<181){
+            if(x<108){
+                synth.nextPart=synth.trackIndex;synth.songWrite=0;
+                tell("Dub off / replay this part on next bar");
+            }else trackFXAction(x/108,2);
+            return;
+        }
+        if(y>=102&&y<126&&x>=82){deckFeedback=2;deckLevel(x);return;}
+        if(y>=23&&y<50&&x<65){page=ARRANGE;return;}
+    }
     if(y>=23&&y<50){
         if(x<65){page=FX;return;}
         if(x>=220){page=XY_PAGE;return;}

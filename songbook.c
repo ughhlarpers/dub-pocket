@@ -10,7 +10,7 @@ void arrangeFamily(Project *p){
         {0,4,1,28},{0,4,1,8},{0,8,0,0},{1,4,2,0},
         {2,4,3,0},{3,2,0,0},{0,4,1,0},{1,2,1,5}
     };
-    memset(p->muteSteps,0,sizeof p->muteSteps);
+    memset(p->muteSteps,0,sizeof p->muteSteps);memset(p->songFX,0,sizeof p->songFX);
     memcpy(p->sections,form,sizeof(form));p->sectionCount=sizeof(form)/sizeof(form[0]);
 }
 #include "genres.inc"

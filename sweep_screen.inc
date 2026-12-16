@@ -7,9 +7,9 @@ static void sweepBottom(Screen s,const Panel *v){
     for(int i=0;i<4;i++)button(s,i*80,23,80,32,names[i],m==i);
     if(v->sweepPlay)m=v->sweepEffect;
     rect(s,2,57,316,122,WELL);
-    button(s,0,180,106,30,v->sweepArm?"Writing":"Write",v->sweepArm);
-    button(s,106,180,108,30,v->sweepPlay?"Replay":"Loop",v->p.rides[v->p.activePattern].on);
-    button(s,214,180,106,30,"Clear",0);
+    button(s,0,180,106,30,v->trackIndex?(v->songWrite?"Dub ON":"Dub FX"):v->sweepArm?"Writing":"Write",v->trackIndex?v->songWrite:v->sweepArm);
+    button(s,106,180,108,30,v->trackIndex?"DJ deck >":v->sweepPlay?"Replay":"Loop",!v->trackIndex&&v->p.rides[v->p.activePattern].on);
+    button(s,214,180,106,30,v->trackIndex?"Clear part":"Clear",0);
     for(int i=0;i<17;i++)for(int j=0;j<9;j++){
         int x=10+299*i/16,y=66+103*j/8;
         rect(s,x,y,2,2,MID);

@@ -31,7 +31,7 @@ const char *timbreName(int bank,int lane){
 }
 static const uint8_t starterMutes[]={28,0,5,0};
 void arrangeDefaults(Project *p){
-    memset(p->muteSteps,0,sizeof p->muteSteps);
+    memset(p->muteSteps,0,sizeof p->muteSteps);memset(p->songFX,0,sizeof p->songFX);
     p->sectionCount=4;
     for(int i=0;i<4;i++)p->sections[i]=(Section){p->activePattern,2,i==2?2:0,starterMutes[i]};
     memset(p->level,100,5);memset(p->pan,50,5);
@@ -70,7 +70,7 @@ void stopTrack(Engine *e,Project *p){
     switchPattern(p,e->homePattern);
     e->liveNow=e->liveNext=0;
     e->callWrite=0;e->callOwner=0;
-    e->loopPart=e->nextPart=0;e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
+    e->songWrite=0;e->loopPart=e->nextPart=0;e->trackIndex=0;e->playing=0;e->pending=0;e->step=-1;e->remaining=0;
 }
 void startTrack(Engine *e,Project *p){
     stopTrack(e,p);
@@ -110,7 +110,7 @@ int keepStage(Engine *e,Project *p){
     // Fully muted lanes remain ordinary Arrange buttons. Only varying
     // lanes need per-step data, so section mute/unmute still works.
     p->mute=0;
-    memset(p->muteSteps,0,sizeof p->muteSteps);
+    memset(p->muteSteps,0,sizeof p->muteSteps);memset(p->songFX,0,sizeof p->songFX);
     for(int i=0;i<s->count;i++){
         int fixed=31,n=s->form[i].bars*16;
         for(int j=0;j<n;j++)fixed&=e->stageMutes[i][j];
@@ -347,7 +347,7 @@ void makeFamily(Project *p){
         }
         switchPattern(p,original);
     }
-    if(starterForm)memset(p->muteSteps,0,sizeof p->muteSteps);
+    if(starterForm){memset(p->muteSteps,0,sizeof p->muteSteps);memset(p->songFX,0,sizeof p->songFX);}
     if(starterForm)for(int i=0;i<4;i++)p->sections[i]=(Section){i,p->bars,0,0};
 }
 static int due(int code,int pass){
@@ -1288,6 +1288,27 @@ int setEchoOut(Engine *e,const Project *p,int held){
     if(!e->repeatReady||!e->playing||!echoGate(e,p,1))return 0;
     e->echoPressed=1;return 1;
 }
+// Capture only live input. Untouched lanes keep their earlier pass.
+// Playback never feeds a pattern gesture back into the arrangement.
+static void songMotion(Engine *e,Project *p){
+    e->songRead=(SongPoint){0};
+    if(!e->playing||!e->trackIndex||e->step<0)return;
+    int i=e->sectionBar*32+(e->step&15)*2+e->breathSub/2;
+    SongPoint *cell=&p->songFX[e->trackIndex-1][i],pt=*cell;
+    if(e->songWrite){
+        Sweep *s=&e->sweep;
+        if(s->down)pt.sweep=1+s->mode*10201+s->x*101+s->y;
+        if(e->repeatReady&&e->repeatDivision)
+            pt.slip=(pt.slip&16)|(e->repeatDivision+4*e->repeatMode);
+        if(e->throwD)pt.slip|=16;
+        if(e->echoPressed)pt.echo|=128;
+        if(e->feedbackTouch)pt.echo=(pt.echo&128)|e->feedbackTouch;
+        if(pt.sweep!=cell->sweep||pt.slip!=cell->slip||pt.echo!=cell->echo){
+            *cell=pt;e->songEdits++;
+        }
+    }
+    e->songRead=pt;
+}
 static void echoMotion(Engine *e,Project *p){
     int k=p->activePattern;
     EchoRide *r=&p->echoes[k];
@@ -1300,6 +1321,8 @@ static void echoMotion(Engine *e,Project *p){
         if(e->feedbackWrite&&e->feedbackTouch)*cell=(*cell&128)|e->feedbackTouch;
         value=*cell;
     }
+    if(e->songRead.echo&127)value=(value&128)|(e->songRead.echo&127);
+    value|=e->songRead.echo&128;
     e->feedbackRead=e->feedbackTouch?e->feedbackTouch:(value&127);
     // Adjacent patterns can both hold Out at the seam. A new recorded
     // hold catches the incoming boundary even when there was no dry cell.
@@ -1333,6 +1356,7 @@ static void repeatBlock(Engine *e,Project *p,int16_t *out,int frames){
         if(cmd&&e->slipWrite)lane->point[pos]=cmd;
         if(!cmd)cmd=lane->point[pos];
     }
+    if(!e->repeatDivision&&(e->songRead.slip&15))cmd=e->songRead.slip&15;
     if(cmd!=e->slipTarget){e->slipTarget=cmd;e->repeatSpent=0;}
     int mode=cmd>4,division=cmd-mode*4;
     if(!e->repeatLength&&cmd&&!e->repeatSpent)captureRepeat(e,p->bpm,division,mode);
@@ -1558,7 +1582,12 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         int n=frames<SPAN?frames:SPAN;
         if(e->playing){
             double boundary=0;
-            if(e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->echoes[p->activePattern].on||p->slips[p->activePattern].on||p->rides[p->activePattern].on||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
+            int songClock=e->songWrite;
+            if(e->trackIndex&&e->step>=0){
+                const SongPoint *s=&p->songFX[e->trackIndex-1][32*e->sectionBar+2*(e->step&15)];
+                songClock|=s[0].echo|s[0].slip|s[0].sweep|s[1].echo|s[1].slip|s[1].sweep;
+            }
+            if(songClock||e->breathWrite==BREATH_WRITING||p->breathReplay||e->liveVox||p->echoes[p->activePattern].on||p->slips[p->activePattern].on||p->rides[p->activePattern].on||p->throws[p->activePattern].on||p->ambience.replay[p->activePattern]){
                 boundary=(BREATH_POINTS-1-e->breathSub)*e->breathQuarter;
                 while(e->breathSub<BREATH_POINTS-1&&e->remaining<=boundary){
                     e->breathSub++;sampleBreath(e,p);boundary-=e->breathQuarter;
@@ -1577,6 +1606,9 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
             if(n>until)n=until;
             e->remaining-=n;
         }
+        songMotion(e,p);
+        int hand=e->throwD;
+        if(!hand&&(e->songRead.slip&16)){e->throwD=1;send+=.74f;}
         echoMotion(e,p);
         if(e->callFlash>0)e->callFlash-=n;
         const Video *film=&p->video[p->activePattern];
@@ -1835,8 +1867,9 @@ void render(Engine *e,Project *p,int16_t *out,int frames){
         else{out[2*i]=pcm(signal[0]);out[2*i+1]=pcm(signal[1]);}
         }
         repeatBlock(e,p,out,n);
-        if(e->sweep.down||e->sweep.wet||e->sweepDisplay.effect||p->rides[p->activePattern].on)
+        if(e->songRead.sweep||e->sweep.down||e->sweep.wet||e->sweepDisplay.effect||p->rides[p->activePattern].on)
             processSweep(e,p,out,n);
+        e->throwD=hand;
         for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)
             e->peak[ch]=maximum(e->peak[ch],fabsf(out[2*i+ch]/32768.f));
         out+=2*n;frames-=n;

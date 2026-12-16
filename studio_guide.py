@@ -72,6 +72,8 @@ if args.session:
         clips.insert(0, ("Stage.mp4", "Stage", "Grid > Track > Stage. Watch the lane cuts and pattern switch. At 0:17 Keep + play replays the performance. Tap an amber step in Mute grid to bring it back."))
     if (args.session / "Brush.mp4").is_file():
         clips.insert(0, ("Brush.mp4", "Mute grid", "Grid > Track > Mute grid > Loop part. At 0:04 drag across Kick, then Bass at 0:08. Exit loop lets the next section play at 0:16."))
+    if (args.session / "Overdub.mp4").is_file():
+        clips.insert(0, ("Overdub.mp4", "Song FX", "Grid > Track > Play > Dub FX. At 0:16 the same section replays hands-free. At 0:32 the song moves on."))
     for i, (_, label, hint) in enumerate(clips):
         parts.append(f'<button class="pick" data-clip="{i}" aria-pressed="{str(i == 0).lower()}">{label}</button>')
     parts.append(f'<p id="hint">{clips[0][2]}</p><small>Scripted PC performances · Original engine audio</small></div><div>')
@@ -83,6 +85,8 @@ else:
 parts.append('</div></section><nav><a href="#install">Installation</a><a href="#chords">Play chords</a><a href="#preview">Song packs</a><a href="#sweep">Live effects</a></nav>')
 if args.session:
     parts.append('<div class="songs">')
+    if (args.session / "Reprise.mp3").is_file():
+        parts.append(f'<figure><figcaption>Reprise / French house / 122 BPM</figcaption><audio controls preload="metadata" src="{embedded(args.session/"Reprise.mp3","audio/mpeg")}"></audio></figure>')
     if (args.session / "No-Vacancy.mp3").is_file():
         parts.append(f'<figure><figcaption>No Vacancy / French house / 124 BPM</figcaption><audio controls preload="metadata" src="{embedded(args.session/"No-Vacancy.mp3","audio/mpeg")}"></audio></figure>')
     if (args.session / "Minuit.mp3").is_file():

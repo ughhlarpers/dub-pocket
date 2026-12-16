@@ -68,7 +68,7 @@ static void gridDial(Screen s,int x,const char *name,int value,int tint){
 }
 static void djBottom(Screen s,const Panel *v){
     const Project *p=&v->p;
-    button(s,0,23,65,27,"< FX",0);button(s,65,23,77,27,"Roll",!p->djSlip);
+    button(s,0,23,65,27,v->trackIndex?"< Song":"< FX",0);button(s,65,23,77,27,"Roll",!p->djSlip);
     button(s,142,23,78,27,"Reverse",p->djSlip);button(s,220,23,100,27,"XY pad >",0);
     const char *modes[]={"Classic","Clean","Tape","Space"};
     const char *beats[]={"3/4 beat","1 beat","1/2 beat","1/3 beat"};
@@ -78,8 +78,8 @@ static void djBottom(Screen s,const Panel *v){
     button(s,0,50,160,26,label,0);
     snprintf(label,sizeof label,"Time  %s >",beats[p->djBeat]);
     button(s,160,50,160,26,label,0);
-    button(s,0,76,108,26,"Write echo",v->echoArm);
-    button(s,108,76,108,26,"Echo loop",p->echoes[p->activePattern].on);
+    button(s,0,76,108,26,v->trackIndex?(v->songWrite?"Dub ON":"Dub FX"):"Write echo",v->trackIndex?v->songWrite:v->echoArm);
+    button(s,108,76,108,26,v->trackIndex?"Sweep >":"Echo loop",!v->trackIndex&&p->echoes[p->activePattern].on);
     button(s,216,76,104,26,"Clear echo",0);
     int level=v->feedbackRead?v->feedbackRead-1:p->feedback;
     snprintf(label,sizeof label,"FEEDBACK %d",level);
@@ -87,8 +87,9 @@ static void djBottom(Screen s,const Panel *v){
     rect(s,86,113,223,3,MID);rect(s,86,113,1+222*level/85,3,MINT);
     rect(s,85+222*level/85,107,3,15,AMB);
     button(s,0,126,160,27,"Hold echo / L",v->djThrow);button(s,160,126,160,27,"Echo out / R",v->djOut);
-    button(s,0,153,108,28,"Write slip",v->slipArm);
-    button(s,108,153,108,28,v->slipReplay?(v->slipReplay>4?"Reverse":"Roll"):"Slip loop",p->slips[p->activePattern].on);
+    snprintf(label,sizeof label,"Replay %02d",v->trackIndex);
+    button(s,0,153,108,28,v->trackIndex?label:"Write slip",v->trackIndex?v->nextPart==v->trackIndex:v->slipArm);
+    button(s,108,153,108,28,v->trackIndex?"Song >":v->slipReplay?(v->slipReplay>4?"Reverse":"Roll"):"Slip loop",!v->trackIndex&&p->slips[p->activePattern].on);
     button(s,216,153,104,28,"Clear slip",0);
     for(int i=0;i<4;i++){
         int rev=v->slipReplay&&v->repeatDivision==i+1?v->slipReplay>4:p->djSlip;

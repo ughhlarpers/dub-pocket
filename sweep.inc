@@ -103,6 +103,10 @@ static void processSweep(Engine *e,Project *p,int16_t *out,int n){
         if(down&&e->sweepWrite)ride->point[i]=pt;
         if(!down)pt=ride->point[i];
     }
+    if(!down&&e->songRead.sweep){
+        unsigned v=e->songRead.sweep-1;
+        pt=(SweepPoint){1+v/10201,(v/101)%101,v%101};
+    }
     SweepPoint last=e->sweepDisplay;
     if(pt.effect)last=pt;
     if(last.effect){
