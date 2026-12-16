@@ -45,3 +45,9 @@ The grid's hands-on motion recording takes a cue from the Pocket Operator's Writ
 After a native build, run `python package_sd.py` to write the install ZIP under `build/`. It contains the bundled editable song packs, the PC transfer tool and the player guide. Use `python studio_guide.py build/Studio-guide.html` to generate the offline illustrated player guide, then pass `--studio-guide build/Studio-guide.html` to the packager. The guide generator accepts optional `--song`, `--comparison` and `--filter-demo` WAVs plus a `--video` MP4 for offline playback.
 
 GitHub Actions runs the host checks and builds a separate SD package with a pinned devkitPro Docker image. The downloadable CI artifact corresponds to that revision. Versioned player builds are under Releases.
+
+## Recorded set stress test on Windows
+
+From an empty scratch folder with 600 MB free, use an x64 Visual Studio developer prompt and run `path-to-repo\checks\live_set.cmd path-to-voice.lib`. Supply an x64 static library containing speech.c and the pinned Flite voices. Keep assertions enabled. The script requires Python and expects a fresh folder so the first music take ends in 00001.
+
+The test uses the production mixer and recorder, Win32 event and thread adapters, synchronous song loading, scripted controls and both framebuffer draws. It forces three writer pauses, then compares the recorded body to the raw mixer stream using SHA-256. Separate short runs exercise a full queue and retries during body and tail writes. This accelerated test cannot measure console deadlines, SD performance, microphone input or physical controls. Run the 30-minute test in PLAY.md on hardware.

@@ -1,4 +1,4 @@
-# Dub Pocket 0.57.1 · Nintendo 3DS and 2DS
+# Dub Pocket 0.60.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -8,7 +8,7 @@
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 78 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.57.1 release pack. It includes seven tracks and nine short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.60.0 release pack. It includes seven tracks and nine short demonstrations. The app itself only needs the 3ds folder.
 
 ## Overdub song effects
 
@@ -100,13 +100,17 @@ If the model lookup fails, the app asks the system whether it has the faster CPU
 
 Tap the model row to cycle **Auto → Lite → Full → Auto** for this launch. Lite keeps the automatic protections and slows idle visuals. Full turns off the adaptive changes. Nothing here edits your song.
 
-**Save a test report.** Open Record → Audio check → Reset counters. Play a song and record a take. Finish the take, wait for the WAV to save, then return and tap Save report. Find the next numbered `Audio-check-0001.txt` in `/3ds/dub-pocket/exports/`. It contains counters and the console model, without audio, project names or lyrics. It stays offline.
+**Record the 30-minute test set.** Install the full SD pack with its original imports. Leave at least 300 MB free after installation. Plug in the console, keep the lid open and start at low volume. Under Record, open Audio check. Leave the profile on Auto. Tap **30 min set**, then **Start + Rec**. This saves the current song and resets the counters. It uses eight example songs directly from imports without taking up library slots.
+
+Leave the controls alone for a comparable run. The set adds delay and room throws, changes tempo seven times and ends with Tracking. Wait for the recording to finish saving, then press B twice and save the report. If a song fails to load, press X to retry and note the time. Select ends recording early. The WAV and report are in the exports folder.
+
+**Save a test report.** Open Record → Audio check → Reset. Play a song and record a take. Finish the take, wait for the WAV to save, then return and tap Save report. Find the next numbered `Audio-check-0001.txt` in `/3ds/dub-pocket/exports/`. It contains counters and the console model, without audio, project names or lyrics. It stays offline.
 
 Seconds rendered measures delivered mix blocks, including silence. Seconds playing and recording count only their respective active blocks. A peak above 100% means one mix block took longer than the time it covers. A queued buffer can cover a slow block. Check Empty queue events and listen for interruptions. Note any audible problem even if all counters look fine. A take can stop early when the SD card falls behind. The report counts those stops separately.
 
 **Older app and newer project.** If Library shows Update required, back up the card and use a build that supports that song. Check SD means Dub Pocket could not safely read the file. Both rotating saves stay protected. This protection starts in 0.57.1. Keep older versions away from newer projects.
 
-**Quick check** — Play Tracking with VHS on. Reset counters in Audio check, let it run for 30 seconds, then look at Empty queue events. The target is zero. If you hear glitches, note the model, profile, Peak block and Empty queue events.
+**Quick check** — Play Tracking with VHS on. Reset in Audio check, let it run for 30 seconds, then look at Empty queue events. The target is zero. If you hear glitches, note the model, profile, Peak block and Empty queue events.
 
 ## VHS
 
@@ -373,7 +377,7 @@ Open **Grid > New > Open saved songs > Song packs**. Import a song, then use **G
 
 1. For the demo, import **01 After**, **02 Loop**, **03 Skip** and **04 North** through **Grid > New > Open saved songs > Song packs**. You can also use your own songs. Each plays its saved Track arrangement.
 2. Open **Record > Album**. Choose an empty draft using the title at the top. Tap **Add songs** and tap the songs in order, then **Done**. Move the selected entry left or right if needed.
-3. Tap **Play set**. The first song loads, then the next song loads in the background. Read the next title and bars remaining on the touch screen. The player changes tempo on the incoming downbeat. The previous delay and room continue across the change. Echo on adds a throw over the last beat. Echo off skips that throw.
+3. Tap **Set + Rec** to record from the first beat through the last song and its effects tail. Select ends the recording early. The SD meter shows audio waiting to be written. Red means the writer is falling behind. For playback alone, tap **Play set**. The first song loads, then the next song loads in the background. Read the next title and bars remaining on the touch screen. The player changes tempo on the incoming downbeat. The previous delay and room continue across the change. Echo on adds a throw over the last beat. Echo off skips that throw.
 4. **A** holds the current arrangement section. Tap again to let it advance. **X** queues the loaded song for the next bar. Press X again to cancel before the downbeat. If loading runs late, the last section repeats. If loading fails, check the files and tap X to retry.
 5. Hold **L** for echo or **R** for room. **Select** starts or finishes a stereo take. Press it before the first change to record across songs. The file uses the song and tempo at the start of recording. Wait for the take to finish saving. Press **B** twice to exit. Your original song stays in the editor.
 
@@ -561,7 +565,7 @@ Open **Kit → Sound edit**, tap a lane and try any bank. Press has a hard kick,
 
 ## Recover an earlier song
 
-Keep a separate copy of projects and samples before installing. On first save of an older song, Dub Pocket keeps its original project file as **pre15.dp** in the song folder. To recover it, open the upgraded song, then **Record → Audio check → Open pre-15 copy**. Recovery needs a free slot and keeps the current song. If a different pre-upgrade file already exists, it is kept under a numbered name such as pre15-001.dp. The backup references existing samples. It does not contain the WAVs. New 0.15 songs use two rotating saves and have no pre-upgrade copy.
+Keep a separate copy of projects and samples before installing. On first save of an older song, Dub Pocket keeps its original project file as **pre15.dp** in the song folder. To recover it, open the upgraded song, then **Record → Audio check → Open backup**. Recovery needs a free slot and keeps the current song. If a different pre-upgrade file already exists, it is kept under a numbered name such as pre15-001.dp. The backup references existing samples. It does not contain the WAVs. New 0.15 songs use two rotating saves and have no pre-upgrade copy.
 
 ## Start playing in two taps
 
@@ -826,7 +830,7 @@ Four chop pads divide the assigned sound into equal time slices. Tap a chop to a
 
 ## Record and reopen
 
-**Record → Record take**, or SELECT, captures the live stereo mix including pad hits, vocals, sirens, mutes, filter movement, and returns. Press SELECT again or tap **Save take**. The mixer streams stereo PCM to an SD writer through an eight-second buffer. The per-take limit is one hour, about 7.9 MB per minute. Finishing adds a two-second tail. If the card stalls long enough to fill the buffer, recording ends at the last complete mix block and saves that continuous portion. An SD write failure keeps pending audio in memory for **Retry save take**. After an interrupted shutdown, **Recover takes** can finalize complete PCM frames already on the card. **Audio check** shows mix time as a percentage of a block, empty queue events and the SD backlog. Reset the counters before a hardware run.
+**Record → Record take**, or SELECT, captures the live stereo mix including pad hits, vocals, sirens, mutes, filter movement, and returns. Press SELECT again or tap **Save take**. The mixer streams stereo PCM to an SD writer through an eight-second buffer. The per-take limit is one hour, about 7.9 MB per minute. Finishing adds two to twelve seconds for effects to fade. If the card stalls long enough to fill the buffer, recording ends at the last complete mix block and saves that continuous portion. An SD write failure keeps pending audio in memory for **Retry save take**. After an interrupted shutdown, **Recover takes** can finalize complete PCM frames already on the card. **Audio check** shows mix time as a percentage of a block, empty queue events and the SD backlog. Reset the counters before a hardware run.
 
 **Export loop** renders exactly the current 1, 2, or 4 bars at the project tempo, rounded to the nearest whole audio frame. It includes sequenced chops, vocals, motion, mutes, and project FX. The renderer warms up the returns and joins the endpoints over the last 72 samples. Use Save Take for improvised hits and throws.
 

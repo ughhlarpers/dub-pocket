@@ -60,7 +60,7 @@ static void spool(void *arg){
 failed:
     closeTakeFile(&r->disk);atomic_store(&r->ioFailed,1);
 }
-int beginRecorder(Recorder *r,const char *dir,const char *title,int bpm){
+int prepareRecorder(Recorder *r,const char *dir,const char *title,int bpm){
     if(atomic_load(&r->state)!=TAKE_IDLE||r->worker)return 0;
     if(!r->ring)r->ring=malloc(TAKE_BUFFER*4);
     if(!r->tailPCM)r->tailPCM=malloc(TAKE_TAIL_MAX*4);
@@ -73,12 +73,24 @@ int beginRecorder(Recorder *r,const char *dir,const char *title,int bpm){
     if(!r->worker){
         closeTakeFile(&r->disk);remove(r->disk.wav.partial);atomic_store(&r->state,TAKE_IDLE);return 0;
     }
-    atomic_store(&r->state,TAKE_LIVE);return 1;
+    return 1;
+}
+// Prepare the file and worker without holding the audio lock. Start recording
+// and switch to the live set in a single locked handoff before block zero.
+void startPreparedRecorder(Recorder *r){
+    if(atomic_load(&r->state)==TAKE_STARTING)atomic_store(&r->state,TAKE_LIVE);
+}
+int beginRecorder(Recorder *r,const char *dir,const char *title,int bpm){
+    if(!prepareRecorder(r,dir,title,bpm))return 0;
+    startPreparedRecorder(r);return 1;
 }
 // Called under the synth lock, precisely between two complete mix blocks.
 void stopRecorder(Recorder *r,const Engine *synth,const Project *p){
     if(atomic_load(&r->state)!=TAKE_LIVE)return;
     r->tail=*synth;r->project=*p;
+    // The recorder must never follow a pointer back into a live mic block.
+    r->tail.liveVox=NULL;
+    r->tail.throwD=r->tail.throwR=r->tail.sweep.down=0;
     atomic_store(&r->state,TAKE_END);LightEvent_Signal(&r->wake);
 }
 void checkRecorderRoom(Recorder *r,const Engine *synth,const Project *p,int frames){

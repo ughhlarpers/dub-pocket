@@ -16,6 +16,8 @@ typedef struct {
     Project project;
     int tailReady,tailSent,ok,stalled,maxBuffered;
 } Recorder;
+int prepareRecorder(Recorder *r,const char *dir,const char *title,int bpm);
+void startPreparedRecorder(Recorder *r);
 int beginRecorder(Recorder *r,const char *dir,const char *title,int bpm);
 void stopRecorder(Recorder *r,const Engine *synth,const Project *p);
 void checkRecorderRoom(Recorder *r,const Engine *synth,const Project *p,int frames);

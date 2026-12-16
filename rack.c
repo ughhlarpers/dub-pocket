@@ -386,7 +386,15 @@ void drawBottom(uint8_t *fb,const Panel *v){
     }
     if(v->page==SET_PAGE){
         snprintf(b,sizeof b,"LIVE SET   %02d / %02d",v->setIndex+1,v->setCount);
-        type(s,8,9,b,MINT,1);type(s,242,9,v->recording?"REC":"SELECT REC",v->recording?RED:DIM,1);
+        type(s,8,9,b,MINT,1);
+        if(v->recording){
+            snprintf(b,sizeof b,"REC %02d:%02d",v->seconds/60,v->seconds%60);
+            type(s,134,9,b,RED,1);
+            type(s,207,9,"SD",DIM,1);
+            int fill=v->bufferMs/90;if(fill>88)fill=88;
+            rect(s,224,9,88,6,MID);
+            if(fill>0)rect(s,224,9,fill,6,fill>=66?RED:fill>=44?AMB:MINT);
+        }else type(s,242,9,v->playing?"SELECT REC":"SET ENDED",DIM,1);
         type(s,9,30,v->p.songName,TXT,2);
         int elapsed=v->sectionBar;
         for(int i=0;i<v->trackIndex-1;i++)elapsed+=v->p.sections[i].bars;
@@ -401,7 +409,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,0,158,160,45,"L / Echo",v->liveNext);
         button(s,160,158,160,45,"R / Room",v->liveNow);
         button(s,0,205,160,35,v->setEnd?"Confirm exit":"B / Exit",v->setEnd);
-        button(s,160,205,160,35,v->recording?"Save take":"Record",v->recording);
+        button(s,160,205,160,35,v->takeState==4?"Retry save":v->takeState==3?"Saving FX tail":v->recording?"Save take":v->playing?"Record":"Finished",v->recording);
         return;
     }
     if(v->editingText){phraseScreen(s,&v->draft);return;}
@@ -777,7 +785,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         if(v->albumJob)snprintf(b,sizeof b,"Cancel export  /  %d of %d  /  %d%%",v->jobTrack+1,v->jobTracks,v->jobPercent);
         else snprintf(b,sizeof b,"Export album  /  %d tracks",v->album.count);
         if(v->albumJob)button(s,0,177,320,33,b,1);
-        else{button(s,0,177,160,33,"Play set",1);button(s,160,177,160,33,"Export album",0);}
+        else{button(s,0,177,100,33,"Play set",1);button(s,100,177,112,33,"Set + Rec",0);button(s,212,177,108,33,"Export album",0);}
     }else if(v->page==ALBUM_PICK){
         button(s,0,23,92,26,"< Done",0);snprintf(b,sizeof b,"Shelf %d/4",v->shelf+1);type(s,101,32,b,TXT,1);
         button(s,180,23,70,26,"<",0);button(s,250,23,70,26,">",0);
@@ -1123,7 +1131,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             snprintf(b,sizeof b,"%d%s",values[i],i<2?"%":i>=4?" ms":"");
             type(s,202,y+5,b,i==2&&values[i]?AMB:TXT,1);
         }
-        button(s,0,175,152,35,"Reset counters",0);button(s,152,175,168,35,"Open pre-15 copy",0);
+        button(s,0,175,86,35,"Reset",0);button(s,86,175,112,35,v->checkConfirm?"Start + Rec":"30 min set",v->checkConfirm);button(s,198,175,122,35,"Open backup",0);
     }else if(v->page==REC){
         button(s,4,23,128,22,"Audio check >",0);button(s,132,23,70,22,"Guide",0);button(s,202,23,116,22,"Recover takes",0);
         if(v->takeState==4)strcpy(b,"Retry save take");else if(v->takeState==3)strcpy(b,"Finishing WAV");

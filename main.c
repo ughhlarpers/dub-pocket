@@ -1,6 +1,7 @@
 #include <3ds.h>
 #include "rack.h"
 #include "audio_report.h"
+#include "soundcheck.h"
 #include "grain.h"
 #include "guide.h"
 static int lesson;
@@ -28,7 +29,7 @@ static MixHistory past;
 static LiveRange grab;
 static int jobLive,printLive;
 static SetRun concert;
-static int setActive,setMode;
+static int setActive,setMode,setRecord,checkConfirm;
 static Recorder tape;
 #define capturing (atomic_load(&tape.state)==TAKE_LIVE)
 #define takePending (atomic_load(&tape.state)==TAKE_END||atomic_load(&tape.state)==TAKE_RETRY)
@@ -161,7 +162,10 @@ static void stream(void *arg){
         if(listening)render(live,&listening->song,out,BLOCK);
         else if(setActive){
             checkRecorderRoom(&tape,&concert.engine,&concert.song,BLOCK);
-            renderSet(&concert,out,BLOCK);past.marks=0;
+            int handD=live->throwD,handR=live->throwR;
+            if(setRecord==2)soundMoves(&concert);
+            renderSet(&concert,out,BLOCK);
+            live->throwD=handD;live->throwR=handR;past.marks=0;
         }else{
         checkRecorderRoom(&tape,&synth,&project,BLOCK);
         if(micRing){
@@ -180,6 +184,7 @@ static void stream(void *arg){
             stereo[0][i]=a;stereo[1][i]=b;
         }
         feedRecorder(&tape,out,BLOCK);
+        if(setActive&&!live->playing&&capturing)stopRecorder(&tape,live,&concert.song);
         u64 ticks=svcGetSystemTick()-mixStart;
         mixPct=(int)(100*ticks/(SYSCLOCK_ARM11*(u64)BLOCK/SR));if(mixPct>mixPeak)mixPeak=mixPct;
         int recording=capturing;
@@ -303,7 +308,7 @@ static void record(void){
     if(state==TAKE_END){tell("Finishing take and echo tail");return;}
     if(state==TAKE_LIVE){
         LightLock_Lock(&lock);stopRecorder(&tape,setActive?&concert.engine:&synth,setActive?&concert.song:&project);LightLock_Unlock(&lock);
-        tell("Saving take and two-second tail");return;
+        tell("Saving take and FX tail");return;
     }
     char title[sizeof project.songName];
     LightLock_Lock(&lock);
@@ -613,7 +618,7 @@ static void albumTouch(int x,int y){
         albumPage=albumSelected/8;keepAlbum(&previous);
     }else if(y>=177&&y<210){
         if(writer&&jobType==4){atomic_store(&jobCancel,1);tell("Cancelling album render");}
-        else if(x<160)startConcert(plan);else startAlbumJob();
+        else if(x<212)startConcert(plan,x>=100);else startAlbumJob();
     }
 }
 static void renameSong(void){
@@ -1588,7 +1593,16 @@ static void touch(int x,int y){
             LightLock_Lock(&lock);cycleProfile(&perf);LightLock_Unlock(&lock);
             tell(perf.choice==2?"Full / automatic protection off":perf.choice?"Lite / slower display, stereo stays on":"Auto / console profile restored");
         }
-        else if(y>=175&&y<210&&x>=152){
+        else if(y>=175&&y<210&&x>=86&&x<198){
+            if(checkConfirm){
+                checkConfirm=0;
+                AlbumPlan plan={0};plan.count=SOUND_SONGS;
+                startConcert(&plan,2);
+            }else{
+                checkConfirm=300;tell("30 min WAV / need 250 MB / tap again to start");
+            }
+        }
+        else if(y>=175&&y<210&&x>=198){
             static Project old;
             if(songBusy())return;
             if(!readBackup(songDir(songSlot),&old)){tell("No pre-15 backup for this song");return;}
@@ -2875,6 +2889,9 @@ int main(void){
         if(synth.grains.holdOrder)panel.p.texture.order=synth.grains.holdOrder-1;
         }else panel.p.activePattern=project.activePattern;
         panel.step=synth.step;panel.playing=synth.playing;panel.motionWrite=synth.writeMotion;
+        if(checkConfirm>0)checkConfirm--;
+        if(page!=HEALTH)checkConfirm=0;
+        panel.checkConfirm=checkConfirm>0;
         if(page==HEALTH){
             panel.mixPct=mixPct;panel.mixPeak=mixPeak;panel.queueEmpty=queueEmpty;panel.maxVoices=maxVoices;
             int lag=atomic_load(&tape.produced)-atomic_load(&tape.consumed);
