@@ -79,12 +79,21 @@ static uint32_t hash(const Project *p,size_t bytes){
     return h;
 }
 typedef struct {char magic[4];uint32_t seq,sum;Project p;} Save;
-static int slot(const char *dir,int i,Save *s){
+static int checkSlot(const char *dir,int i,Save *s){
     char path[320];
     if(i==2)snprintf(path,sizeof(path),"%s/pre15.dp",dir);
     else snprintf(path,sizeof(path),"%s/session%d.dp",dir,i);
-    FILE *f=fopen(path,"rb");if(!f)return 0;
-    memset(s,0,sizeof(*s));size_t size=fread(s,1,sizeof(*s),f);fclose(f);
+    FILE *f=fopen(path,"rb");
+    if(!f)return errno==ENOENT?SONG_UNREADABLE:SONG_IO;
+    memset(s,0,sizeof(*s));
+    size_t size=fread(s,1,sizeof(*s),f);
+    int extra=fgetc(f),error=ferror(f);
+    if(fclose(f)||error)return SONG_IO;
+    // A newer writer can leave a perfectly good older copy in the other
+    // slot. Never rotate into the unknown file, even when the other loads.
+    if(size>=4&&!memcmp(s->magic,"DP",2)&&memcmp(s->magic,"DP52",4)>0)
+        return SONG_NEWER;
+    if(extra!=EOF)return SONG_IO;
     const size_t oldBytes=(offsetof(Project,breath)+1u)&~(size_t)1;
     int legacy=!memcmp(s->magic,"DP01",4);
     int v2=!memcmp(s->magic,"DP02",4);
@@ -288,14 +297,32 @@ static int slot(const char *dir,int i,Save *s){
     for(int l=0;l<4;l++)if(!memchr(p->file[l],0,PATHLEN)||strpbrk(p->file[l],"/\\:")||p->root[l]>127)return 0;
     return 1;
 }
-static int latest(const char *dir,Save *result){
-    // The cue loader has a fixed stack. Reuse its output as the first candidate.
-    Save b;int x=slot(dir,0,result),y=slot(dir,1,&b);
-    if(!x&&!y){result->seq=0;return -1;}
-    if(y&&(!x||b.seq>result->seq)){*result=b;return 1;}
-    return 0;
+static int slot(const char *dir,int i,Save *s){
+    return checkSlot(dir,i,s)==SONG_OK;
 }
-int readProject(const char *dir,Project *p){Save s;if(latest(dir,&s)<0)return 0;*p=s.p;return 1;}
+static int latest(const char *dir,Save *result){
+    int x=checkSlot(dir,0,result);
+    if(x<0)return x;
+    // Keep the second 65 KiB candidate off the cue and preview stacks.
+    Save *b=x?malloc(sizeof *b):result;
+    if(!b)return SONG_IO;
+    int y=checkSlot(dir,1,b);
+    int chosen=x?0:-1;
+    if(y<0)chosen=y;
+    else if(y&&(!x||(b->seq!=result->seq&&(uint32_t)(b->seq-result->seq)<0x80000000u))){
+        if(x)*result=*b;
+        chosen=1;
+    }
+    if(x)free(b);
+    if(chosen==-1)result->seq=0;
+    return chosen;
+}
+int projectStatus(const char *dir,Project *p){
+    Save s;int which=latest(dir,&s);
+    if(which<0)return which==-1?SONG_UNREADABLE:which;
+    *p=s.p;return SONG_OK;
+}
+int readProject(const char *dir,Project *p){return projectStatus(dir,p)==SONG_OK;}
 // Slot zero shares a directory with the album book and every other slot.
 // Remove only known project files. Keep the most recent valid save until last.
 int deleteSongFiles(const char *dir,unsigned expectedRevision){
@@ -326,7 +353,8 @@ static int preserveOld(const char *dir,int prev,Save *old){
     snprintf(temp,sizeof temp,"%s/session%d.dp",dir,prev);
     FILE *in=fopen(temp,"rb");if(!in)return 0;
     size_t bytes=fread(old,1,sizeof(*old),in);
-    int ok=bytes>=offsetof(Save,p)&&!ferror(in);fclose(in);
+    int ok=bytes>=offsetof(Save,p)&&fgetc(in)==EOF&&!ferror(in);
+    if(fclose(in))ok=0;
     if(!ok)return 0;
     snprintf(temp,sizeof temp,"%s/pre15.tmp",dir);
     FILE *out=fopen(temp,"wb");if(!out)return 0;
@@ -349,6 +377,7 @@ static int preserveOld(const char *dir,int prev,Save *old){
 }
 int saveProject(const char *dir,const Project *p){
     Save s={0};int prev=latest(dir,&s);
+    if(prev < -1)return 0;
     if(prev<0){
         for(int i=0;i<2;i++){
             char previous[320];struct stat st;

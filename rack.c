@@ -1110,7 +1110,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
             if(v->callFlash&&i==v->callVoice%6)rect(s,x+4,204,w-8,3,AMB);
         }
     }else if(v->page==HEALTH){
-        button(s,0,23,90,28,"< Record",0);type(s,104,34,"AUDIO CHECK / " DUB_POCKET_VERSION,TXT,1);
+        button(s,0,23,90,28,"< Record",0);type(s,96,34,"AUDIO / " DUB_POCKET_VERSION,TXT,1);button(s,224,23,96,28,"Save report",0);
         const Performance *pf=&v->perf;
         const char *mode=pf->choice==2?"Full":pf->choice==1?"Lite":liteMode(pf)?"Auto Lite":"Auto Full";
         snprintf(b,sizeof b,"%s / %s / %s >",modelName(pf->model),mode,

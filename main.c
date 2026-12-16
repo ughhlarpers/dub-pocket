@@ -1,5 +1,6 @@
 #include <3ds.h>
 #include "rack.h"
+#include "audio_report.h"
 #include "grain.h"
 #include "guide.h"
 static int lesson;
@@ -73,6 +74,7 @@ static int printFrom,printBars=1,printSource,printLength,printTempo,jobFrom,jobB
 static char printName[48];
 static ClipView printView;
 static int mixPct,mixPeak,queueEmpty,maxVoices;
+static AudioReport report;
 static AlbumBook albumBook,albumHistory[8];static int albumHistoryCount;
 static int packCount,packSelected,packOrder,repaint=2;
 static PackEntry packList[128];
@@ -180,6 +182,8 @@ static void stream(void *arg){
         feedRecorder(&tape,out,BLOCK);
         u64 ticks=svcGetSystemTick()-mixStart;
         mixPct=(int)(100*ticks/(SYSCLOCK_ARM11*(u64)BLOCK/SR));if(mixPct>mixPeak)mixPeak=mixPct;
+        int recording=capturing;
+        countAudioBlock(&report,live->playing,recording,mixPct,perf.stage==2,recording?tape.maxBuffered:0);
         observeLoad(&perf,mixPct,drained);
         int voices=0;for(int i=0;i<24;i++)if(live->voice[i].pos<live->voice[i].sample.frames&&live->voice[i].fade>0)voices++;
         if(voices>maxVoices)maxVoices=voices;
@@ -279,6 +283,12 @@ static void finishRecorder(int wait){
         LightLock_Lock(&lock);stopRecorder(&tape,setActive?&concert.engine:&synth,setActive?&concert.song:&project);LightLock_Unlock(&lock);
     }
     int result=collectRecorder(&tape,wait);
+    if(result){
+        LightLock_Lock(&lock);
+        if(result>0){report.completed++;report.stalls+=!!tape.stalled;}
+        else report.retries++;
+        LightLock_Unlock(&lock);
+    }
     if(result>0){
         if(tape.stalled)tell("Slow SD / saved all buffered audio");
         else tell(tape.disk.name);
@@ -405,7 +415,10 @@ static void openSong(int slot){
     if(slot<0||slot>=SONG_SLOTS||slot==songSlot||songBusy())return;
     if(!save())return;
     static Project target;
-    if(!readProject(songDir(slot),&target)){
+    int state=projectStatus(songDir(slot),&target);
+    if(state==SONG_NEWER){tell("Update Dub Pocket / newer song protected");return;}
+    if(state==SONG_IO){tell("Read failed / check SD / files kept");return;}
+    if(state!=SONG_OK){
         if(!emptySlot(slot)){tell("Song unreadable / original files kept");return;}
         starter(&target);memset(target.grid,0,sizeof(target.grid));target.bars=1;
         snprintf(target.songName,sizeof(target.songName),"Song %d",slot+1);
@@ -1241,7 +1254,7 @@ static void confirmDelete(void){
     if(slot==songSlot){
         // Switch away first so autosave and shutdown cannot recreate this slot.
         int other=-1;
-        for(int i=0;i<SONG_SLOTS;i++)if(i!=slot&&songNames[i][0]){other=i;break;}
+        for(int i=0;i<SONG_SLOTS;i++)if(i!=slot&&songNames[i][0]&&songSeconds[i]>0){other=i;break;}
         if(other<0)other=nextEmptySong();
         if(other<0)return;
         static Project next;
@@ -1560,6 +1573,17 @@ static void touch(int x,int y){
     }
     if(page==HEALTH&&y<212){
         if(y>=23&&y<51&&x<90)page=REC;
+        else if(y>=23&&y<51&&x>=224){
+            if(songBusy())return;
+            LightLock_Lock(&lock);
+            AudioReport snapshot=report;Performance profile=perf;
+            int peak=mixPeak,empty=queueEmpty,voices=maxVoices;
+            LightLock_Unlock(&lock);
+            char name[32];
+            if(writeAudioReport(EXPORTS,name,snapshot,profile,peak,empty,voices,BLOCK,SR))
+                snprintf(status,sizeof status,"exports/%s",name);
+            else tell("Report failed / check SD space");
+        }
         else if(y>=51&&y<79){
             LightLock_Lock(&lock);cycleProfile(&perf);LightLock_Unlock(&lock);
             tell(perf.choice==2?"Full / automatic protection off":perf.choice?"Lite / slower display, stereo stays on":"Auto / console profile restored");
@@ -1571,7 +1595,7 @@ static void touch(int x,int y){
             int dest=nextEmptySong();
             if(dest>=0&&save()&&useSong(dest,&old)){page=GRID;tell("Backup opened as new song / original kept");}
         }
-        else if(y>=175&&y<210){LightLock_Lock(&lock);mixPeak=queueEmpty=maxVoices=tape.maxBuffered=0;LightLock_Unlock(&lock);tell("Audio counters reset");}
+        else if(y>=175&&y<210){LightLock_Lock(&lock);report=(AudioReport){0};mixPeak=queueEmpty=maxVoices=tape.maxBuffered=0;LightLock_Unlock(&lock);tell("Audio counters reset");}
         return;
     }
     if(page==PRINT_PAGE&&y<212){printTouch(x,y);return;}
@@ -2219,7 +2243,16 @@ int main(void){
     randomState^=(unsigned)osGetTime();
     readAlbums(PROJECTS,&albumBook);prior=project;
     int foundProject=0;
-    for(int slot=0;slot<SONG_SLOTS;slot++)if(readProject(songDir(slot),&candidate)){
+    int protectedSongs=0;
+    for(int slot=0;slot<SONG_SLOTS;slot++){
+        int state=projectStatus(songDir(slot),&candidate);
+        if(state!=SONG_OK){
+            if(state==SONG_NEWER||state==SONG_IO){
+                protectedSongs++;
+                snprintf(songNames[slot],20,"%s",state==SONG_NEWER?"Update required":"Check SD");
+            }
+            continue;
+        }
         foundProject=1;songSeconds[slot]=songLength(&candidate);snprintf(songNames[slot],20,"%s",candidate.songName);
         if(candidate.revision>=revision){prior=candidate;revision=candidate.revision;songSlot=slot;}
     }
@@ -2235,9 +2268,10 @@ int main(void){
             else tell("No writable slots / existing projects protected");
         }
     }
-    songSeconds[songSlot]=songLength(&prior);snprintf(songNames[songSlot],20,"%s",prior.songName);
+    if(foundProject||!songNames[songSlot][0]){songSeconds[songSlot]=songLength(&prior);snprintf(songNames[songSlot],20,"%s",prior.songName);}
     restore(prior);
-    if(!foundProject){lesson=PAUSE_GUIDE;tell("First loop / follow the white outline below");}
+    if(protectedSongs)tell("Protected songs / check Library before editing");
+    else if(!foundProject){lesson=PAUSE_GUIDE;tell("First loop / follow the white outline below");}
     if(R_FAILED(ndspInit())){fatal("Audio DSP unavailable. Check\nsdmc:/3ds/dspfirm.cdc");gfxExit();return 1;}
     buffers=linearAlloc(slots*BLOCK*4);
     if(!buffers){fatal("Audio buffer allocation failed");ndspExit();gfxExit();return 1;}
@@ -2844,7 +2878,7 @@ int main(void){
         if(page==HEALTH){
             panel.mixPct=mixPct;panel.mixPeak=mixPeak;panel.queueEmpty=queueEmpty;panel.maxVoices=maxVoices;
             int lag=atomic_load(&tape.produced)-atomic_load(&tape.consumed);
-            panel.bufferMs=(int)(1000LL*lag/SR);panel.bufferPeak=(int)(1000LL*tape.maxBuffered/SR);
+            panel.bufferMs=(int)(1000LL*lag/SR);panel.bufferPeak=(int)(1000LL*report.peakBuffered/SR);
         }
         panel.recording=capturing||takePending;panel.seconds=atomic_load(&tape.produced)/SR;panel.takeState=atomic_load(&tape.state);
         memcpy(panel.peak,synth.peak,sizeof(panel.peak));

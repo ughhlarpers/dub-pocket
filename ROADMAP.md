@@ -2,6 +2,22 @@
 
 The first test for every instrument is simple. Can a new player hear something useful, change it, and keep it without knowing the name of a scale?
 
+## Release checks for 1.0
+
+The first target is New 3DS XL. Keep separate results for New 3DS, New 2DS XL and original-family hardware. A host pass alone cannot qualify a console.
+
+**Current evidence.** 0.57.0 adds Stage, section mute editing and song FX overdubs to the published app. 0.57.1 protects future saves and exports an offline audio report. Host coverage includes 78 song imports, interrupted writes, project migration, 256 bars of stereo export, a 32-song album and arrangement FX replay.
+
+**Proposed hardware checks**
+
+1. Back up projects and samples. Test both a clean install and an upgrade on spare media. Make a song, add a mic chop, reopen after shutdown and compare the saved arrangement and samples.
+2. Reset Audio check. Play Reprise, record a take and use Dub FX through both drops. Save the take and report. Repeat with Tracking, four Heads, VHS and live mic. Listen back to the saved files.
+3. Run a 30-minute continuous set twice. Use different cards if available. Aim for zero queue drains, audible gaps, shortened takes, crashes and lost edits. Include sleep and resume in a separate test.
+4. Ask a first-time player to make a groove, save, reopen and export it without coaching. Log the first control they cannot find.
+5. Fix reproducible failures and retest the exact candidate. Track a failure by model, version, setup, action, timestamp, audible result and Audio check report.
+
+Hold major feature additions until the save, playback and recording checks pass. Keep original-model support experimental until it has equivalent results.
+
 ## Playable in 0.51.0
 
 Play chords by ear and see each voicing on a keyboard. Record the rhythm into Draw, choose a different synth per pattern, then overdub echo and room sends. Filter, Jet, Gate and Crush are live effects. The pack browser auditions songs without a save slot and the export screen can separate all four Heads.
@@ -12,7 +28,7 @@ One executable detects all six console models. Measure queue drains, touch respo
 
 Pattern → Heads now has four drawable in-key phrases, six rates, four traversal modes, twelve sounds, independent tone and levels, and A–D participation. Check playback on a New 3DS XL with all four at maximum rate while recording a take. Listen for glitches when drawing and switching patterns.
 
-## Current priorities after 0.51.0
+## Earlier priorities after 0.51.0
 
 The [Hiroshi feature overview](https://www.thekyotoconnection.com/hiroshi/) is a useful reference for how separate instruments can share harmony. Dub Pocket already has Air, Ink, Gravity, a bowl and drone, chord-following bass, evolving parts, resampling, pattern morphs and a continuous set mode.
 

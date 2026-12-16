@@ -537,6 +537,8 @@ int writeMicClip(const char *dir,const int16_t *pcm,int frames,char name[48]);
 int writeSongTake(const char *dir,const char *title,int bpm,const int16_t *pcm,int frames,char *name);
 int writeTake(const char *dir,int bpm,const int16_t *pcm,int frames,char *name);
 int loadWav(const char *path,Sample *s);
+enum { SONG_UNREADABLE=0, SONG_OK=1, SONG_NEWER=-2, SONG_IO=-3 };
+int projectStatus(const char *dir,Project *p);
 int saveProject(const char *dir,const Project *p);
 int readBackup(const char *dir,Project *p);
 int deleteSongFiles(const char *dir,unsigned expectedRevision);

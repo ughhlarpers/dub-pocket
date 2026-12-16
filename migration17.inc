@@ -192,6 +192,38 @@ static void testMigration17(void){
     assert(migration17Write("migration17/session1.dp","DP52",42,&q,sizeof q));
     assert(readProject(dir,&roundTrip)&&!memcmp(&q,&roundTrip,sizeof q));
 
+    // Both slot orders matter. A previous app may understand only one copy.
+    for(int side=0;side<2;side++){
+        const char *now=side?"migration17/session0.dp":"migration17/session1.dp";
+        const char *future=side?"migration17/session1.dp":"migration17/session0.dp";
+        assert(migration17Write(now,"DP52",49,&q,sizeof q));
+        assert(migration17Write(future,"DP53",50,&q,sizeof q));
+        assert(migration17ReadBytes(future,before,sizeof before,&beforeCount));
+        assert(projectStatus(dir,&roundTrip)==SONG_NEWER);
+        assert(!saveProject(dir,&q));
+        assert(!readProject(dir,&roundTrip));
+        assert(!deleteSongFiles(dir,q.revision));
+        assert(migration17ReadBytes(future,after,sizeof after,&afterCount));
+        assert(beforeCount==afterCount&&!memcmp(before,after,beforeCount));
+        assert(migration17ReadBytes(now,after,sizeof after,&afterCount));
+        assert(afterCount==sizeof after&&!memcmp(after+12,&q,sizeof q));
+        // An interrupted compatible write must still fall back and be repairable.
+        for(size_t cut=0;cut<sizeof before;cut=cut<12?cut+1:cut*2){
+            f=fopen(future,"wb");assert(f);
+            assert(fwrite(after,1,cut,f)==cut&&!fclose(f));
+            assert(readProject(dir,&roundTrip)&&!memcmp(&roundTrip,&q,sizeof q));
+        }
+        assert(saveProject(dir,&q));
+        assert(readProject(dir,&roundTrip)&&!memcmp(&roundTrip,&q,sizeof q));
+    }
+    assert(migration17Write("migration17/session0.dp","DP52",UINT32_MAX,&q,sizeof q));
+    roundTrip=q;roundTrip.bpm=119;
+    assert(migration17Write("migration17/session1.dp","DP52",0,&roundTrip,sizeof q));
+    assert(readProject(dir,&roundTrip)&&roundTrip.bpm==119);
+    f=fopen("migration17/session1.dp","ab");assert(f&&fputc(42,f)==42&&!fclose(f));
+    assert(projectStatus(dir,&roundTrip)==SONG_IO&&!saveProject(dir,&q));
+    puts("PASS sequence rollover and oversized file protection");
+    puts("PASS both slot orders protect newer saves, recover interrupted writes and resume saving");
     remove("migration17/session0.dp");
     remove("migration17/session1.dp");
     remove("migration17/pre15.dp");

@@ -1,4 +1,4 @@
-# Dub Pocket 0.57.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.57.1 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -8,7 +8,7 @@
 
 **For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 78 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.57.0 release pack. It includes seven tracks and nine short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.57.1 release pack. It includes seven tracks and nine short demonstrations. The app itself only needs the 3ds folder.
 
 ## Overdub song effects
 
@@ -99,6 +99,12 @@ If the model lookup fails, the app asks the system whether it has the faster CPU
 **Leave Auto on** for most sessions. Under load the first step slows screen updates. If load stays high, **Guard** fades the live VHS cloud from four overlapping grains to two. A live take or resample captures what you hear. The four grains return automatically as load drops. Offline exports always use the full effect.
 
 Tap the model row to cycle **Auto → Lite → Full → Auto** for this launch. Lite keeps the automatic protections and slows idle visuals. Full turns off the adaptive changes. Nothing here edits your song.
+
+**Save a test report.** Open Record → Audio check → Reset counters. Play a song and record a take. Finish the take, wait for the WAV to save, then return and tap Save report. Find the next numbered `Audio-check-0001.txt` in `/3ds/dub-pocket/exports/`. It contains counters and the console model, without audio, project names or lyrics. It stays offline.
+
+Seconds rendered measures delivered mix blocks, including silence. Seconds playing and recording count only their respective active blocks. A peak above 100% means one mix block took longer than the time it covers. A queued buffer can cover a slow block. Check Empty queue events and listen for interruptions. Note any audible problem even if all counters look fine. A take can stop early when the SD card falls behind. The report counts those stops separately.
+
+**Older app and newer project.** If Library shows Update required, back up the card and use a build that supports that song. Check SD means Dub Pocket could not safely read the file. Both rotating saves stay protected. This protection starts in 0.57.1. Keep older versions away from newer projects.
 
 **Quick check** — Play Tracking with VHS on. Reset counters in Audio check, let it run for 30 seconds, then look at Empty queue events. The target is zero. If you hear glitches, note the model, profile, Peak block and Empty queue events.
 

@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "audio_report.h"
 #include "phrase_edit.h"
 #include "album.h"
 #include "takefile.h"
@@ -338,6 +339,21 @@ static void checkAlbums(void){
 #include "groove_patterns.h"
 #include "bass_patterns.h"
 int main(int argc,char **argv){
+    {
+        AudioReport r={0};Performance perf=detectProfile(4,1);
+        for(int i=0;i<128;i++)countAudioBlock(&r,1,1,i?80:101,i<8,i==1?SR:0);
+        assert(r.blocks==128&&r.heavy==1&&r.guard==8&&r.peakBuffered==SR);
+        char name[32],text[1024]={0};
+        assert(writeAudioReport(".",name,r,perf,101,2,19,256,SR));
+        assert(!strcmp(name,"Audio-check-0001.txt"));
+        assert(writeAudioReport(".",name,r,perf,105,3,20,256,SR));
+        assert(!strcmp(name,"Audio-check-0002.txt"));
+        FILE *check=fopen("Audio-check-0001.txt","r");assert(check);
+        assert(fread(text,1,sizeof text-1,check)>0);fclose(check);
+        assert(strstr(text,"New 3DS XL")&&strstr(text,"Empty queue events = 2")&&
+            strstr(text,"Seconds recording = 1")&&strstr(text,"SD buffer peak (ms) = 1000"));
+        puts("PASS audio report counters, duration, device and separate filenames");
+    }
     int firstPack=argc>1&&!strcmp(argv[1],"--stress")?2:1;
     if(argc>firstPack){
         assert(!dpMkdir("bundle-import"));
