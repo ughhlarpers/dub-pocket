@@ -34,6 +34,7 @@ static Recorder tape;
 static Project project,history[12],jobProject;
 static int housePick=-1,chordBrush=8;
 static int mixEQ,lastRecall,pulseDrag=-1;
+static int muteBar,muteLane;
 static int bassBrush,brush,selected,mixDrag=-1,mixPan;
 static int sweepDrag,sweepArm,slipArm,slipHeld;
 static int throwArm,throwLane,throwDrag;
@@ -509,6 +510,7 @@ static void buildFamily(void){
     }
     family.activePattern=0;family.patternMask=1;makeFamily(&family);
     snprintf(family.songName,20,"%.12s family",project.songName);
+    memset(family.muteSteps,0,sizeof family.muteSteps);
     family.sectionCount=4;
     for(int i=0;i<4;i++)family.sections[i]=(Section){i,family.bars,0,0};
     if(useSong(slot,&family))tell("Family saved in a new song / A B C D");
@@ -718,6 +720,17 @@ static void micAction(int x,int y){
     playLane(&synth,&project,micLane);LightLock_Unlock(&lock);
     snprintf(status,sizeof(status),"%.27s / assigned to %s",micClip.saved,micLane==4?"Voice":lanes[micLane]);
 }
+static void openStage(void){
+    enterStage(&synth,&project);synth.stage.quick=1;page=STAGE_PAGE;
+    tell("Patterns next bar / tap lit lanes to mute");
+}
+static void saveStage(int play){
+    if(synth.stage.mode!=STAGE_READY)return;
+    checkpoint();switchPattern(&history[(oldest+histories-1)%12],synth.stage.origin);
+    keepStage(&synth,&project);selected=0;page=ARRANGE;
+    if(play)startTrack(&synth,&project);
+    tell(play?"Playing your song / Y to undo":"Arrangement kept / Y to undo");
+}
 static void transport(void){
     synth.callWrite=synth.callOwner=synth.callEnd=0;
     past.marks=0;synth.remix.pad=0;
@@ -727,7 +740,7 @@ static void transport(void){
     Stage *st=&synth.stage;
     if(st->mode==STAGE_WRITE||st->mode==STAGE_FINISH){st->mode=STAGE_FINISH;return;}
     if(st->mode==STAGE_READY){
-        synth.playing=!synth.playing;synth.step=-1;synth.remaining=0;synth.pending=0;return;
+        saveStage(1);return;
     }
     if(st->mode==STAGE_ARMED)st->mode=STAGE_JAM;
     if(synth.trackIndex){stopTrack(&synth,&project);return;}
@@ -1316,7 +1329,7 @@ static void touch(int x,int y){
         if(!songBusy())startJob(x<240?3:7);
         return;
     }
-    if(page==TRACK_PAGE&&y>=80&&y<116&&x<160){buildCopy();return;}
+    if(page==TRACK_PAGE&&y>=80&&y<116&&x<106){buildCopy();return;}
     if(page==LIVE_PAGE&&x>=240&&y>=212){record();return;}
     if(page==CUE_PAGE){cueTouch(x,y);return;}
     if(page==DJ_PAGE&&y>=212&&x>=160&&x<240){
@@ -1337,13 +1350,14 @@ static void touch(int x,int y){
             else{leaveStage(&synth,&project);page=y<22?((x+1)*6-1)/320:SONGS;}
         }else if(y>=212){if(x<80)transport();else st->next=st->current;}
         else if(y>=178&&y<210){
-            if(st->mode==STAGE_READY&&x>=160){
-                checkpoint();switchPattern(&history[(oldest+histories-1)%12],st->origin);
-                keepStage(&synth,&project);selected=0;page=ARRANGE;tell("Arrangement kept / Y to undo");
-            }else if(st->mode==STAGE_READY){st->mode=STAGE_JAM;st->count=st->bars=0;tell("Rehearsal / tap Write when ready");}
+            if(st->mode==STAGE_READY&&x>=96)saveStage(x>=192);
+            else if(st->mode==STAGE_READY){st->mode=STAGE_JAM;st->count=st->bars=0;tell("Rehearsal / tap Write when ready");}
             else armStage(&synth);
         }else if(st->mode!=STAGE_READY){
-            if(y>=52&&y<101){
+            if(y>=23&&y<50&&x>=210){
+                st->quick=!st->quick;
+                tell(st->quick?"Lane taps land on the next step":"Lane taps land on the next bar");
+            }else if(y>=52&&y<101){
                 int target=x/80;
                 if(project.patternMask&(1<<target))st->next.pattern=target;
                 else tell("Build a family or create this pattern first");
@@ -1523,7 +1537,7 @@ static void touch(int x,int y){
         lane=3;page=SAMPLES;listFiles();tell("Assign Chord WAV / Tone FX then Chops");return;
     }
     if(page==KIT&&y>=184&&y<209&&x>=160&&x<240){listFiles();page=SAMPLES;return;}
-    if((page==REC&&y>=178&&y<210)||(page==ARRANGE&&y>=23&&y<50&&x>=210)){
+    if((page==REC&&y>=178&&y<210)||(page==ARRANGE&&y>=23&&y<50&&x>=232)){
         if(!capturing&&!takePending&&!voiceWorker)startJob(3);else tell("Finish recording or voice change first");
         return;
     }
@@ -1577,7 +1591,8 @@ static void touch(int x,int y){
     LightLock_Lock(&lock);
     editBar%=project.bars;
     if(y>=212){
-        if(x<80)transport();else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
+        if(x<80)transport();else if(x>=160&&page==MUTE_GRID)muteBar=limit(muteBar+(x<240?-1:1),0,project.sections[limit(selected,0,project.sectionCount-1)].bars-1);
+        else if(x>=160&&page==ARRANGE)selected=limit(selected+(x<240?-1:1),0,project.sectionCount-1);
         else if(x>=160){
             int dir=x<240?-1:1;
             if(page==REC&&dir<0){page=PRINT_PAGE;tell("Live grabs finished bars / includes FX");}
@@ -1772,7 +1787,7 @@ static void touch(int x,int y){
         else{padMode=10;headShape=0;tell("Heads / choose a part / draw in key");}
     }else if(page==SONGS){
         if(y>=122&&y<152){checkpoint();launchPattern(&synth,&project,x/80);tell(synth.queuedPattern?"Pattern queued for next bar":"Pattern ready");}
-        if(y>=156&&y<184&&x>=240){if(synth.liveNext)tell("Stage replaces queued Live action");enterStage(&synth,&project);page=STAGE_PAGE;}
+        if(y>=156&&y<184&&x>=240){openStage();}
         else if(y>=156&&y<184){checkpoint();varySection(&synth,&project,x<80?0:x<160?1:2,++randomState);tell(synth.queuedPattern?"Edited queued pattern  /  Y undo":"Pattern edited  /  Y undo");}
         if(y>=186&&y<210)page=x<106?GRID:x<212?MIXER:ARRANGE;
     }else if(page==MIXER){
@@ -1838,11 +1853,36 @@ static void touch(int x,int y){
             }
             if(x<56){checkpoint();project.mute^=1<<l;}
         }
+    }else if(page==MUTE_GRID){
+        selected=limit(selected,0,project.sectionCount-1);
+        muteBar=limit(muteBar,0,project.sections[selected].bars-1);
+        if(y<52){
+            if(x<90)page=ARRANGE;
+            else if(x>=210){
+                if(synth.trackIndex)stopTrack(&synth,&project);
+                else{
+                    startTrack(&synth,&project);synth.trackIndex=selected+1;
+                    switchPattern(&project,project.sections[selected].pattern);
+                    tell("Playing from selected part / stop to edit");
+                }
+            }
+        }else if(y<85)muteLane=x/64;
+        else if(y>=108&&y<210){
+            if(synth.trackIndex)tell("Stop playback to change a step");
+            else{
+                checkpoint();editMuteStep(&project,selected,muteBar,muteLane,x/40+8*((y-108)/51));
+                tell("Mute edited / amber is muted / Y undoes");
+            }
+        }
     }else if(page==ARRANGE){
         selected=limit(selected,0,project.sectionCount-1);
         Section *sec=&project.sections[selected];
         if(y>=23&&y<50){
-            if(x<80)page=SONGS;
+            if(x<64)page=SONGS;
+            else if(x>=154){
+                muteBar=muteLane=0;page=MUTE_GRID;
+                tell("Tap a lane then steps / amber is muted");
+            }
             else if(synth.trackIndex)stopTrack(&synth,&project);
             else{if(synth.liveNext)tell("Arrangement replaces queued Live action");startTrack(&synth,&project);}
         }else if(y>=52&&y<100){
@@ -1859,12 +1899,18 @@ static void touch(int x,int y){
             }else if(y>=147&&y<173){checkpoint();sec->mutes^=1<<(x/64);}
             else if(y>=178){
                 if(x<80&&project.sectionCount<16){
-                    checkpoint();memmove(project.energy+selected+1,project.energy+selected,project.sectionCount-selected);memmove(sec+1,sec,(project.sectionCount-selected)*sizeof(*sec));project.sectionCount++;selected++;
+                    checkpoint();memmove(project.muteSteps+selected+1,project.muteSteps+selected,(project.sectionCount-selected)*sizeof project.muteSteps[0]);memmove(project.energy+selected+1,project.energy+selected,project.sectionCount-selected);memmove(sec+1,sec,(project.sectionCount-selected)*sizeof(*sec));project.sectionCount++;selected++;
                 }else if(x>=80&&x<160&&project.sectionCount>1){
-                    checkpoint();memmove(project.energy+selected,project.energy+selected+1,project.sectionCount-selected-1);memmove(sec,sec+1,(project.sectionCount-selected-1)*sizeof(*sec));project.sectionCount--;selected=limit(selected,0,project.sectionCount-1);
+                    checkpoint();memmove(project.muteSteps+selected,project.muteSteps+selected+1,(project.sectionCount-selected-1)*sizeof project.muteSteps[0]);memmove(project.energy+selected,project.energy+selected+1,project.sectionCount-selected-1);memmove(sec,sec+1,(project.sectionCount-selected-1)*sizeof(*sec));project.sectionCount--;selected=limit(selected,0,project.sectionCount-1);
                 }else if(x>=160){
                     int to=selected+(x<240?-1:1);
-                    if(to>=0&&to<project.sectionCount){checkpoint();uint8_t level=project.energy[to];project.energy[to]=project.energy[selected];project.energy[selected]=level;Section other=project.sections[to];project.sections[to]=*sec;*sec=other;selected=to;}
+                    if(to>=0&&to<project.sectionCount){checkpoint();
+                        for(int t=0;t<256;t++){
+                            uint8_t hold=project.muteSteps[to][t];
+                            project.muteSteps[to][t]=project.muteSteps[selected][t];
+                            project.muteSteps[selected][t]=hold;
+                        }
+                        uint8_t level=project.energy[to];project.energy[to]=project.energy[selected];project.energy[selected]=level;Section other=project.sections[to];project.sections[to]=*sec;*sec=other;selected=to;}
                 }
             }
         }
@@ -2458,7 +2504,7 @@ int main(void){
         if(down&KEY_X){if(page==LIVE_PAGE){
                 if(synth.playing&&!synth.stage.mode&&synth.step>=0&&(synth.step&15)<15){
                     synth.liveNow=LIVE_FILL;
-                    if(!((project.mute|project.lock|(synth.trackIndex?project.sections[synth.trackIndex-1].mutes:0))&2)&&
+                    if(!((project.mute|project.lock|(synth.trackIndex?partMutes(&project,synth.trackIndex-1,synth.sectionBar,synth.step):0))&2)&&
                        !(project.composer[project.activePattern].pinned[synth.step/16][1]&(1u<<(synth.step&15))))
                         playLane(&synth,&project,1);
                     tell("Fill this bar / normal beat returns next bar");
@@ -2703,6 +2749,7 @@ int main(void){
         panel.shelf=page==ALBUM_PICK?pickShelf:(page==LIBRARY||page==CUE_PAGE)?shelf:songSlot/8;memcpy(panel.songs,&songNames[8*panel.shelf],sizeof(panel.songs));panel.words=synth.own[4].words;
         if(panel.words&&panel.words->count)wordPage=limit(wordPage,0,(panel.words->count-1)/6);
         panel.planStyle=planStyle;panel.planMin=planMin;panel.synthLane=synthLane;panel.nextPart=synth.nextPart;
+        panel.muteBar=muteBar;panel.muteLane=muteLane;
         panel.selected=limit(selected,0,project.sectionCount-1);panel.trackIndex=synth.trackIndex;panel.sectionBar=synth.sectionBar;static unsigned lastHit[5];
         for(int l=0;l<5;l++){
             panel.flash[l]=lastHit[l]!=synth.hitSerial[l]?10:limit(panel.flash[l]-1,0,10);
@@ -2805,7 +2852,7 @@ int main(void){
             if(lower.page!=MASTER_PAGE)lower.shineSub=0;
             if(lower.page!=PADS||lower.padMode!=10)memset(lower.headAt,0,sizeof lower.headAt);
             memset(lower.scope,0,sizeof lower.scope);memset(lower.meters,0,sizeof lower.meters);
-            memset(lower.pitch,0,sizeof(lower.pitch));if(!(lower.page==STEP_PAGE&&lower.soundView)&&(lower.page!=PLAY_FX||lower.fxTab!=2))lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
+            memset(lower.pitch,0,sizeof(lower.pitch));if(lower.page!=STAGE_PAGE&&lower.page!=ARRANGE&&lower.page!=MUTE_GRID&&!(lower.page==STEP_PAGE&&lower.soundView)&&(lower.page!=PLAY_FX||lower.fxTab!=2))lower.step=0;lower.peak[0]=lower.peak[1]=0;memset(lower.echo,0,sizeof(lower.echo));
             memset(lower.status,0,sizeof(lower.status));if(lower.page!=REC)lower.seconds=0;
             if(memcmp(&lastLower,&lower,sizeof(lower))){lastLower=lower;repaint=2;}
             drawTop(gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),&panel);

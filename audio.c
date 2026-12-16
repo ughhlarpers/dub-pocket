@@ -31,6 +31,7 @@ const char *timbreName(int bank,int lane){
 }
 static const uint8_t starterMutes[]={28,0,5,0};
 void arrangeDefaults(Project *p){
+    memset(p->muteSteps,0,sizeof p->muteSteps);
     p->sectionCount=4;
     for(int i=0;i<4;i++)p->sections[i]=(Section){p->activePattern,2,i==2?2:0,starterMutes[i]};
     memset(p->level,100,5);memset(p->pan,50,5);
@@ -84,6 +85,7 @@ void enterStage(Engine *e,Project *p){
     stopTrack(e,p);
     Stage *s=&e->stage;*s=(Stage){0};s->origin=p->activePattern;
     s->current.pattern=s->next.pattern=p->activePattern;s->mode=STAGE_JAM;
+    s->current.mutes=s->next.mutes=p->mute;
     e->queuedPattern=0;
 }
 void leaveStage(Engine *e,Project *p){
@@ -96,6 +98,7 @@ void armStage(Engine *e){
     Stage *s=&e->stage;
     if(s->mode==STAGE_JAM||s->mode==STAGE_READY){
         s->mode=STAGE_ARMED;s->count=s->bars=0;
+        memset(e->stageMutes,0,sizeof e->stageMutes);
         if(!e->playing){e->step=-1;e->remaining=0;e->playing=1;}
     }else if(s->mode==STAGE_WRITE)s->mode=STAGE_FINISH;
     else if(s->mode==STAGE_ARMED)s->mode=STAGE_JAM;
@@ -104,6 +107,16 @@ int keepStage(Engine *e,Project *p){
     Stage *s=&e->stage;
     if(s->mode!=STAGE_READY||!s->count)return 0;
     memset(p->energy,0,sizeof p->energy);p->formMinutes=0;p->sectionCount=s->count;memcpy(p->sections,s->form,s->count*sizeof(Section));
+    // Fully muted lanes remain ordinary Arrange buttons. Only varying
+    // lanes need per-step data, so section mute/unmute still works.
+    p->mute=0;
+    memset(p->muteSteps,0,sizeof p->muteSteps);
+    for(int i=0;i<s->count;i++){
+        int fixed=31,n=s->form[i].bars*16;
+        for(int j=0;j<n;j++)fixed&=e->stageMutes[i][j];
+        p->sections[i].mutes=fixed;
+        for(int j=0;j<n;j++)p->muteSteps[i][j]=e->stageMutes[i][j]&~fixed;
+    }
     leaveStage(e,p);return 1;
 }
 static int sameScene(Section a,Section b){
@@ -135,7 +148,8 @@ static void stageBoundary(Engine *e,Project *p){
 #include "set.inc"
 static int layerMutes(const Engine *e,const Project *p){
     if(e->soloMask)return 31&~e->soloMask;
-    return p->mute|(e->liveNow==LIVE_BREAK?5:0)|(e->stage.mode?e->stage.current.mutes:e->trackIndex?p->sections[e->trackIndex-1].mutes:0);
+    if(e->stage.mode)return e->stage.current.mutes;
+    return p->mute|(e->liveNow==LIVE_BREAK?5:0)|(e->trackIndex?partMutes(p,e->trackIndex-1,e->sectionBar,e->step):0);
 }
 static int sceneHarmony(const Engine *e,const Project *p){
     return e->stage.mode?e->stage.current.harmony:e->trackIndex?p->sections[e->trackIndex-1].harmony:0;
@@ -333,6 +347,7 @@ void makeFamily(Project *p){
         }
         switchPattern(p,original);
     }
+    if(starterForm)memset(p->muteSteps,0,sizeof p->muteSteps);
     if(starterForm)for(int i=0;i<4;i++)p->sections[i]=(Section){i,p->bars,0,0};
 }
 static int due(int code,int pass){
@@ -886,10 +901,16 @@ static void tick(Engine *e,Project *p){
             e->sectionBar=0;e->step=-1;
         }
     }
+    if(e->stage.mode&&e->stage.quick)e->stage.current.mutes=e->stage.next.mutes;
     if(e->stage.mode&&(e->step<0||e->step%16==15)){stageBoundary(e,p);if(!e->playing)return;}
     if(e->step<0||e->step%16==15)liveBoundary(e,p);
     int fresh=e->step<0;
     e->step=(e->step+1)%(16*p->bars);
+    if(e->stage.mode==STAGE_WRITE||e->stage.mode==STAGE_FINISH){
+        Stage *s=&e->stage;
+        int part=s->count-1;
+        e->stageMutes[part][s->form[part].bars*16+(e->step&15)]=s->current.mutes;
+    }
     if(e->queuedPattern&&!(e->step%16)){
         memset(e->skipPad,0,sizeof(e->skipPad));
         switchPattern(p,e->queuedPattern-1);e->queuedPattern=0;e->step=0;fresh=1;

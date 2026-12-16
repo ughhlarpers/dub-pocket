@@ -130,7 +130,7 @@ static void trackScreen(Screen s,const Panel *v){
     }
     int sec=(trackBars(p)*240+p->bpm/2)/p->bpm;
     snprintf(b,sizeof b,"%s %d:%02d",v->trackIndex?"Stop":"Play",sec/60,sec%60);
-    button(s,0,80,160,36,"Build new copy",0);button(s,160,80,160,36,b,v->trackIndex);
+    button(s,0,80,106,36,"Build copy",0);button(s,106,80,106,36,"Stage >",0);button(s,212,80,108,36,b,v->trackIndex);
     for(int i=0;i<16;i++){
         int x=i%8*40,y=117+i/8*30;
         if(i>=p->sectionCount){rect(s,x+2,y+2,36,26,WELL);continue;}

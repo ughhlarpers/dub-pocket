@@ -24,6 +24,7 @@ static void trackAction(int x,int y){
         planMin=3+x/80;
         tell(planMin*project.bpm>1024?"Maximum 256 bars / time limited by tempo":"Build a copy uses this approximate length");
     }else if(y>=80&&y<116){
+        if(x<212){openStage();return;}
         if(synth.trackIndex){selected=synth.trackIndex-1;stopTrack(&synth,&project);tell("Stopped / tap a part then Edit part");}
         else if(!synth.writeMotion&&!synth.breathWrite&&!synth.padMotionWrite){
             startTrack(&synth,&project);tell("Tap a part to jump on the next bar");

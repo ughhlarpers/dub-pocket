@@ -209,6 +209,7 @@ typedef struct {
     _Alignas(4) SweepRide rides[4];
     _Alignas(4) SlipRide slips[4];
     _Alignas(4) EchoRide echoes[4];
+    _Alignas(4) uint8_t muteSteps[16][256]; // additional mutes per section, bar and sixteenth
 } Project;
 static inline int localPatch(const Project *p,int row){
     return (p->localMask[p->activePattern]>>row)&1;
@@ -281,7 +282,7 @@ typedef struct {Sample sample; int pos;float delta,gain,fade; int lane,wait,drum
     float hitDrive,attackGain,attackStep,releaseGain,releaseMultiplier,toneLeft,toneRight;} Voice;
 enum {STAGE_OFF,STAGE_JAM,STAGE_ARMED,STAGE_WRITE,STAGE_FINISH,STAGE_READY};
 typedef struct {
-    Section current,next,form[16];int mode,origin,count,bars;
+    Section current,next,form[16];int mode,origin,count,bars,quick;
 } Stage;
 typedef struct {uint8_t lane,degree,drum,slice,accent;} PadNote;
 enum {REPEAT_HISTORY=32768,REPEAT_EDGE=64,REPEAT_MAX=SR*60/70+1};
@@ -322,6 +323,7 @@ typedef struct {
     uint8_t skipPad[5],skipPattern[5],rollParts[4],rollLeft[4];
     unsigned rolling,soloMask;int stemOnly,headStem;float duckTrigger,duckLevel,duckDepth;
     Stage stage;
+    uint8_t stageMutes[16][256];
     Voice voice[24];int alloc,stealPos,stealLeft;float steal[2][32][2];
     // Dotted eighth at 70 BPM is the longest interval. Only active after a trigger.
     float sirenLine[SR*45/70+2],sirenLow;
@@ -393,6 +395,23 @@ void arrangeDefaults(Project *p);
 void enterStage(Engine *e,Project *p);
 void leaveStage(Engine *e,Project *p);
 void armStage(Engine *e);
+static inline void editMuteStep(Project *p,int part,int bar,int lane,int step){
+    if((unsigned)part>=p->sectionCount||(unsigned)bar>=p->sections[part].bars||
+       (unsigned)lane>=5||(unsigned)step>=16)return;
+    int bit=1<<lane;
+    if(p->sections[part].mutes&bit){
+        // Open a hole in a whole-section mute without changing other bars.
+        for(int i=0;i<16*p->sections[part].bars;i++)p->muteSteps[part][i]|=bit;
+        p->sections[part].mutes&=~bit;
+    }
+    p->muteSteps[part][bar*16+step]^=bit;
+}
+static inline int partMutes(const Project *p,int part,int bar,int step){
+    if((unsigned)part>=16)return 0;
+    int mask=p->sections[part].mutes;
+    if((unsigned)bar<16&&step>=0)mask|=p->muteSteps[part][16*bar+(step&15)];
+    return mask;
+}
 int keepStage(Engine *e,Project *p);
 void startTrack(Engine *e,Project *p);
 void stopTrack(Engine *e,Project *p);

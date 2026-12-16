@@ -5,7 +5,7 @@
 #include "micclip.h"
 #include "clipview.h"
 #include "album.h"
-enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE,SET_PAGE,CUT_PAGE,PULSE_PAGE,PLAY_FX,PRINT_PAGE,VOCODER_PAGE,LIVE_VOX,MASTER_PAGE,VHS_PAGE,STEMS_PAGE,THROWS_PAGE,CHORD_PADS,SWEEP_PAGE};
+enum {GRID,KIT,PATTERN,FX,REC,VOICE,SAMPLES,WORD_ECHO,SONGS,ARRANGE,MIXER,DRUMS,BASSLINE,LOOK,COMPOSE,MIC_PAGE,LIBRARY,QUICK_START,ALBUM_PAGE,ALBUM_PICK,STAGE_PAGE,PADS,STEP_PAGE,PACKS,HEALTH,STUDIO_PAGE,XY_PAGE,HARMONY_PAGE,DJ_PAGE,CUE_PAGE,STYLE_PAGE,MOOD_PAGE,MOOD_EDIT,HOUSE_PAGE,DRAW_PAGE,LIVE_PAGE,TRACK_PAGE,SYNTH_PAGE,TONES_PAGE,SET_PAGE,CUT_PAGE,PULSE_PAGE,PLAY_FX,PRINT_PAGE,VOCODER_PAGE,LIVE_VOX,MASTER_PAGE,VHS_PAGE,STEMS_PAGE,THROWS_PAGE,CHORD_PADS,SWEEP_PAGE,MUTE_GRID};
 static inline int hasBarButtons(int page){
     return page==GRID||page==VOICE||page==DRUMS||page==BASSLINE||page==STEP_PAGE;
 }
@@ -46,7 +46,7 @@ typedef struct {
     int headShape,headPick,headErase,headAt[4];
     int padMode,padWrite,padAccent,padEighth,padLane,padIndex,padLight;
     Stage stage;AlbumPlan album;char albumNames[8][20];
-    int albumSlot,albumPage,albumSelected,albumSeconds,albumJob,jobTrack,jobPercent,jobTracks;int selected,trackIndex,sectionBar;int song,gridMode,degree,queued,ruleLane,ruleStep,pass,soundView,soundHigh;
+    int albumSlot,albumPage,albumSelected,albumSeconds,albumJob,jobTrack,jobPercent,jobTracks;int muteBar,muteLane,selected,trackIndex,sectionBar;int song,gridMode,degree,queued,ruleLane,ruleStep,pass,soundView,soundHigh;
     Project p; int breathWrite,airValue,slice,stamp;int page,bar,step,playing,recording,seconds,writing,lane,undo,motionWrite;
     float peak[2],echo[64];
     char file[PATHLEN],status[52];

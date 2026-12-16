@@ -256,7 +256,36 @@ static void checkStage(void){
     assert(a.stage.form[1].bars==2&&a.stage.form[2].harmony==3);
     assert(keepStage(&a,&p)&&p.activePattern==original.activePattern&&trackBars(&p)==5);
     resetEngine(&b);startTrack(&b,&p);render(&b,&p,arranged,total);assert(!memcmp(live,arranged,total*4));
+    // Punch five independent mute lanes without restarting a four-bar phrase.
+    p=original;p.swing=50;p.mute=16;
+    resetEngine(&a);enterStage(&a,&p);a.stage.quick=1;armStage(&a);
+    for(int t=0;t<80;t++){
+        if(t==11)a.stage.next.pattern=1;
+        if(t==60)a.stage.next.pattern=2;
+        if(t==75)armStage(&a);
+        a.stage.next.mutes=t<16?16|(1<<(t%4)):t<64?1<<(t%5):0;
+        render(&a,&p,live+2*t*(bar/16),bar/16);
+        if(t==32)assert(a.step==16);
+    }
+    run(&a,&p,1);
+    assert(a.stage.mode==STAGE_READY&&a.stage.count==3&&a.stage.bars==5);
+    assert(keepStage(&a,&p)&&!p.mute&&p.sections[0].mutes==16&&p.sections[1].bars==3);
+    assert(saveProject(".",&p)&&readProject(".",&original));
+    assert(partMutes(&original,1,1,0)==4&&partMutes(&original,0,0,3)==24);
+    startTrack(&b,&original);render(&b,&original,arranged,total);
+    assert(!memcmp(live,arranged,total*4));
     free(live);free(arranged);
+    startTrack(&b,&original);run(&b,&original,1);b.nextPart=3;run(&b,&original,bar);
+    assert(b.trackIndex==3&&b.sectionBar==0&&b.step==0);
+    editMuteStep(&original,0,0,4,6);
+    for(int i=0;i<16;i++)assert(!!(partMutes(&original,0,0,i)&16)==(i!=6));
+    assert(partMutes(&original,1,1,0)==4);
+    editMuteStep(&original,1,1,2,0);
+    assert(!partMutes(&original,1,1,0)&&partMutes(&original,1,0,0)==2);
+    puts("PASS single step mute repair across section-wide and variable lanes");
+    buildForm(&original,3,4,1);
+    for(int i=0;i<16;i++)for(int j=0;j<256;j++)assert(!original.muteSteps[i][j]);
+    puts("PASS Stage step mutes, preserved phrase, fixed lane extraction, saved PCM, jump and build reset");
     resetEngine(&a);enterStage(&a,&p);run(&a,&p,bar/2);armStage(&a);run(&a,&p,bar/2+1);
     assert(a.stage.mode==STAGE_WRITE&&a.stage.bars==0&&a.step==0);
     for(int i=0;i<16;i++){a.stage.next.pattern=(a.stage.current.pattern+1)%4;run(&a,&p,bar);}
@@ -981,7 +1010,7 @@ int main(int argc,char **argv){
             render(&a,&q,block,512);assert(a.peak[0]>.001f);
             for(int i=0;i<512;i++)assert(block[2*i]==block[2*i+1]);
         }
-        puts("PASS expressive synth presets, DP50, stereo chord layers and centered bass");
+        puts("PASS expressive synth presets, DP51, stereo chord layers and centered bass");
         starter(&p);
         int16_t reference[1024];
         resetEngine(&a);a.stemOnly=1;render(&a,&p,reference,512);
@@ -1017,7 +1046,7 @@ int main(int argc,char **argv){
         assert(wide>50&&a.grains.valid>10000);
         for(int i=0;i<4;i++){p.texture.shift=i;p.texture.size=i%2?0:100;run(&a,&p,SR/2);}
         p.texture.wet=0;run(&a,&p,SR/2);assert(!a.grains.valid);
-        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP50 recall");
+        puts("PASS generated chords keep locked bars, grain window extremes, dry kick and DP51 recall");
         {
             static int16_t beats[SR*8*2];
             Sample s={beats,8*SR,SR,2,0,0,NULL};
@@ -1243,7 +1272,7 @@ int main(int argc,char **argv){
             puts("PASS siren loop timing, double hit, directions, save, repeat, pause, cancellation and empty pass");
             puts("PASS hand kit, five-step bass, keyboard effects and six directional sirens");
             puts("PASS morph capture and target replay, cancelled overwrite and two cycles at 76, 95 and 128 BPM");
-            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP50");
+            puts("PASS held note resonance, stereo filter, drum tuning, kick decay, hat choke, protected rises and DP51");
         }
         static int16_t cuts30[16384];starter(&p);p.bars=1;p.grid[0][3]=1;p.cuts[0][0]=3;p.useFactory=0;
         p.texture.slices=1;p.mute=23;

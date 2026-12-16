@@ -52,6 +52,7 @@ static float partPhase(const Engine *e,const Project *p){
 // means an original, manually arranged section with no extra gestures.
 void buildForm(Project *p,int style,int minutes,unsigned seed){
     if((unsigned)style>3||minutes<3||minutes>6)return;
+    memset(p->muteSteps,0,sizeof p->muteSteps);
     if(style==3){autoPlan(p,minutes,seed);return;}
     unsigned char len[16],level[16];
     formPlan(style,p->bpm,minutes,seed,len,level);

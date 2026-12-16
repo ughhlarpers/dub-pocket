@@ -125,7 +125,7 @@ static void checkChordPads(void){
     switchPattern(&v,1);
     assert(currentPatch(&v,0)==&v.localTone[1][0]);
 
-    // DP50 round-trip keeps local pattern synth scopes and mood chord edits.
+    // DP51 round-trip keeps local pattern synth scopes and mood chord edits.
     Project saved;starter(&saved);
     saved.synth[0]=(Patch){1,4,45,12,22,32};
     saved.synth[1]=(Patch){1,8,55,14,24,34};
@@ -138,7 +138,7 @@ static void checkChordPads(void){
     assert(dpMkdir("chordpads-dp47")==0);
     assert(saveProject("chordpads-dp47",&saved));
     FILE *f=fopen("chordpads-dp47/session0.dp","rb");
-    char magic[4];assert(f&&fread(magic,1,4,f)==4&&!memcmp(magic,"DP50",4));fclose(f);
+    char magic[4];assert(f&&fread(magic,1,4,f)==4&&!memcmp(magic,"DP51",4));fclose(f);
     Project loaded;memset(&loaded,0,sizeof loaded);
     assert(readProject("chordpads-dp47",&loaded));
     assert(!memcmp(&saved,&loaded,sizeof saved));
@@ -153,5 +153,5 @@ static void checkChordPads(void){
     assert(localPatch(&loaded,0)&&currentPatch(&loaded,0)->color==66);
     togglePatchScope(&loaded,0);
     assert(currentPatch(&loaded,0)->color==17);
-    puts("PASS chord pads snap/swing/wrap, early skip and retained later hit, locked bars, fresh bar clears, per-pattern synth scopes and DP50 reload");
+    puts("PASS chord pads snap/swing/wrap, early skip and retained later hit, locked bars, fresh bar clears, per-pattern synth scopes and DP51 reload");
 }

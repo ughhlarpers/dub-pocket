@@ -1,4 +1,4 @@
-# Dub Pocket 0.54.0 · Nintendo 3DS and 2DS
+# Dub Pocket 0.55.0 · Nintendo 3DS and 2DS
 
 ## Install
 
@@ -6,9 +6,9 @@
 2. The console needs its DSP firmware available to libctru. If the app reports “Audio DSP unavailable,” use the console’s own DSP dump at `/3ds/dspfirm.cdc`.
 3. Open **Dub Pocket** in the Homebrew Launcher. Deep Press starts playing at 126 BPM. Each kit, siren, speech model, and the English dictionary is embedded in the executable. Headphones make the stereo return easier to hear.
 
-**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 76 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
+**For an existing installation**, replace `/3ds/dub-pocket/dub-pocket.3dsx` and merge the 77 supplied song folders into `/3ds/dub-pocket/imports/`. Keep your existing project, sample and export folders in place. **Record → Audio check** shows the installed version.
 
-On your computer, open `PC/Studio-guide.html` from the full 0.54.0 release pack. It includes five tracks and six short demonstrations. The app itself only needs the 3ds folder.
+On your computer, open `PC/Studio-guide.html` from the full 0.55.0 release pack. It includes six tracks and seven short demonstrations. The app itself only needs the 3ds folder.
 
 ## Play chords by ear
 
@@ -371,11 +371,11 @@ The Chords lane layers three oscillators. Bass uses a single centered oscillator
 ## Arrange one groove automatically
 
 1. Open a groove and leave the pattern you like selected. Tap **Grid > Track > Auto**. Choose 3 to 6 minutes. Auto starts at four minutes. Duration rounds to whole bars, up to 256 bars.
-2. Tap **Build new copy** once. The original saves first. A free song slot holds the new arrangement and playback starts. If a track is already running, stop it before building another copy.
+2. Tap **Build copy** once. The original saves first. A free song slot holds the new arrangement and playback starts. If a track is already running, stop it before building another copy.
 3. Follow the top line. It counts down to the next change. Tap any of the 16 parts to jump there on the next bar. The playhead and drum, note and FX movement continue through section changes.
 4. To edit, stop playback and tap a part. **Role** cycles the transition behavior. Intro and Outro shape the edges. Beat keeps a steady groove. Break darkens the sound. Build opens the filter and raises the sends. Faster builds can double percussion hits and leave a short gap for the Drop. Drop opens the sound and can play an answer after eight bars. Free turns off automatic gestures for that part.
 5. **Edit part** changes the pattern, bar count and lanes. The generated lane switches are editable separately from Role. All parts initially use the pattern you chose. Changes to that pattern affect every part using it.
-6. Use **Track WAV** to export the saved arrangement. **Save Take** also records your live jumps and throws. To listen again, tap the timed Play button. Build new copy creates a fresh arrangement.
+6. Use **Track WAV** to export the saved arrangement. **Save Take** also records your live jumps and throws. To listen again, tap the timed Play button. Build copy creates a fresh arrangement.
 
 Try **Arc 128** from Song packs. Press **Grid > Track > Play 5:00**. The first drop lands at 1:30, the break starts at 2:15, and the second drop arrives at 3:15. The WAV adds a two-second tail.
 
@@ -513,7 +513,7 @@ Wait for the folder name before exiting. Stems render the saved musical structur
 ## Turn a loop into a track
 
 1. Open **Grid → New** and try House, Garage or Trance. Tap squares until you like the beat. To start with a finished example, use **Grid → New → Open saved songs → Song packs** and import a copy of F minor 120, Cumbia 96 or Trance 138. For an imported song, skip to step 3 and tap the timed Play button.
-2. Tap **Grid → Track**. Pick **Club** for a build and return, **Two peaks** for two rises or **Ambient** for more space. Pick 3 to 6 minutes. **Build new copy** saves the original and starts a new song in a free slot. These three shapes use related patterns. Use Auto to arrange just the selected pattern. Times round to whole bars, up to 256 bars. The timed Play button shows the actual length.
+2. Tap **Grid → Track**. Pick **Club** for a build and return, **Two peaks** for two rises or **Ambient** for more space. Pick 3 to 6 minutes. **Build copy** saves the original and starts a new song in a free slot. These three shapes use related patterns. Use Auto to arrange just the selected pattern. Times round to whole bars, up to 256 bars. The timed Play button shows the actual length.
 3. Follow the line on top. Width shows how many bars a part lasts. Height shows its Energy setting. Tap a numbered part while playing to go there on the next bar. The letter is the pattern it uses. The button with a time starts or stops the arrangement. Use **Play loop** for a single pattern when the arrangement is stopped.
 4. Stop the arrangement. Tap a part, then **Energy** to cycle through automatic changes or Manual. **Edit part** lets you set its pattern, length and muted lanes. Go back with **Grid → Track**. Tap **Grid → Save** to keep changes.
 5. Export **Track WAV** to hear the arrangement with its sounds and a two-second tail. Choose **MIDI** to edit bass on channel 1, chords on 2 and drums on 10 in another sequencer. MIDI uses approximate note lengths. Assign instruments there. Voice, FX, recorded audio and live gestures stay out of MIDI. Use a live take to capture your performance. Find exports in `/3ds/dub-pocket/exports/`.
@@ -558,7 +558,7 @@ Keep a separate copy of projects and samples before installing. On first save of
 
 **Choose a sound.** Tap the arrows on **Kit** to hear each preset. In **Sound edit**, choose a row and tap **08** for a deep kick or tight hat, **09** for a shorter punch, open hat or acid bass, or **Reed** for a skin drum, scraper, plucked bass or reed organ. Percussion steps with an individual painted sound keep it. Choose **Lane** in Drum steps to use your new sound on those steps. In **Kit → Bass line**, **Try acid** selects Acid drive. Tap **Squelch** to change its bite. The six sirens on FX now repeat by themselves, even with word-only echo.
 
-**Keep a backup before upgrading.** This version reads older projects. New saves use DP50. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
+**Keep a backup before upgrading.** This version reads older projects. New saves use DP51. Older builds can open a stale version or fail to read the song. Never save over a newer project from an older build. Copy both projects and samples before changing versions.
 
 ## First loop from start to finish
 
@@ -674,7 +674,7 @@ On the XY page, hold the D-pad to repeat a slice of the recent stereo mix. Down 
 
 1. Let Deep Press run. Tap **Grid → Tools → Song → Build family**. A is your groove, B the breakdown, C the answer and D the fill.
 2. Tap **Stage → Write arrangement**. Tap B, C or D as you listen. The underlined pad is playing. The lit pad is queued. Try muting Kick for one bar before returning to A.
-3. Tap **Finish on next bar → Keep arrangement**. Play the result in Arrange, change a section, or use **Export track** to print it.
+3. Tap **Finish on next bar > Keep + play**. Edit a cut in **Mute grid** or use **Export track** to print the song.
 
 For a finished piece to take apart, open **Grid → Tools → Song → Library → Song packs**, select **Night Ferry** or **Chrome Relay**, then **Import a copy**. **Underpass** includes an offline-synthesized phrase saved as an ordinary vocal WAV. All three open in new editable slots. A fresh instrument, an imported pack and a saved song all work offline.
 
@@ -702,9 +702,15 @@ A pattern with an active step echo routes those steps into the delay. The main s
 
 ## Capture the form live
 
-**Grid → Tools → Song → Stage** puts the four patterns, five lane switches and harmony on one page. Tap a change ahead of the downbeat. Tapping several controls before the next bar queues them together. Every new section starts at its pattern’s first step. **Follow** uses the pattern’s chord. **Reset queue** cancels a pending change. The D-pad launches A, B, C and D with down, left, right and up. ZL and ZR cycle the queued harmony.
+**Grid > Track > Stage** puts the four patterns, five lane switches and harmony on one page. Tap a pattern or harmony before the downbeat. **Follow** uses the pattern's chord. **Reset queue** cancels a pending change. D-pad down, left, right and up launch A, B, C and D. ZL and ZR cycle harmony.
 
-**Write arrangement** or X arms capture at the next bar. **Finish on next bar** includes the current complete bar. Repeated bars become one editable section, up to 16 bars each and 16 sections total. **Keep arrangement** replaces the song’s section list. Y restores the previous list. The **Record take** pad can capture the same performance as audio, including live throws and pad hits. The editable form stores scene, bar count, harmony and lane mutes.
+Lit lanes play. **Mute 1/16** cuts or brings a lane back on the next step, with swing. Try cutting Kick just before beat four, then bring it back on the downbeat. The pattern keeps its place. Tap **Mute 1/16** to queue lane changes by bar instead.
+
+**Write arrangement** or X arms capture at the next bar. **Finish on next bar** includes the current complete bar. Up to 16 sections fit, each up to 16 bars. Step cuts use no extra sections. **Keep + play** replaces your arrangement and starts it from the beginning. **Keep** stores it without starting playback. Y undoes the replacement. Save the project to keep your changes. Existing pattern motion plays along. Use **Record take** for audio of live throws and pad hits.
+
+In Arrange, amber marks show lanes with recorded cuts. Choose a section, open **Mute grid**, pick the lane and bar, and tap a step. Amber means muted. **Play part** lets you check the change. Y undoes an edit.
+
+Try **Song packs > No Vacancy > Import a copy**, then **Grid > Track > Play**. Listen at 1:08 for the bass and sample trading places. The 120 bars fit in 12 sections.
 
 ## Build a track
 

@@ -8,7 +8,7 @@ Make music offline on a **Nintendo 3DS or 2DS**. Draw a bassline, sing into the 
 
 One download covers all six models. New systems start in Full, original systems in Lite. [See automatic settings and older-model controls](PLAY.md#automatic-performance).
 
-**In the 0.54.0 source build** open FX > DJ deck > Write echo. Hold R and drag Feedback. Lift to loop both moves alongside Slip and Sweep. Try Minuit in Song packs. Back up projects and samples before upgrading. New DP50 saves require 0.54.0 or later.
+**In the 0.55.0 source build** open Grid > Track > Stage > Write arrangement. Switch patterns and cut lanes on individual steps. Finish on next bar > Keep + play replays your song. Fix individual cuts in Mute grid. Try No Vacancy in Song packs. Back up projects and samples before upgrading. New DP51 saves need 0.55.0 or later.
 
 ## Hear it
 

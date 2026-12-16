@@ -78,7 +78,7 @@ void drawTop(uint8_t *fb,const Panel *v){
     ink=colors[v->p.palette%4];Screen s={fb,400};char text[64];
     int bar=v->step<0?0:v->step/16;
     int harmony=v->stage.mode?v->stage.current.harmony:v->trackIndex?v->p.sections[v->trackIndex-1].harmony:0;
-    int mask=v->p.mute|(v->liveNow==LIVE_BREAK?5:0)|(v->stage.mode?v->stage.current.mutes:v->trackIndex?v->p.sections[v->trackIndex-1].mutes:0);
+    int mask=v->stage.mode?v->stage.current.mutes:v->p.mute|(v->liveNow==LIVE_BREAK?5:0)|(v->trackIndex?partMutes(&v->p,v->trackIndex-1,v->sectionBar,v->step):0);
     if(v->soloMask)mask=31&~v->soloMask;
     rect(s,0,0,400,32,BG);rect(s,0,153,400,87,BG);
     rect(s,0,0,4,32,MINT);type(s,10,4,v->p.songName,TXT,2);
@@ -700,18 +700,22 @@ void drawBottom(uint8_t *fb,const Panel *v){
     }else if(v->page==STAGE_PAGE){
         const Stage *st=&v->stage;
         button(s,0,23,80,25,"< Songs",0);
-        snprintf(b,sizeof b,"%s / %d bars",((const char*[]){"","Rehearse","Next bar","Writing","Finishing","Form ready"})[st->mode],st->bars);
-        type(s,90,32,b,TXT,1);
+        snprintf(b,sizeof b,"%s / %d bars",((const char*[]){"","Jam","Armed","Write","End","Ready"})[st->mode],st->bars);
+        type(s,84,32,b,TXT,1);
+        if(st->mode!=STAGE_READY)button(s,210,23,110,26,st->quick?"Mute  1/16":"Mute  bar",st->quick);
+        else{snprintf(b,sizeof b,"%d PARTS",st->count);type(s,225,32,b,AMB,1);}
         for(int i=0;i<4;i++){
             snprintf(b,sizeof b,"%c %s",65+i,v->p.familyMade?((const char*[]){"Main","Break","Answer","Fill"})[i]:"");
             button(s,i*80,52,80,49,b,st->next.pattern==i);
             if(st->current.pattern==i)rect(s,i*80+7,94,66,2,MINT);
         }
-        type(s,5,106,"NEXT BAR   /   LIT LANES PLAY",DIM,1);
+        type(s,5,106,"LIT LANES PLAY",DIM,1);
+        for(int j=0;j<16;j++)rect(s,100+10*j,106,8,6,v->step>=0&&(v->step&15)==j?AMB:j%4?MID:DIM);
+        snprintf(b,sizeof b,"%d/16",st->count);type(s,275,106,b,TXT,1);
         for(int i=0;i<5;i++)button(s,i*64,117,64,28,i<4?lanes[i]:"Voice",!(st->next.mutes&(1<<i)));
         for(int i=0;i<4;i++)button(s,i*80,148,80,26,i?chords[i-1]:"Follow",st->next.harmony==i);
         if(st->mode==STAGE_READY){
-            button(s,0,178,160,32,"Rehearse again",0);button(s,160,178,160,32,"Keep arrangement",1);
+            button(s,0,178,96,32,"Retry",0);button(s,96,178,96,32,"Keep",0);button(s,192,178,128,32,"Keep + play",1);
         }else{
             const char *action=st->mode==STAGE_ARMED?"Cancel arm":st->mode==STAGE_WRITE?"Finish on next bar":st->mode==STAGE_FINISH?"Ending this bar":"Write arrangement";
             button(s,0,178,320,32,action,st->mode==STAGE_WRITE||st->mode==STAGE_FINISH);
@@ -790,12 +794,32 @@ void drawBottom(uint8_t *fb,const Panel *v){
             int x=(i/4)*160,y=53+(i%4)*38;rect(s,x+2,y+1,156,35,WELL);rect(s,x+5,y+5,3,26,i<4?AMB:MINT);
             type(s,x+12,y+6,quickNames[i],TXT,1);snprintf(b,sizeof b,"%.24s",quickDescriptions[i]);type(s,x+12,y+21,b,DIM,1);
         }
+    }else if(v->page==MUTE_GRID){
+        int part=v->selected,bar=v->muteBar;
+        int bars=v->p.sections[part].bars;
+        if(bar>=bars)bar=bars-1;
+        button(s,0,23,90,29,"< Arrange",0);
+        snprintf(b,sizeof b,"Part %d  Bar %d/%d",part+1,bar+1,bars);
+        type(s,94,33,b,TXT,1);
+        button(s,210,23,110,29,v->trackIndex?"Stop track":"Play part",v->trackIndex);
+        for(int i=0;i<5;i++)button(s,i*64,52,64,33,i<4?lanes[i]:"Voice",i==v->muteLane);
+        type(s,6,92,"AMBER = MUTED   /   TAP TO FLIP A STEP",AMB,1);
+        for(int i=0;i<16;i++){
+            int x=40*(i%8),y=108+51*(i/8);
+            int off=partMutes(&v->p,part,bar,i)&(1<<v->muteLane);
+            rect(s,x+1,y+1,38,49,off?AMB:WELL);
+            snprintf(b,sizeof b,"%02d",i+1);
+            type(s,x+14,y+12,b,off?BG:DIM,1);
+            type(s,x+11,y+29,off?"OFF":" ON",off?BG:MINT,1);
+            if(part+1==v->trackIndex&&v->sectionBar==bar&&(v->step&15)==i)rect(s,x+3,y+4,34,3,TXT);
+        }
     }else if(v->page==ARRANGE){
         Section sec=v->p.sections[v->selected];
-        button(s,0,23,80,27,"< Songs",0);
+        button(s,0,23,64,27,"< Songs",0);
         if(v->trackIndex)snprintf(b,sizeof b,"Stop  %02d / %02d",v->trackIndex,v->sectionBar+1);
         else snprintf(b,sizeof b,"Play %d bars",trackBars(&v->p));
-        button(s,80,23,130,27,b,v->trackIndex);button(s,210,23,110,27,v->writing==3?"Writing":"Export track",0);
+        button(s,64,23,90,27,b,v->trackIndex);button(s,154,23,78,27,"Mute grid",0);
+        button(s,232,23,88,27,v->writing==3?"Writing":"Export track",0);
         for(int i=0;i<16;i++){
             int x=i%8*40,y=52+i/8*24;
             if(i<v->p.sectionCount)snprintf(b,sizeof b,"%02d%c",i+1,65+v->p.sections[i].pattern);
@@ -806,8 +830,14 @@ void drawBottom(uint8_t *fb,const Panel *v){
         snprintf(b,sizeof b,"Pat %c >",65+sec.pattern);button(s,0,102,80,26,b,0);
         snprintf(b,sizeof b,"%d bar -",sec.bars);button(s,80,102,60,26,b,0);button(s,140,102,60,26,"Bar +",0);
         button(s,200,102,120,26,sec.harmony?chords[sec.harmony-1]:"Pattern chord",0);
-        type(s,5,135,"SECTION LANES   /   LIT PLAYS",DIM,1);
-        for(int i=0;i<5;i++)button(s,i*64,147,64,26,i<4?lanes[i]:"Voice",!(sec.mutes&(1<<i)));
+        int masks=0;
+        for(int j=0;j<sec.bars*16;j++)masks|=v->p.muteSteps[v->selected][j];
+        type(s,5,135,masks?"AMBER = AUTOMATED MUTES":"SECTION LANES   /   LIT PLAYS",DIM,1);
+        int muted=v->trackIndex==v->selected+1?partMutes(&v->p,v->selected,v->sectionBar,v->step):sec.mutes;
+        for(int i=0;i<5;i++){
+            button(s,i*64,147,64,26,i<4?lanes[i]:"Voice",!(muted&(1<<i)));
+            if(masks&(1<<i))rect(s,i*64+8,168,48,2,AMB);
+        }
         const char *ops[]={"Duplicate","Remove","Move <","Move >"};
         for(int i=0;i<4;i++)button(s,i*80,178,80,31,ops[i],0);
     }else if(v->page==PLAY_FX){textureScreen(s,v);
@@ -1285,7 +1315,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
         button(s,0,184,160,26,v->lane==4?"Voice steps >":"Stamp to step",0);button(s,160,184,160,26,v->lane==4?"Synth phrase":"Kit voice",0);
         }
     }
-    const char *transport=v->page==TRACK_PAGE&&!v->trackIndex?(v->playing?"Stop loop":"Play loop"):v->playing?"Stop":v->page==STAGE_PAGE&&v->stage.mode==STAGE_READY?"Audition":"Play";
+    const char *transport=v->page==TRACK_PAGE&&!v->trackIndex?(v->playing?"Stop loop":"Play loop"):v->playing?"Stop":v->page==STAGE_PAGE&&v->stage.mode==STAGE_READY?"Keep+play":"Play";
     button(s,0,212,80,28,transport,v->playing);
     if(v->page==STAGE_PAGE){button(s,80,212,120,28,"Reset queue",0);button(s,200,212,120,28,v->recording?"Save take":"Record take",v->recording);return;}
     const char *left="Grid",*right="Play pads";
@@ -1309,6 +1339,7 @@ void drawBottom(uint8_t *fb,const Panel *v){
     if(v->page==PATTERN)left="Chord path";
     if(hasBarButtons(v->page)){left="< Bar";right="Bar >";}
     if(v->page==ARRANGE){left="< Section";right="Section >";}
+    if(v->page==MUTE_GRID){left="< Bar";right="Bar >";}
     if(v->page==PACKS){left="< Pack";right="Pack >";}
     if(v->page==ALBUM_PAGE){left="< Track";right="Track >";}
     if(v->page==LIBRARY||v->page==ALBUM_PICK){left="< Shelf";right="Shelf >";}
